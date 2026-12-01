@@ -1,0 +1,175 @@
+"use client"
+
+import type React from "react"
+import { useState } from "react"
+import { addDoc, collection, serverTimestamp } from "firebase/firestore"
+import { CheckCircle2, Clock, Loader2, Mail, MapPin, Send } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { db } from "@/lib/firebase"
+import { ZAMZAM_BRAND, ZAMZAM_CONTACT } from "@/lib/zamzam-config"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
+
+const TOPICS = ["General question", "Deposit help", "Investment question", "Withdrawal help", "Citizenship consultation", "Other"]
+
+export default function ContactPage() {
+  const { t } = useZamzamLanguage()
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [topic, setTopic] = useState(TOPICS[0])
+  const [message, setMessage] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [error, setError] = useState("")
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError("")
+    setLoading(true)
+    try {
+      if (!db) throw new Error("Service unavailable. Please try again later.")
+      await addDoc(collection(db, "contactMessages"), {
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        topic,
+        message: message.trim(),
+        createdAt: serverTimestamp(),
+        status: "new",
+      })
+      setSent(true)
+      setName("")
+      setEmail("")
+      setMessage("")
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not send your message. Please try again.")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="text-center">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">
+          {ZAMZAM_BRAND.operator}
+        </p>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">Contact {ZAMZAM_BRAND.name}</h1>
+        <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+          Questions about the pooled plan, a deposit, a withdrawal — or a citizenship consultation? Send a message
+          and the Zamzam team will get back to you.
+        </p>
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="space-y-4">
+          <Card className="border border-border/70 bg-card/85">
+            <CardContent className="flex items-start gap-3 p-5">
+              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+              <div>
+                <p className="font-semibold">Office</p>
+                <p className="mt-1 text-sm text-muted-foreground">{ZAMZAM_CONTACT.propertyOffice}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border border-border/70 bg-card/85">
+            <CardContent className="flex items-start gap-3 p-5">
+              <Mail className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+              <div>
+                <p className="font-semibold">Email &amp; phone</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Support email and phone / WhatsApp are to be confirmed by Zamzam — please use the form for now.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border border-border/70 bg-card/85">
+            <CardContent className="flex items-start gap-3 p-5">
+              <Clock className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+              <div>
+                <p className="font-semibold">What to include</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  For deposit or withdrawal help, include your registered email and the transaction hash if you have
+                  one. Never share your password.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="border border-border/70 bg-card/85">
+          <CardHeader>
+            <CardTitle>Send a message</CardTitle>
+            <CardDescription>We reply to the email address you provide.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {sent ? (
+              <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-6 text-center">
+                <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
+                <p className="mt-3 font-semibold">Message sent</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Thank you — the Zamzam team will reply to your email.
+                </p>
+                <Button variant="outline" className="mt-4" onClick={() => setSent(false)}>
+                  Send another message
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="contact-name">Your name</Label>
+                    <Input id="contact-name" value={name} onChange={(e) => setName(e.target.value)} className="mt-2 h-11" required />
+                  </div>
+                  <div>
+                    <Label htmlFor="contact-email">Email</Label>
+                    <Input id="contact-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 h-11" required />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="contact-topic">Topic</Label>
+                  <select
+                    id="contact-topic"
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                    className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  >
+                    {TOPICS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="contact-message">Message</Label>
+                  <Textarea
+                    id="contact-message"
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    rows={6}
+                    placeholder="Write your question here…"
+                    className="mt-2"
+                    required
+                  />
+                </div>
+                {error ? <p className="text-sm text-destructive">{error}</p> : null}
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="h-12 w-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
+                >
+                  {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                  Send message
+                </Button>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}

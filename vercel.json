@@ -1,0 +1,17 @@
+{
+  "functions": {
+    "app/api/**/*.ts": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/daily-earnings",
+      "schedule": "5 0 * * *"
+    },
+    {
+      "path": "/api/cron/daily-reset",
+      "schedule": "59 23 * * *"
+    }
+  ]
+}

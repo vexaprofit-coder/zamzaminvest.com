@@ -1,0 +1,263 @@
+"use client"
+
+import type React from "react"
+import { useEffect, useState } from "react"
+import { useRouter, usePathname } from "next/navigation"
+import { useAuth } from "@/contexts/auth-context"
+import { getFirebaseAuth } from "@/lib/firebase"
+import { Sidebar, SidebarContent, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Separator } from "@/components/ui/separator"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  LayoutDashboard,
+  Users,
+  CheckSquare,
+  DollarSign,
+  ArrowUpDown,
+  LogOut,
+  CreditCard,
+  Briefcase,
+  Share2,
+  Bell,
+  Mail,
+  MoonStar,
+} from "lucide-react"
+import Link from "next/link"
+import { ZamzamLogo } from "@/components/zamzam-logo"
+
+const adminMenuItems = [
+  {
+    title: "Dashboard",
+    href: "/admin",
+    icon: LayoutDashboard,
+    description: "Overview and statistics",
+  },
+  {
+    title: "Users",
+    href: "/admin/users",
+    icon: Users,
+    description: "View user accounts",
+  },
+  {
+    title: "Deposits",
+    href: "/admin/deposits",
+    icon: DollarSign,
+    description: "Approve deposits",
+  },
+  {
+    title: "Withdrawals",
+    href: "/admin/withdrawals",
+    icon: ArrowUpDown,
+    description: "Process withdrawals",
+  },
+  {
+    title: "Payments",
+    href: "/admin/payments",
+    icon: CreditCard,
+    description: "Wallet addresses",
+  },
+  {
+    title: "Products",
+    href: "/admin/products",
+    icon: Briefcase,
+    description: "Manage investment products",
+  },
+  {
+    title: "Investments",
+    href: "/admin/investments",
+    icon: CheckSquare,
+    description: "User investment activity",
+  },
+  {
+    title: "Referrals",
+    href: "/admin/referrals",
+    icon: Share2,
+    description: "Referral activity",
+  },
+  {
+    title: "Announcements",
+    href: "/admin/announcements",
+    icon: Bell,
+    description: "Send news to users",
+  },
+  {
+    title: "Emails",
+    href: "/admin/emails",
+    icon: Mail,
+    description: "Run reactivation campaigns",
+  },
+]
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { user, loading, signOut } = useAuth()
+  const router = useRouter()
+  const pathname = usePathname()
+  const [checkingAccess, setCheckingAccess] = useState(true)
+
+  useEffect(() => {
+    const checkAdminAccess = async () => {
+      try {
+        if (loading) {
+          return
+        }
+
+        if (!user) {
+          router.replace("/admin-login")
+          return
+        }
+
+        if (user.role !== "admin") {
+          router.replace("/dashboard")
+          return
+        }
+
+        const auth = getFirebaseAuth()
+        const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+        if (!token) {
+          throw new Error("Missing auth token")
+        }
+
+        const res = await fetch("/api/admin/authorize", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+
+        if (!res.ok) {
+          throw new Error("Admin authorization failed")
+        }
+      } catch (error) {
+        await signOut().catch(() => undefined)
+        router.replace("/admin-login")
+      } finally {
+        setCheckingAccess(false)
+      }
+    }
+
+    checkAdminAccess()
+  }, [loading, router, signOut, user])
+
+  const handleAdminLogout = async () => {
+    await signOut().catch(() => undefined)
+    router.replace("/admin-login")
+  }
+
+  if (loading || checkingAccess) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-100">
+        <div className="text-center">
+          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-emerald-400"></div>
+          <p className="text-sm text-slate-400">Checking admin access...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!user || user.role !== "admin") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-100">
+        <Card className="w-full max-w-md border-slate-800 bg-slate-900">
+          <CardHeader>
+            <CardTitle className="text-red-400">Access Denied</CardTitle>
+            <CardDescription className="text-slate-400">
+              You don't have permission to access the admin panel.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild className="w-full">
+              <Link href="/admin-login">Go to Admin Login</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  return (
+    <SidebarProvider defaultOpen={true}>
+      <div className="flex min-h-screen w-full bg-slate-950 text-slate-100">
+        <Sidebar className="border-r border-slate-800 bg-slate-950/95 backdrop-blur">
+          <SidebarContent>
+            <div className="flex h-full flex-col p-4">
+              <div className="mb-6 flex items-center space-x-3">
+                <ZamzamLogo size="sm" showText={false} />
+                <div>
+                  <h2 className="text-lg font-semibold text-white">Zamzam Invest</h2>
+                  <Badge variant="secondary" className="border-slate-700 bg-slate-900 text-xs text-slate-300">
+                    {user.email}
+                  </Badge>
+                </div>
+              </div>
+
+              <ScrollArea className="h-[calc(100vh-220px)]">
+                <nav className="space-y-1">
+                  {adminMenuItems.map((item) => {
+                    const Icon = item.icon
+                    const isActive =
+                      item.href === "/admin"
+                        ? pathname === "/admin"
+                        : pathname === item.href || pathname.startsWith(`${item.href}/`)
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`flex items-center space-x-3 rounded-2xl px-3 py-3 text-sm transition-colors ${
+                          isActive
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : "text-slate-300 hover:bg-slate-900 hover:text-white"
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                        <div className="flex-1">
+                          <div className="font-medium">{item.title}</div>
+                          <div className="text-xs text-slate-500">{item.description}</div>
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </nav>
+              </ScrollArea>
+
+              <Separator className="my-4 bg-slate-800" />
+
+              <Button
+                variant="ghost"
+                className="mt-auto w-full justify-start text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                onClick={handleAdminLogout}
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
+              </Button>
+            </div>
+          </SidebarContent>
+        </Sidebar>
+
+        <main className="flex-1 overflow-auto bg-[radial-gradient(circle_at_top,_rgba(20,184,166,0.08),_transparent_35%),linear-gradient(180deg,#020617,#0f172a)]">
+          <div className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/85 px-4 py-3 backdrop-blur md:px-6">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <SidebarTrigger className="h-9 w-9 text-slate-200 hover:bg-slate-900 hover:text-white md:hidden" />
+                <div>
+                  <p className="text-xs uppercase tracking-[0.22em] text-emerald-400">zamzaminvest.com</p>
+                  <h1 className="text-base font-semibold text-white md:text-lg">Admin Panel</h1>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/80 px-3 py-2">
+                <MoonStar className="h-4 w-4 text-emerald-400" />
+                <div className="hidden sm:block">
+                  <p className="text-xs text-slate-500">Authorized as</p>
+                  <p className="text-sm font-medium text-slate-200">{user.email}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="p-4 md:p-6">{children}</div>
+        </main>
+      </div>
+    </SidebarProvider>
+  )
+}

@@ -1,0 +1,210 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { BarChart3, LogOut, Menu, Settings, TrendingUp, Users, Wallet, X } from "lucide-react"
+import { useAuth } from "@/contexts/auth-context"
+import { NotificationBell } from "@/components/user-notifications"
+import { ZamzamLogo } from "@/components/zamzam-logo"
+import { UserNav } from "@/components/user-nav"
+import { ZamzamLanguageSwitcher, useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { Button } from "@/components/ui/button"
+
+const GOLD_BUTTON =
+  "bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
+
+export function Navbar() {
+  const [isOpen, setIsOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const pathname = usePathname()
+  const { user, signOut, loggingOut, loading } = useAuth()
+  const { t } = useZamzamLanguage()
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 10)
+    window.addEventListener("scroll", handleScroll)
+    return () => window.removeEventListener("scroll", handleScroll)
+  }, [])
+
+  const closeMenu = () => setIsOpen(false)
+  const isActive = (path: string) => pathname === path
+
+  // Same-to-same as the design preview: anchor links to the homepage sections.
+  const previewLinks = [
+    { href: "/#businesses", label: t.nav.businesses },
+    { href: "/#how-it-works", label: t.nav.howItWorks },
+    { href: "/#earnings", label: t.nav.earnings },
+    { href: "/#faq", label: t.nav.faq },
+  ]
+
+  const publicLinks = [
+    { href: "/", label: t.nav.home },
+    { href: "/invest", label: t.nav.invest },
+    { href: "/market-guides", label: t.nav.guides },
+    { href: "/about", label: t.nav.about },
+    { href: "/contact", label: t.nav.contact },
+  ]
+
+  const authedLinks = [
+    { href: "/dashboard", label: t.nav.dashboard, icon: BarChart3 },
+    { href: "/invest", label: t.nav.invest, icon: TrendingUp },
+    { href: "/wallet", label: t.nav.wallet, icon: Wallet },
+    { href: "/referrals", label: t.nav.referrals, icon: Users },
+    { href: "/settings", label: t.nav.settings, icon: Settings },
+  ]
+
+  const handleLogout = async () => {
+    try {
+      closeMenu()
+      await signOut()
+    } catch (error) {
+      console.error("Logout error:", error)
+    }
+  }
+
+  if (loading) {
+    return (
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/25 bg-[#0B2E26]">
+        <div className="container mx-auto flex h-16 items-center px-4 sm:h-20">
+          <ZamzamLogo size="sm" showText={true} variant="light" />
+        </div>
+      </header>
+    )
+  }
+
+  return (
+    <header
+      className={`fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/25 bg-[#0B2E26] text-white transition-all ${
+        scrolled ? "shadow-lg shadow-black/30" : ""
+      }`}
+    >
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:h-20">
+        <ZamzamLogo size="sm" showText={true} variant="light" />
+
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+          {previewLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="rounded-full px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              {link.label}
+            </Link>
+          ))}
+          {user ? (
+            <Link
+              href="/dashboard"
+              className={`rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+                isActive("/dashboard") ? "bg-white/10 text-white" : "text-white/90 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              {t.nav.dashboard}
+            </Link>
+          ) : null}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <div className="hidden md:block">
+            <ZamzamLanguageSwitcher />
+          </div>
+          {user ? (
+            <>
+              <NotificationBell />
+              <UserNav />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="hidden text-white/90 hover:bg-white/10 hover:text-white lg:inline-flex"
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                {t.nav.logout}
+              </Button>
+            </>
+          ) : (
+            <div className="hidden items-center gap-2 sm:flex">
+              <Button size="sm" asChild className={GOLD_BUTTON}>
+                <Link href="/invest">{t.hero.ctaInvest}</Link>
+              </Button>
+            </div>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-white hover:bg-white/10 hover:text-white lg:hidden"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label="Menu"
+          >
+            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+        </div>
+      </div>
+
+      {isOpen ? (
+        <div className="border-t border-white/10 bg-[#0B2E26] px-4 pb-6 pt-3 lg:hidden">
+          <nav className="flex flex-col gap-1" aria-label="Mobile">
+            {previewLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={closeMenu}
+                className="rounded-xl px-3 py-2.5 text-sm font-medium text-white/90 hover:bg-white/10 hover:text-white"
+              >
+                {link.label}
+              </Link>
+            ))}
+            {publicLinks
+              .filter((l) => l.href !== "/")
+              .map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={closeMenu}
+                  className={`rounded-xl px-3 py-2.5 text-sm font-medium ${
+                    isActive(link.href) ? "bg-white/10 text-white" : "text-white/90 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            {user
+              ? authedLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={closeMenu}
+                    className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ${
+                      isActive(link.href) ? "bg-white/10 text-white" : "text-white/90 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <link.icon className="h-4 w-4" />
+                    {link.label}
+                  </Link>
+                ))
+              : null}
+          </nav>
+          <div className="mt-4 flex items-center justify-between gap-2">
+            <ZamzamLanguageSwitcher />
+            {user ? (
+              <Button variant="outline" size="sm" onClick={handleLogout} disabled={loggingOut} className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+                <LogOut className="mr-2 h-4 w-4" />
+                {t.nav.logout}
+              </Button>
+            ) : (
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" asChild className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+                  <Link href="/login">{t.nav.login}</Link>
+                </Button>
+                <Button size="sm" asChild className={GOLD_BUTTON}>
+                  <Link href="/invest">{t.hero.ctaInvest}</Link>
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </header>
+  )
+}

@@ -1,0 +1,269 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if true; // Allow user registration
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // User subcollections
+    match /users/{userId}/completedTasks/{taskId} {
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
+
+    match /users/{userId}/taskSubmissions/{submissionId} {
+      allow read, create: if isOwner(userId) || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // User OTPs - Allow server-side access with admin credentials
+    match /user_otps/{userId} {
+      allow read, write: if true; // Allow server-side access with Firebase Admin SDK
+    }
+
+    // Password reset tokens (server-side)
+    match /password_reset_tokens/{tokenId} {
+      allow read, write: if true;
+    }
+
+    // Email queue (cloud functions)
+    match /mail/{mailId} {
+      allow read, write: if true;
+    }
+
+    // Packages collection
+    match /packages/{packageId} {
+      allow read: if true; // Anyone can read packages
+      allow write: if isAdmin();
+    }
+
+    // Investment products
+    match /investmentProducts/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Investments
+    match /investments/{investmentId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Tasks collection
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Task submissions (global)
+    match /taskSubmissions/{submissionId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
+    }
+
+    // Legacy task submissions (unused)
+    match /task_submissions/{submissionId} {
+      allow read, write: if isAdmin();
+    }
+
+    // User subscriptions
+    match /user_subscriptions/{subscriptionId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Transactions
+    match /transactions/{transactionId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // User tasks (legacy)
+    match /userTasks/{taskId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
+    }
+
+    // User stats (wallets protected)
+    match /userStats/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAdmin() || (
+        isOwner(userId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.balance == 0 &&
+        request.resource.data.earning_wallet == 0 &&
+        request.resource.data.locked_wallet == 0 &&
+        request.resource.data.totalEarned == 0
+      );
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Deposits
+    match /deposits/{depositId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Withdrawals
+    match /withdrawals/{withdrawalId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Referrals
+    match /referrals/{referralId} {
+      allow read: if isAuthenticated() && (resource.data.referrerId == request.auth.uid || resource.data.referredUserId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Notifications (admin created)
+    match /notifications/{notificationId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // User notifications
+    match /userNotifications/{notificationId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // Notification templates (admin only)
+    match /notificationTemplates/{templateId} {
+      allow read, write: if isAdmin();
+    }
+
+    // User activities
+    match /user_activities/{activityId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if true; // Allow logging from anywhere
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Comprehensive activities
+    match /comprehensive_activities/{activityId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if true; // Allow logging from anywhere
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Admin logs
+    match /admin_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Promotional videos
+    match /promotional_videos/{videoId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Package subscriptions
+    match /packageSubscriptions/{subscriptionId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // User packages
+    match /userPackages/{packageId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Legacy user packages
+    match /user_packages/{packageId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Payment methods (admin only)
+    match /paymentMethods/{methodId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Admin announcements
+    match /adminAnnouncements/{announcementId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Job application leads — endpoint deleted (app/api/jobs/apply removed
+    // with the jobs feature), so client creates are closed; admin only.
+    match /jobApplications/{applicationId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Referral bonuses — server-side only (Admin SDK). Referral bonus
+    // payouts are DISABLED until rates are confirmed (see
+    // lib/server-referrals.ts). Clients may read their own bonuses.
+    match /referralBonuses/{bonusId} {
+      allow read: if isAuthenticated() && (resource.data.referrerId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Monthly referral salaries — server-side only (Admin SDK). Salary
+    // payouts are DISABLED until rates are confirmed (see
+    // lib/referral-salary-service.ts).
+    match /monthlySalaries/{salaryId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Email tokens (verification / password-reset tokens) — server-side
+    // only (Admin SDK). Never readable/writable from clients.
+    match /email_tokens/{tokenId} {
+      allow read, write: if isAdmin();
+    }
+
+    // System data (admin only)
+    match /system/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // System settings
+    match /system_settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Default deny all other collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

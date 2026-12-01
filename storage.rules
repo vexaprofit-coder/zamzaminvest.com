@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Zamzam Invest — Storage rules, reviewed 2026-12-01 (backend worker).
+// Kept as-is except this note: rules cover user uploads, promotional videos,
+// profile pictures, task proofs and demo videos. No investment/QR paths are
+// stored in Storage (the TRC20 QR lives in public/ as a static file).
+// TODO: the /admin/{allPaths=**} rule below only checks that the caller has
+// an email (request.auth.token.email != null) — that is NOT an admin check.
+// Tighten it to an admin custom claim / role lookup before relying on it
+// for sensitive admin uploads.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // PUBLIC READ ACCESS for promotional videos (CORS fix) - MUST BE FIRST
+    match /uploads/promotional-videos/{allPaths=**} {
+      allow read: if true;  // Public read for CORS
+      allow write: if request.auth != null;  // Auth required for write/delete
+    }
+    
+    // Allow users to manage their own files
+    match /users/{userId}/{allPaths=**} {
+      allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Allow write access to uploads directory for authenticated users
+    match /uploads/{allPaths=**} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // General read access for authenticated users (fallback)
+    match /{allPaths=**} {
+      allow read: if request.auth != null;
+    }
+    
+    // Admin access (specific paths only, not global override)
+    match /admin/{allPaths=**} {
+      allow read, write, delete: if request.auth != null 
+        && request.auth.token.email != null;
+    }
+
+    // Allow public read access to profile pictures
+    match /uploads/profile-pictures/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == resource.metadata.uploadedBy;
+    }
+    
+    // Allow public read access to task proofs
+    match /uploads/task-proofs/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    // Allow public read access to demo videos
+    match /uploads/demo-videos/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+  }
+}

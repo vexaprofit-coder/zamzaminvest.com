@@ -1,0 +1,270 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { AlertTriangle, ArrowUpRight, Clock, Wallet } from "lucide-react"
+
+import { PageShell } from "@/components/ui/page-shell"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { useToast } from "@/components/ui/use-toast"
+import { useAuth } from "@/contexts/auth-context"
+import { getUserStats } from "@/lib/firestore-service"
+import {
+  createWithdrawalRequest,
+  getUserWithdrawals,
+  validateWithdrawalEligibility,
+  type WithdrawalHistory,
+} from "@/lib/withdrawal-service"
+import { formatCurrency, formatDate, toNumber } from "@/lib/formatting"
+
+const MIN_WITHDRAWAL = 10
+const NETWORK_FEE = 1 // $1 TRC20 network fee (see lib/withdrawal-service.ts)
+
+export default function WithdrawalsPage() {
+  const { user, loading: authLoading } = useAuth()
+  const router = useRouter()
+  const { toast } = useToast()
+
+  const [availableBalance, setAvailableBalance] = useState(0)
+  const [amount, setAmount] = useState("")
+  const [address, setAddress] = useState("")
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [history, setHistory] = useState<WithdrawalHistory[]>([])
+
+  const amountValue = Number.parseFloat(amount || "0")
+  const amountValid = Number.isFinite(amountValue) && amountValue >= MIN_WITHDRAWAL
+  const addressValid = address.trim().length >= 16
+  const finalAmount = Math.max(0, amountValue - NETWORK_FEE)
+
+  const load = async () => {
+    if (!user) return
+    try {
+      const uid = user.uid || user.id
+      const [stats, wd] = await Promise.all([getUserStats(uid), getUserWithdrawals(uid)])
+      setAvailableBalance(toNumber(stats?.earning_wallet) + toNumber(stats?.balance))
+      setHistory(wd)
+    } catch (error) {
+      console.error("Failed to load withdrawals:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (authLoading) return
+    if (!user) {
+      router.push("/login")
+      return
+    }
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, authLoading, router])
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!user) return
+    if (!amountValid) {
+      toast({ title: "Amount too low", description: `Minimum withdrawal is ${formatCurrency(MIN_WITHDRAWAL)}.`, variant: "destructive" })
+      return
+    }
+    if (!addressValid) {
+      toast({ title: "Invalid address", description: "Enter a valid USDT wallet address.", variant: "destructive" })
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const eligibility = await validateWithdrawalEligibility(user.uid || user.id, amountValue)
+      if (!eligibility.eligible) {
+        toast({ title: "Withdrawal not possible", description: eligibility.message, variant: "destructive" })
+        return
+      }
+      const result = await createWithdrawalRequest(user.uid || user.id, amountValue, "TRC20", {
+        address: address.trim(),
+      })
+      if (!result.success) {
+        toast({ title: "Withdrawal failed", description: result.message, variant: "destructive" })
+        return
+      }
+      toast({ title: "Withdrawal requested", description: result.message })
+      setAmount("")
+      setAddress("")
+      load()
+    } catch (error: unknown) {
+      toast({
+        title: "Withdrawal failed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (authLoading || loading) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Loading withdrawals…</CardTitle>
+          </CardHeader>
+        </Card>
+      </div>
+    )
+  }
+
+  return (
+    <PageShell
+      eyebrow="Wallet"
+      title="Withdraw USDT"
+      description="Request a USDT withdrawal from your available balance. Admin reviews each request."
+      className="max-w-5xl"
+    >
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card className="border border-border/70 bg-card/80">
+          <CardContent className="p-4">
+            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+              <Wallet className="h-3.5 w-3.5" /> Available balance
+            </p>
+            <p className="mt-2 text-2xl font-semibold">{formatCurrency(availableBalance)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Main wallet + earning wallet</p>
+          </CardContent>
+        </Card>
+        <Card className="border border-border/70 bg-card/80">
+          <CardContent className="p-4">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Minimum withdrawal</p>
+            <p className="mt-2 text-2xl font-semibold">{formatCurrency(MIN_WITHDRAWAL)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">USDT</p>
+          </CardContent>
+        </Card>
+        <Card className="border border-border/70 bg-card/80">
+          <CardContent className="p-4">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Network fee</p>
+            <p className="mt-2 text-2xl font-semibold">{formatCurrency(NETWORK_FEE)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Deducted from the withdrawal amount</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_0.9fr]">
+        <Card className="overflow-hidden border border-border/70 bg-card/85 shadow-lg">
+          <CardHeader className="border-b border-border/60 bg-muted/20">
+            <CardTitle className="flex items-center gap-2">
+              <ArrowUpRight className="h-5 w-5 text-emerald-500" />
+              New withdrawal request
+            </CardTitle>
+            <CardDescription>Funds are sent to your own USDT wallet after admin approval.</CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 sm:p-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div>
+                <Label htmlFor="withdraw-amount" className="text-sm font-medium">
+                  Amount (USDT)
+                </Label>
+                <Input
+                  id="withdraw-amount"
+                  type="number"
+                  min={MIN_WITHDRAWAL}
+                  step="0.01"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder={`Minimum $${MIN_WITHDRAWAL}`}
+                  className="mt-2 h-12 text-lg font-semibold"
+                />
+                {amount !== "" && !amountValid ? (
+                  <p className="mt-2 text-sm text-destructive">Enter at least {formatCurrency(MIN_WITHDRAWAL)}.</p>
+                ) : null}
+                {amountValid && amountValue > availableBalance ? (
+                  <p className="mt-2 text-sm text-destructive">Amount exceeds your available balance.</p>
+                ) : null}
+              </div>
+
+              <div>
+                <Label htmlFor="withdraw-address" className="text-sm font-medium">
+                  Your USDT wallet address
+                </Label>
+                <Input
+                  id="withdraw-address"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="T… (your own USDT wallet address)"
+                  className="mt-2 h-11 font-mono text-sm"
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Double-check the address — USDT sent to a wrong address cannot be recovered.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">You receive (after $1 fee)</span>
+                  <span className="font-semibold">{amountValid ? formatCurrency(finalAmount) : "—"}</span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+                <p className="text-sm text-muted-foreground">
+                  Withdrawals are reviewed by admin before payment. Locked capital cannot be withdrawn before its
+                  60-day term ends — only daily profit and main wallet balance are available.
+                </p>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={!amountValid || !addressValid || amountValue > availableBalance || submitting}
+                className="h-12 w-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] text-base font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
+              >
+                {submitting ? "Submitting…" : "Submit withdrawal request"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card className="border border-border/70 bg-card/85">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Clock className="h-4 w-4 text-emerald-500" /> Withdrawal history
+            </CardTitle>
+            <CardDescription>Your past withdrawal requests.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {history.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No withdrawals yet.</p>
+            ) : (
+              history.slice(0, 8).map((wd) => (
+                <div key={wd.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5">
+                  <div>
+                    <p className="text-sm font-semibold">{formatCurrency(toNumber(wd.amount))} USDT</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDate(wd.createdAt)} · {wd.method} · you receive {formatCurrency(toNumber(wd.finalAmount))}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
+                      wd.status === "completed"
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        : wd.status === "rejected"
+                          ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                    }`}
+                  >
+                    {wd.status}
+                  </span>
+                </div>
+              ))
+            )}
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/wallet">Back to wallet</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </PageShell>
+  )
+}

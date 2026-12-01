@@ -1,0 +1,94 @@
+"use client"
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import {
+  getZamzamDictionary,
+  isRtlLanguage,
+  ZAMZAM_LANGUAGES,
+  type ZamzamDict,
+  type ZamzamLanguage,
+} from "@/lib/zamzam-i18n"
+
+const STORAGE_KEY = "zamzam-language"
+
+interface ZamzamLanguageContextValue {
+  lang: ZamzamLanguage
+  dir: "ltr" | "rtl"
+  t: ZamzamDict
+  setLang: (lang: ZamzamLanguage) => void
+}
+
+const ZamzamLanguageContext = createContext<ZamzamLanguageContextValue>({
+  lang: "en",
+  dir: "ltr",
+  t: getZamzamDictionary("en"),
+  setLang: () => {},
+})
+
+function readStoredLanguage(): ZamzamLanguage {
+  if (typeof window === "undefined") return "en"
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY) as ZamzamLanguage | null
+    if (stored && ZAMZAM_LANGUAGES.some((l) => l.code === stored)) return stored
+  } catch {
+    // ignore storage errors and fall back to English
+  }
+  return "en"
+}
+
+export function ZamzamLanguageProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<ZamzamLanguage>("en")
+
+  useEffect(() => {
+    setLangState(readStoredLanguage())
+  }, [])
+
+  useEffect(() => {
+    const dir = isRtlLanguage(lang) ? "rtl" : "ltr"
+    document.documentElement.lang = lang
+    document.documentElement.dir = dir
+  }, [lang])
+
+  const setLang = useCallback((next: ZamzamLanguage) => {
+    setLangState(next)
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next)
+    } catch {
+      // ignore storage errors
+    }
+  }, [])
+
+  const value = useMemo<ZamzamLanguageContextValue>(
+    () => ({ lang, dir: isRtlLanguage(lang) ? "rtl" : "ltr", t: getZamzamDictionary(lang), setLang }),
+    [lang, setLang],
+  )
+
+  return <ZamzamLanguageContext.Provider value={value}>{children}</ZamzamLanguageContext.Provider>
+}
+
+export const useZamzamLanguage = () => useContext(ZamzamLanguageContext)
+
+/** EN / AR / UR switcher for the navbar. */
+export function ZamzamLanguageSwitcher() {
+  const { lang, setLang } = useZamzamLanguage()
+  return (
+    <div className="flex items-center gap-1 rounded-full border border-white/25 bg-white/10 p-1" role="group" aria-label="Language">
+      {ZAMZAM_LANGUAGES.map((l) => (
+        <button
+          key={l.code}
+          type="button"
+          onClick={() => setLang(l.code)}
+          aria-pressed={lang === l.code}
+          title={l.label}
+          className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+            lang === l.code
+              ? "bg-[#E8C15A] text-black shadow-sm"
+              : "text-white/80 hover:text-white"
+          }`}
+        >
+          {l.nativeLabel}
+        </button>
+      ))}
+    </div>
+  )
+}
