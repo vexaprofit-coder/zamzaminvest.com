@@ -6,6 +6,8 @@ import { ensureValidDepositDates } from "@/lib/deposit-date-middleware"
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
 import { getZamzamTrc20Wallet, isZamzamTrc20WalletConfigured, ZAMZAM_DEPOSIT } from "@/lib/zamzam-config"
 import { createUserNotification } from "@/lib/server-notifications"
+import { depositApprovedEmail, depositRejectedEmail } from "@/lib/email-templates"
+import { displayNameOf, langOf, sendZamzamEmail } from "@/lib/email"
 import { processReferralDepositOnApproval } from "@/lib/server-referrals"
 
 export const runtime = "nodejs"
@@ -207,6 +209,19 @@ export async function POST(req: Request) {
         dedupeKey: `deposit-approved:${depositId}`,
       })
 
+      // (d) Deposit-approved email (best-effort, never fails the approval).
+      {
+        const userData = userDoc.data() || {}
+        const userEmail = String(userData.email || "")
+        if (userEmail) {
+          await sendZamzamEmail({
+            to: userEmail,
+            email: depositApprovedEmail({ name: displayNameOf(userData), amount: amountValue, lang: langOf(userData) }),
+            templateId: "deposit_approved",
+          })
+        }
+      }
+
       await processReferralDepositOnApproval({
         db,
         referredUserId: userId,
@@ -230,6 +245,20 @@ export async function POST(req: Request) {
         },
         dedupeKey: `deposit-rejected:${depositId}`,
       })
+
+      // (e) Deposit-rejected email with the reason (best-effort).
+      {
+        const rejectedUserDoc = await getDocSnapshot("users", userId)
+        const userData = rejectedUserDoc.exists ? rejectedUserDoc.data() : {}
+        const userEmail = String((userData as any)?.email || "")
+        if (userEmail) {
+          await sendZamzamEmail({
+            to: userEmail,
+            email: depositRejectedEmail({ name: displayNameOf(userData as any), amount: amountValue, reason: notes || undefined }),
+            templateId: "deposit_rejected",
+          })
+        }
+      }
     }
 
     return NextResponse.json({

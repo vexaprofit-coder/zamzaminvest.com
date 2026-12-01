@@ -22,6 +22,7 @@ export default function WalletPage() {
   const [transactions, setTransactions] = useState<Record<string, unknown>[]>([])
   const [withdrawals, setWithdrawals] = useState<WithdrawalHistory[]>([])
   const [investedTotal, setInvestedTotal] = useState(0)
+  const [expectedDaily, setExpectedDaily] = useState(0)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
 
@@ -38,10 +39,21 @@ export default function WalletPage() {
       setStats(s)
       setTransactions(tx as Record<string, unknown>[])
       setWithdrawals(wd)
-      setInvestedTotal(
-        (inv as Record<string, unknown>[])
-          .filter((i) => (i.status ?? "active") === "active")
-          .reduce((sum, i) => sum + toNumber(i.amount), 0),
+      const activeInv = (inv as Record<string, unknown>[]).filter(
+        (i) => (i.status ?? "active") === "active",
+      )
+      setInvestedTotal(activeInv.reduce((sum, i) => sum + toNumber(i.amount), 0))
+      // Each investment's own stored daily credit (tier-locked at creation);
+      // fall back to the tier of its amount for docs without a stored value.
+      setExpectedDaily(
+        activeInv.reduce(
+          (sum, i) =>
+            sum +
+            (toNumber(i.dailyProfit) > 0
+              ? toNumber(i.dailyProfit)
+              : calculateZamzamProfit(toNumber(i.amount)).dailyProfit),
+          0,
+        ),
       )
     } catch (error) {
       console.error("Failed to load wallet:", error)
@@ -79,7 +91,6 @@ export default function WalletPage() {
   const earningWallet = toNumber(stats?.earning_wallet)
   const lockedWallet = toNumber(stats?.locked_wallet)
   const totalEarned = toNumber(stats?.totalEarned)
-  const expectedDaily = calculateZamzamProfit(investedTotal).dailyProfit
 
   return (
     <PageShell

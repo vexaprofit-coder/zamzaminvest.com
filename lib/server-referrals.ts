@@ -1,6 +1,8 @@
 import { FieldValue, type DocumentReference, type Firestore, type Timestamp } from "firebase-admin/firestore"
 
 import { createUserNotification } from "@/lib/server-notifications"
+import { referralJoinedEmail } from "@/lib/email-templates"
+import { sendZamzamEmail } from "@/lib/email"
 
 type AdminDb = Firestore
 
@@ -84,14 +86,19 @@ type DepositSummary = {
   latestApprovedDepositAt: Timestamp | Date | null
 }
 
-// TODO (BLOCKER — rates NOT confirmed by Gamca/Zamzam): referral bonus +
-// salary payouts are DISABLED. REFERRAL_PAYOUTS_CONFIGURED must stay false
-// until Gamca confirms the referral bonus rate and salary tiers in writing.
-// Tracking (relationship, qualification, counts) still runs; no money moves.
-// The 0.05 below is the old unconfirmed Zamzam Invest value — do not use it
-// while payouts are disabled.
+// RATES LOCKED 2026-12-01 (Gamca approved): referral bonus is a % of the
+// referred user's PROFIT (never capital), credited DAILY with their daily
+// profit credit by lib/server-referral-bonus.ts — Level 1 = 5%, Level 2 =
+// 2%, Level 3 = 1%. Example: friend invests $1,000 at 20% tier → $200
+// total profit → referrer earns $10 total ($0.17/day on $3.33/day profit).
+// The FIRST-DEPOSIT bonus below (5% of deposit) stays DISABLED —
+// REFERRAL_PAYOUTS_CONFIGURED must stay false. Tracking (relationship,
+// qualification, counts) still runs; no deposit money moves.
+// The monthly-salary system stays disabled too (see lib/referral-salary-service.ts).
 export const REFERRAL_PAYOUTS_CONFIGURED = false
-const REFERRAL_DEPOSIT_BONUS_RATE = 0.05 // UNCONFIRMED — see above
+const REFERRAL_DEPOSIT_BONUS_RATE = 0.05 // UNCONFIRMED, DISABLED — see above
+/** Profit-based daily bonus rates by level (locked 2026-12-01). */
+export const REFERRAL_PROFIT_BONUS_RATES: Record<number, number> = { 1: 0.05, 2: 0.02, 3: 0.01 }
 const ACTIVE_PAID_THRESHOLD = 50
 
 const normalizeReferralCode = (value: string) => value.trim().toUpperCase()
@@ -251,6 +258,23 @@ export const createReferralRelationship = async ({
     throw new Error("You cannot use your own referral code")
   }
 
+  // 3-level chain (locked 2026-12-01): L1 = this referrer, L2 = the
+  // referrer's own referrer, L3 = that person's referrer. Stored on the
+  // referred user's doc so the daily-profit bonus cron can credit the chain
+  // without extra lookups. Anti-abuse: the chain never loops back to the
+  // referred user, and duplicates are dropped.
+  const referrerDoc = await db.collection("users").doc(referrer.id).get()
+  const referrerData = referrerDoc.data() || {}
+  const chain = [referrer.id, String(referrerData.referrerId || ""), String(referrerData.referrerL2Id || "")]
+    .map((id) => id.trim())
+    .filter((id, i, arr) => Boolean(id) && id !== referredUserId && arr.indexOf(id) === i)
+    .slice(0, 3)
+  const chainFields = {
+    referrerId: chain[0] || null,
+    referrerL2Id: chain[1] || null,
+    referrerL3Id: chain[2] || null,
+  }
+
   const existingReferralSnapshot = await db
     .collection("referrals")
     .where("referredUserId", "==", referredUserId)
@@ -273,6 +297,10 @@ export const createReferralRelationship = async ({
         packageActivated: existingData.packageActivated || "No Deposit Yet",
         updatedAt: FieldValue.serverTimestamp(),
       },
+      { merge: true },
+    )
+    await db.collection("users").doc(referredUserId).set(
+      { referredBy: normalizedCode, ...chainFields, updatedAt: FieldValue.serverTimestamp() },
       { merge: true },
     )
     return { referralId: existingDoc.id, referrerId: referrer.id, created: false }
@@ -322,10 +350,40 @@ export const createReferralRelationship = async ({
     referredUserRef,
     {
       referredBy: normalizedCode,
+      ...chainFields,
       updatedAt: FieldValue.serverTimestamp(),
     },
     { merge: true },
   )
+
+  // Upline referral docs (levels 2–3) so the dashboard per-level lists and
+  // counts work for the whole chain, not just direct referrals.
+  for (let level = 2; level <= 3; level++) {
+    const uplineId = chain[level - 1]
+    if (!uplineId) continue
+    batch.set(db.collection("referrals").doc(), {
+      referrerId: uplineId,
+      referredUserId,
+      referredUserEmail,
+      referredUserName,
+      referralCode: normalizedCode,
+      joinDate: FieldValue.serverTimestamp(),
+      status: "pending",
+      level,
+      bonusPaid: false,
+      packageType: "free",
+      packageId: "none",
+      packageActivated: "No Deposit Yet",
+      dailyIncome: 0,
+      withdrawalQualified: false,
+      qualifiedAmount: 0,
+      approvedDepositCount: 0,
+      approvedDepositTotal: 0,
+      firstDepositAmount: 0,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    })
+  }
 
   await batch.commit()
 
@@ -345,6 +403,18 @@ export const createReferralRelationship = async ({
     },
     dedupeKey: `referral-joined:${referredUserId}`,
   })
+
+  // (k) Referral-joined email to the referrer (best-effort).
+  if (referrer.email) {
+    await sendZamzamEmail({
+      to: String(referrer.email),
+      email: referralJoinedEmail({
+        name: String(referrer.firstName || referrer.email.split("@")[0]),
+        referredName: referredUserName,
+      }),
+      templateId: "referral_joined",
+    }).catch(() => undefined)
+  }
 
   return { referralId: referralRef.id, referrerId: referrer.id, created: true }
 }

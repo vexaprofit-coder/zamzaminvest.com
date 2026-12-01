@@ -118,7 +118,7 @@ export default function AdminReferralsPage() {
     <PageShell
       eyebrow="Growth Monitor"
       title="Referral activity"
-      description="Watch direct signups, package conversion, and bonus payouts in real time. Referral rates are NOT confirmed yet — do not pay bonuses on unconfirmed rates."
+      description="Watch direct signups, package conversion, and bonus payouts in real time. Referral rates LOCKED 2026-12-01: % of the referred user's PROFIT, credited daily — Level 1 = 5%, Level 2 = 2%, Level 3 = 1%. The old first-deposit bonus and monthly salaries stay disabled."
       actions={
         <>
           <Badge variant="outline" className="border-emerald-500/40 text-emerald-300">
@@ -132,8 +132,9 @@ export default function AdminReferralsPage() {
     >
       <Card className="border-emerald-500/40 bg-emerald-500/5">
         <CardContent className="pt-4 text-sm text-emerald-800">
-          TODO — referral bonus rates and payout rules are unconfirmed. Bonus amounts below are historical records
-          only. Do not approve or pay referral bonuses until Gamca confirms the rates.
+          Referral bonus is live on the locked profit-based rates: Level 1 = 5%, Level 2 = 2%, Level 3 = 1% of the
+          referred user&apos;s daily profit, credited daily by the cron. Bonus amounts below are real credited
+          payouts. The old first-deposit bonus and monthly salaries stay disabled.
         </CardContent>
       </Card>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

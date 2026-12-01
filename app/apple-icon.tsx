@@ -18,7 +18,7 @@ export default function AppleIcon() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#1e293b",
+        backgroundColor: "#0B2E26",
       }}
     >
       <img src="/zamzam-logo.png" alt="Zamzam Invest" width="180" height="180" />

@@ -3,21 +3,30 @@
  *
  * POOLED MODEL ONLY. One plan: ZAMZAM_POOLED_PLAN ("zamzam-pooled").
  *   Min 100 USDT, max 1,000,000 USDT, fixed 60 days.
- *   Expected/target return 20% TOTAL over 60 days — never a guarantee.
+ *   TIERED expected/target return (locked 2026-12-01 22:14):
+ *     Starter 100–999 → 15% total, 0.25%/day
+ *     Growth 1,000–9,999 → 20% total, 0.3333%/day
+ *     Premium 10,000–99,999 → 25% total, 0.4167%/day
+ *     Elite 100,000–1M → 30% total, 0.50%/day
+ *   The tier is decided by the amount AT CREATION and stored on the doc
+ *   (tierId / tierName / dailyProfitRate / totalProfitRate / dailyProfit /
+ *   totalProfit), so the cron NEVER recomputes rates — a later tier change
+ *   cannot alter an existing investment.
  *
  * MATHS (locked, tested in the comments below):
- *   dailyProfitRate = 0.20 / 60 = 0.003333… (amount / 300 per day)
- *   dailyProfit     = amount × 0.20 / 60 = amount / 300   (UNROUNDED in storage)
- *   totalProfit     = amount × 0.20
- *   totalReturn     = amount × 1.20 (capital + profit, day 60)
- *   Examples: $100 → $0.333…/day, $20 total; $1,000 → $3.333…/day, $200;
- *             $10,000 → $33.333…/day, $2,000.
+ *   dailyProfitRate = tierRate / 60
+ *   dailyProfit     = amount × tierRate / 60   (UNROUNDED in storage)
+ *   totalProfit     = amount × tierRate
+ *   totalReturn     = amount × (1 + tierRate) (capital + profit, day 60)
+ *   Examples: $100 Starter → $0.25/day, $15 total; $1,000 Growth →
+ *             $3.333…/day, $200; $10,000 Premium → $41.666…/day, $2,500;
+ *             $100,000 Elite → $500/day, $30,000.
  *
  * ROUNDING RULE: store and credit the UNROUNDED daily value. Round only for
- * display ($0.33/day for $100). Because 60 × (amount/300) in floating point
- * can land a fraction of a cent below amount × 0.20, the FINAL daily credit
- * is adjusted to exactly (totalProfit − profitEarnedSoFar), so the sum of
- * all daily credits is exactly 20% — never 59/60ths of it.
+ * display ($0.25/day for $100). Because 60 × daily in floating point
+ * can land a fraction of a cent below amount × tierRate, the FINAL daily
+ * credit is adjusted to exactly (totalProfit − profitEarnedSoFar), so the
+ * sum of all daily credits is exactly the tier % — never 59/60ths of it.
  *
  * DAY COUNT: an investment created on day 0 earns its 1st daily credit on
  * day 1 and its 60th on day 60. On day 60 the cron first credits any
@@ -25,14 +34,18 @@
  * returned before the 60th credit.
  *
  * TEST (hand-check, no test runner in this repo):
- *   amount=100:  daily=0.3333333333333333, total=20, 60×daily≈19.999999999999996,
- *                final credit tops up +0.0000000000000036… → total exactly 20.
- *   amount=1000: daily=3.3333333333333335, total=200.
- *   amount=10000: daily=33.333333333333336, total=2000.
+ *   amount=100 (Starter 15%):  daily=0.25, total=15, 60×daily=15 exactly.
+ *   amount=1000 (Growth 20%): daily=3.3333333333333335, total=200.
+ *   amount=10000 (Premium 25%): daily=41.666666666666664, total=2500.
+ *   amount=100000 (Elite 30%): daily=500, total=30000.
  */
 import { FieldValue, type Firestore } from "firebase-admin/firestore"
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
 import { buildUserNotificationData } from "@/lib/server-notifications"
+import { sendInvestmentActivatedChatMessage } from "@/lib/server-chat"
+import { creditReferralBonusesForDailyProfit } from "@/lib/server-referral-bonus"
+import { capitalUnlockedEmail } from "@/lib/email-templates"
+import { displayNameOf, sendZamzamEmail } from "@/lib/email"
 import {
   ZAMZAM_POOLED_PLAN,
   ZAMZAM_DURATION_DAYS,
@@ -163,14 +176,17 @@ export const createInvestmentForUser = async (
       userId,
       productId: product.id,
       productName: product.name,
-      // Pooled-plan rates, stored on the doc so the cron never has to
-      // recompute them from a product table.
+      // Tiered pooled-plan rates, stored on the doc so the cron never has
+      // to recompute them from a product table — and a later tier change
+      // can never alter this investment. Tier is fixed by the amount.
+      tierId: profit.tier.id,
+      tierName: profit.tier.name,
       dailyProfitRate: profit.dailyProfitRate,
       totalProfitRate: profit.totalProfitRate,
       amount,
-      dailyProfit: profit.dailyProfit, // unrounded: amount / 300
-      totalProfit: profit.totalProfit, // amount × 0.20
-      totalReturn: profit.totalReturn, // amount × 1.20
+      dailyProfit: profit.dailyProfit, // unrounded: amount × tierRate / 60
+      totalProfit: profit.totalProfit, // amount × tierRate
+      totalReturn: profit.totalReturn, // amount × (1 + tierRate)
       durationDays: duration,
       startDate,
       lockUntil,
@@ -208,6 +224,8 @@ export const createInvestmentForUser = async (
       details: {
         productId: product.id,
         productName: product.name,
+        tierId: profit.tier.id,
+        tierName: profit.tier.name,
         durationDays: duration,
         dailyProfit: profit.dailyProfit,
         dailyProfitRate: profit.dailyProfitRate,
@@ -220,10 +238,29 @@ export const createInvestmentForUser = async (
     })
   })
 
+  // Assistant upsell (best-effort, never fails the investment): congratulate
+  // the user in their chat thread and show the real gap to the next tier.
+  try {
+    const userSnap = await db.collection("users").doc(userId).get()
+    const userData = userSnap.data() || {}
+    await sendInvestmentActivatedChatMessage({
+      userId,
+      displayName: String(userData.displayName || userData.firstName || "").trim(),
+      amount,
+      tierId: profit.tier.id,
+      tierName: profit.tier.name,
+      dailyProfit: profit.dailyProfit,
+    })
+  } catch (error) {
+    console.warn("[createInvestment] Assistant upsell message failed (non-fatal):", error)
+  }
+
   return {
     id: investmentRef.id,
     productId: product.id,
     productName: product.name,
+    tierId: profit.tier.id,
+    tierName: profit.tier.name,
     amount,
     dailyProfit: profit.dailyProfit,
     dailyProfitRate: profit.dailyProfitRate,
@@ -235,7 +272,10 @@ export const createInvestmentForUser = async (
   }
 }
 
-/** Daily credit for one investment, with the final-day top-up to exactly 20%. */
+/** Daily credit for one investment, from the STORED tier values on the doc.
+ *  The cron never recomputes the rate — only legacy docs that lack stored
+ *  values fall back to the tier of their amount. Final-day top-up to
+ *  exactly totalProfit (the tier's total), fixing float drift. */
 const creditForInvestment = (data: Record<string, any>): { credit: number; isFinalDay: boolean } => {
   const amount = Number(data.amount || 0)
   const profitEarned = Number(data.profitEarned || 0)
@@ -374,6 +414,43 @@ const processInvestmentLifecycle = async (targetUserId?: string) => {
       completedCount += 1
       principalReturned += 1
       if (needsFinalCredit) creditedCount += 1
+
+      // Referral bonus on the final-day credit too (L1 5% / L2 2% / L3 1%
+      // of this credit). Best-effort — never fails the user's own credit.
+      if (needsFinalCredit && finalCredit > 0) {
+        try {
+          await creditReferralBonusesForDailyProfit(db, {
+            investorId: investmentUserId,
+            investmentId: docSnap.id,
+            dailyCredit: finalCredit,
+            profitDate: todayKey,
+          })
+        } catch (error) {
+          console.warn("[daily-earnings] Referral bonus failed (non-fatal):", error)
+        }
+      }
+
+      // (n) Day-60 capital-unlocked email (best-effort, once per cycle).
+      try {
+        const userSnap = await db.collection("users").doc(investmentUserId).get()
+        const userData = userSnap.data() || {}
+        const userEmail = String(userData.email || "")
+        if (userEmail) {
+          const totalProfit = Number(data.totalProfit || 0)
+          await sendZamzamEmail({
+            to: userEmail,
+            email: capitalUnlockedEmail({
+              name: displayNameOf(userData),
+              amount,
+              totalProfit,
+              totalReturn: amount + totalProfit,
+            }),
+            templateId: "capital_unlocked",
+          })
+        }
+      } catch (error) {
+        console.warn("[daily-earnings] Capital-unlocked email failed (non-fatal):", error)
+      }
       continue
     }
 
@@ -445,6 +522,42 @@ const processInvestmentLifecycle = async (targetUserId?: string) => {
 
     affectedUsers.add(investmentUserId)
     creditedCount += 1
+
+    // Referral bonus: % of this daily profit credit to the upline (L1 5%,
+    // L2 2%, L3 1% of the profit, never of capital). Best-effort — never
+    // fails the user's own credit.
+    try {
+      await creditReferralBonusesForDailyProfit(db, {
+        investorId: investmentUserId,
+        investmentId: docSnap.id,
+        dailyCredit: dailyProfit,
+        profitDate: todayKey,
+      })
+    } catch (error) {
+      console.warn("[daily-earnings] Referral bonus failed (non-fatal):", error)
+    }
+
+    // Day-55 roll-over reminder (once per investment): 5 days before the
+    // capital unlocks, nudge the user in their assistant chat thread.
+    if (Number(data.daysCredited || 0) + 1 === 55 && !data.cycleReminderSentAt) {
+      try {
+        const userSnap = await db.collection("users").doc(investmentUserId).get()
+        const userData = userSnap.data() || {}
+        const { sendCycleEndingReminder } = await import("@/lib/server-chat")
+        await sendCycleEndingReminder({
+          userId: investmentUserId,
+          displayName: String(userData.displayName || userData.firstName || "").trim(),
+          amount,
+          unlockDate: lockUntil || new Date(),
+        })
+        await docSnap.ref.update({
+          cycleReminderSentAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        })
+      } catch (error) {
+        console.warn("[daily-earnings] Cycle reminder failed (non-fatal):", error)
+      }
+    }
   }
 
   // --- Legacy "completed" docs (pre-pooled): return capital if unlocked.

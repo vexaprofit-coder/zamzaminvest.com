@@ -1,0 +1,194 @@
+"use client"
+
+/**
+ * Zamzam Invest — Investment Assistant chat panel (dashboard).
+ * Floating button bottom-right; opens a panel with the user's live summary
+ * and a rule-based assistant that answers from their real Firestore data
+ * (no AI key). Suggestion chips for the common questions. Only rendered
+ * for signed-in users (the dashboard is auth-gated).
+ */
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Bot, MessageCircle, Send, X } from "lucide-react"
+
+import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
+import {
+  buildGreeting,
+  type ChatSnapshot,
+} from "@/lib/chat-assistant"
+import {
+  ensureChatDoc,
+  loadChatSnapshot,
+  markChatReadByUser,
+  postAssistantMessage,
+  sendUserChatMessage,
+  subscribeToChatMessages,
+  type ChatMessage,
+} from "@/lib/chat-service"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+
+export function InvestmentAssistantChat() {
+  const { user } = useAuth()
+  const { t, lang } = useZamzamLanguage()
+  const [open, setOpen] = useState(false)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [snapshot, setSnapshot] = useState<ChatSnapshot | null>(null)
+  const [input, setInput] = useState("")
+  const [sending, setSending] = useState(false)
+  const [snapshotError, setSnapshotError] = useState(false)
+  const greetedRef = useRef(false)
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  const uid = user?.uid || (user as any)?.id || ""
+
+  useEffect(() => {
+    if (!uid || !open) return
+    let cancelled = false
+    loadChatSnapshot(uid)
+      .then((snap) => {
+        if (!cancelled) setSnapshot(snap)
+      })
+      .catch(() => {
+        if (!cancelled) setSnapshotError(true)
+      })
+    const unsub = subscribeToChatMessages(uid, (rows) => {
+      if (!cancelled) setMessages(rows)
+    })
+    void markChatReadByUser(uid).catch(() => undefined)
+    return () => {
+      cancelled = true
+      unsub()
+    }
+  }, [uid, open])
+
+  // First open on an empty thread: post the live greeting once.
+  useEffect(() => {
+    if (!open || !snapshot || greetedRef.current || messages.length > 0) return
+    greetedRef.current = true
+    const greeting = buildGreeting(t.chat, snapshot)
+    void ensureChatDoc(
+      uid,
+      snapshot.displayName,
+      (user as any)?.email || "",
+      lang,
+    ).catch(() => undefined)
+    void postAssistantMessage(uid, greeting).catch(() => undefined)
+  }, [open, snapshot, messages.length, t.chat, uid, user, lang])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" })
+  }, [messages, open])
+
+  const send = async (text: string) => {
+    const clean = text.trim()
+    if (!clean || !uid || sending) return
+    setSending(true)
+    setInput("")
+    try {
+      const snap = snapshot ?? (await loadChatSnapshot(uid))
+      if (!snapshot) setSnapshot(snap)
+      await sendUserChatMessage(uid, clean, snap, t.chat)
+    } catch (error) {
+      console.error("Chat send failed:", error)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const suggestions = useMemo(() => t.chat.suggestions, [t.chat])
+
+  if (!uid) return null
+
+  return (
+    <>
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={t.chat.title}
+          className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] text-black shadow-xl transition hover:scale-105"
+        >
+          <MessageCircle className="h-6 w-6" />
+        </button>
+      ) : null}
+
+      {open ? (
+        <div className="fixed bottom-5 right-5 z-50 flex h-[540px] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-border/60 bg-[#0B2E26] px-4 py-3 text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E8C15A]/20">
+              <Bot className="h-5 w-5 text-[#E8C15A]" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold">{t.chat.title}</p>
+              <p className="flex items-center gap-1.5 text-[11px] text-white/70">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                {t.chat.online}
+              </p>
+            </div>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="rounded-full p-1.5 hover:bg-white/10">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex-1 space-y-3 overflow-y-auto bg-muted/20 p-4">
+            {snapshotError ? (
+              <p className="rounded-xl bg-card p-3 text-sm text-muted-foreground">{t.chat.helpReply}</p>
+            ) : null}
+            {messages.map((m) => (
+              <div key={m.id} className={`flex ${m.sender === "user" ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                    m.sender === "user"
+                      ? "bg-[#0f4d38] text-white"
+                      : m.sender === "admin"
+                        ? "border border-[#C9A227]/50 bg-[#f3e8cf] text-foreground dark:bg-amber-400/10"
+                        : "border border-border/70 bg-card text-foreground"
+                  }`}
+                >
+                  {m.sender === "admin" ? <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#b98a2f]">Admin</p> : null}
+                  {m.text}
+                </div>
+              </div>
+            ))}
+            <div ref={bottomRef} />
+          </div>
+
+          <div className="border-t border-border/60 bg-card p-3">
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {suggestions.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => void send(s)}
+                  className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium hover:border-[#C9A227] hover:text-[#C9A227]"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void send(input)
+              }}
+            >
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={t.chat.placeholder}
+                className="h-10 flex-1"
+                aria-label={t.chat.placeholder}
+              />
+              <Button type="submit" disabled={sending || !input.trim()} className="h-10 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
+                <Send className="h-4 w-4" />
+                <span className="sr-only">{t.chat.send}</span>
+              </Button>
+            </form>
+          </div>
+        </div>
+      ) : null}
+    </>
+  )
+}

@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
+import { getFirebaseAuth } from "@/lib/firebase"
 import { getUserStats } from "@/lib/firestore-service"
 import {
   createWithdrawalRequest,
@@ -92,6 +93,22 @@ export default function WithdrawalsPage() {
         return
       }
       toast({ title: "Withdrawal requested", description: result.message })
+
+      // (h) Withdrawal-requested email — best-effort, never blocks the flow.
+      try {
+        const auth = getFirebaseAuth()
+        const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+        if (token) {
+          await fetch("/api/email/transactional", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ template: "withdrawal_requested", amount: amountValue }),
+          })
+        }
+      } catch {
+        // email is best-effort
+      }
+
       setAmount("")
       setAddress("")
       load()

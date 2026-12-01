@@ -14,7 +14,7 @@ export default async function Icon() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#8b5cf6',
+          background: '#0B2E26',
           padding: '20%',
         }}
       >

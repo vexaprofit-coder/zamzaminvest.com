@@ -3,7 +3,8 @@
  *
  * POOLED MODEL ONLY (Gamca, 2026-12-01): one pooled investment in Zamzam
  * Invest overall — 100–1,000,000 USDT, fixed 60 days, expected target return
- * 20% total over 60 days (daily = amount / 300), capital locked 60 days and
+ * 15–30% total over 60 days by tier (daily = amount × tier rate / 60),
+ * capital locked 60 days and
  * returned on day 60. There are NO per-market products (no Oil / Gold /
  * Crypto / Stock / Forex plans, no duration picker, no project picker).
  * The company allocates pooled funds across Property, Mobile & Electronics
@@ -70,13 +71,13 @@ export const MARKET_GUIDES: Record<string, MarketGuide> = {
     audience: "Best for users who want one simple investment in Zamzam's businesses instead of picking projects or markets.",
     keyPoints: [
       "One plan only: 100–1,000,000 USDT, fixed 60 days, no duration picker.",
-      "Expected target return 20% over 60 days — daily profit is amount / 300, credited daily.",
+      "Expected target return 15–30% over 60 days by tier — daily profit is amount × tier rate / 60, credited daily.",
       "Capital stays locked for the full 60 days and returns on day 60.",
     ],
     howItWorks: [
       "Deposit USDT to the Zamzam wallet and wait for admin approval.",
       "Invest any amount from 100 to 1,000,000 USDT in the single pooled plan.",
-      "Daily profit (amount / 300) is credited every day for 60 days; on day 60 the original capital returns to your wallet.",
+      "Daily profit (amount × tier rate / 60) is credited every day for 60 days; on day 60 the original capital returns to your wallet.",
     ],
     profitStory:
       "The pooled plan spreads your money across Zamzam's real businesses, so your return does not depend on any single business performing best.",
@@ -107,7 +108,7 @@ export const MARKET_GUIDES: Record<string, MarketGuide> = {
     capitalReturn:
       "Capital returns on day 60 from the pooled plan, whatever the allocation was.",
     riskLens:
-      "Property values can fall as well as rise. The pooled 20% target is not a guarantee.",
+      "Property values can fall as well as rise. The pooled 15–30% tier targets are not guarantees.",
   },
   mobile: {
     eyebrow: "Allocation Area",
@@ -131,7 +132,7 @@ export const MARKET_GUIDES: Record<string, MarketGuide> = {
     capitalReturn:
       "Capital returns on day 60 from the pooled plan, whatever the allocation was.",
     riskLens:
-      "Trading margins can shrink. The pooled 20% target is not a guarantee.",
+      "Trading margins can shrink. The pooled 15–30% tier targets are not guarantees.",
   },
   trading: {
     eyebrow: "Allocation Area",
@@ -155,7 +156,7 @@ export const MARKET_GUIDES: Record<string, MarketGuide> = {
     capitalReturn:
       "Capital returns on day 60 from the pooled plan, whatever the allocation was.",
     riskLens:
-      "Trading can lose money. The pooled 20% target is not a guarantee.",
+      "Trading can lose money. The pooled 15–30% tier targets are not guarantees.",
   },
   perfumes: {
     eyebrow: "Allocation Area",
@@ -179,7 +180,7 @@ export const MARKET_GUIDES: Record<string, MarketGuide> = {
     capitalReturn:
       "Capital returns on day 60 from the pooled plan, whatever the allocation was.",
     riskLens:
-      "Retail sales can be slow. The pooled 20% target is not a guarantee.",
+      "Retail sales can be slow. The pooled 15–30% tier targets are not guarantees.",
   },
 }
 
@@ -197,7 +198,7 @@ export const INVESTMENT_JOURNEY = [
   {
     step: "03",
     title: "Review profit and lock timing",
-    description: "The platform previews daily profit (amount / 300), total expected profit (20% over 60 days) and the exact lock period before you confirm.",
+    description: "The platform previews daily profit (amount × tier rate / 60), total expected profit (15–30% over 60 days by tier) and the exact lock period before you confirm.",
   },
   {
     step: "04",

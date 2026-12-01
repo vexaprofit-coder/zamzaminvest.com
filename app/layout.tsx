@@ -11,7 +11,6 @@ import { AuthProvider } from "@/contexts/auth-context"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { ConsoleInit } from "./console-init"
 import { PWAInit } from "@/components/pwa-init"
-import { PWAPrompt } from "@/components/pwa-prompt"
 import { AppShell } from "@/components/app-shell"
 
 const inter = Inter({ subsets: ["latin"] })
@@ -113,7 +112,7 @@ export default function RootLayout({
                   <AppShell>{children}</AppShell>
                   <Toaster />
                   <SonnerToaster />
-                  <PWAPrompt />
+                  {/* PWA install popup removed (Gamca 2026-12-01) — PWAInit service-worker init kept. */}
                 </AuthProvider>
               </FirebaseProvider>
             </ThemeProvider>

@@ -18,12 +18,20 @@
  *   Company allocates across Property, Mobile & Electronics Trading,
  *   Trading Fund and Perfumes (Citizenship is a separate service).
  *   Min 100 USDT, max 1,000,000 USDT.
- *   Profit 20% TOTAL over 60 days (NOT per month).
- *   Daily profit = 20% / 60 = 0.3333% per day = amount / 300 per day.
+ *   TIERED PROFIT (approved 2026-12-01 22:14, Zamzam bhai's ask — bigger
+ *   capital = bigger target return). All tiers: 60 days, capital locked
+ *   60 days, daily profit credited daily.
+ *     Starter  100–999 USDT       → 15% total, 0.25%/day
+ *     Growth   1,000–9,999 USDT   → 20% total, 0.3333%/day
+ *     Premium  10,000–99,999 USDT → 25% total, 0.4167%/day
+ *     Elite    100,000–1M USDT    → 30% total, 0.50%/day
+ *   Daily profit = amount × tierRate / 60. The tier is fixed by the
+ *   amount AT INVESTMENT TIME and stored on the investment doc, so a
+ *   later tier change never alters an existing investment.
  *   Capital locked 60 days, daily profit credited daily, capital back day 60.
  *   Currency: USDT (TRC20).
  *
- * RISK LANGUAGE (locked): 20% is an EXPECTED / TARGET return, never a
+ * RISK LANGUAGE (locked): tier %s are EXPECTED / TARGET returns, never a
  * guarantee. Never write "guaranteed profit" or "99% guaranteed" anywhere.
  * Capital is at risk. See ZAMZAM_RISK_WARNING in lib/zamzam-config.ts.
  */
@@ -33,10 +41,47 @@ import { ZAMZAM_PROGRAMME, ZAMZAM_REFERENCE_SITES } from "@/lib/zamzam-config"
 export const ZAMZAM_MIN_INVEST = ZAMZAM_PROGRAMME.minInvestUsdt // 100 USDT
 export const ZAMZAM_MAX_INVEST = ZAMZAM_PROGRAMME.maxInvestUsdt // 1,000,000 USDT
 export const ZAMZAM_DURATION_DAYS = ZAMZAM_PROGRAMME.durationDays // 60
+/** Growth-tier rates, kept as the plan-level reference (see ZAMZAM_TIERS). */
 export const ZAMZAM_TOTAL_PROFIT_RATE = ZAMZAM_PROGRAMME.totalProfitRate // 0.20
 export const ZAMZAM_DAILY_PROFIT_RATE = ZAMZAM_PROGRAMME.dailyProfitRate // 0.003333…
 
-/** Single pooled plan — the only investable product. No per-project choice. */
+export type ZamzamTierId = "starter" | "growth" | "premium" | "elite"
+
+export type ZamzamTier = {
+  id: ZamzamTierId
+  name: string
+  minAmount: number // USDT, inclusive
+  maxAmount: number // USDT, inclusive
+  totalProfitRate: number // total target over 60 days, e.g. 0.15
+  dailyProfitRate: number // totalProfitRate / 60, e.g. 0.0025
+  popular?: boolean
+}
+
+/**
+ * TIERED PROFIT — locked 2026-12-01 22:14 (Zamzam bhai's ask, Gamca approved).
+ * Bigger capital = bigger target return. All tiers: fixed 60 days, capital
+ * locked 60 days, daily profit credited daily. The tier is decided ONLY by
+ * the invested amount, at investment time, and stored on the investment doc.
+ */
+export const ZAMZAM_TIERS: ZamzamTier[] = [
+  { id: "starter", name: "Starter", minAmount: 100, maxAmount: 999, totalProfitRate: 0.15, dailyProfitRate: 0.15 / 60 },
+  { id: "growth", name: "Growth", minAmount: 1000, maxAmount: 9999, totalProfitRate: 0.2, dailyProfitRate: 0.2 / 60, popular: true },
+  { id: "premium", name: "Premium", minAmount: 10000, maxAmount: 99999, totalProfitRate: 0.25, dailyProfitRate: 0.25 / 60, popular: true },
+  { id: "elite", name: "Elite", minAmount: 100000, maxAmount: 1000000, totalProfitRate: 0.3, dailyProfitRate: 0.3 / 60 },
+]
+
+/** Tier for an amount. Amounts below the minimum fall back to Starter. */
+export const getZamzamTier = (amount: number): ZamzamTier => {
+  const safe = Number.isFinite(amount) ? Math.max(0, amount) : 0
+  return ZAMZAM_TIERS.find((t) => safe >= t.minAmount && safe <= t.maxAmount) ?? ZAMZAM_TIERS[0]
+}
+
+export const getZamzamTierById = (id: string): ZamzamTier =>
+  ZAMZAM_TIERS.find((t) => t.id === id) ?? ZAMZAM_TIERS[0]
+
+/** Single pooled plan — the only investable product. No per-project choice.
+ *  dailyProfitRate / totalProfitRate here are the Growth-tier reference;
+ *  the actual rate for an investment comes from its tier (getZamzamTier). */
 export const ZAMZAM_POOLED_PLAN = {
   id: "zamzam-pooled",
   name: "Zamzam Invest — Pooled Plan",
@@ -96,7 +141,7 @@ export const ZAMZAM_POOLED_SEED = {
   nameAr: ZAMZAM_POOLED_PLAN.nameAr,
   nameUr: ZAMZAM_POOLED_PLAN.nameUr,
   description:
-    "One pooled investment in Zamzam Invest overall. The company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes. Expected / target return 20% over 60 days, credited daily; capital locked 60 days and returned on day 60. Returns are not guaranteed.",
+    "One pooled investment in Zamzam Invest overall. The company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes. Expected / target return 15–30% over 60 days depending on the tier, credited daily; capital locked 60 days and returned on day 60. Returns are not guaranteed.",
   category: "pooled",
   investmentModel: "pool" as const,
   minAmount: ZAMZAM_MIN_INVEST,
@@ -150,12 +195,23 @@ export type ZamzamInvestmentProduct = {
   ctaInvest?: string
   ctaConsult?: string
   /** Inline CSS gradient for the business-card icon square (Tailwind cannot
-      generate gradient classes stored as strings in lib/). */
+      generate gradient classes stored as strings in lib/).
+      Still used by app/market-guides — do NOT delete. */
   iconGradient?: string
   icon?: string
   order?: number
   /** TODO: replace with a real Zamzam photo once supplied. */
   imagePath?: string
+  /** Homepage photo-card fields — exact copy + photo from the design
+      preview (muse.ai/library/artifacts/zamzam-invest). The homepage
+      renders these as photo-banner cards; market-guides still uses
+      name/description/highlights above. cardImage undefined = text-only
+      card (Trading has no photo in the preview). */
+  cardEyebrow?: string
+  cardTitle?: string
+  cardDescription?: string
+  cardLocation?: string
+  cardImage?: string
 }
 
 // ALLOCATION businesses — where the company puts pooled money.
@@ -188,7 +244,13 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
     iconGradient: "linear-gradient(135deg, #047857, #059669, #14b8a6)",
     icon: "building",
     order: 1,
-    imagePath: "/images/zamzam-property.jpg", // TODO: real photo from Zamzam
+    imagePath: "/business/property.webp",
+    cardEyebrow: "Dubai real estate",
+    cardTitle: "Zamzam Property",
+    cardDescription:
+      "Residential and commercial property across Dubai — Business Bay, JVC, Marina and Downtown. Rental income and resale margins from one of the world's strongest property markets, with 7–9% typical rental yields in prime areas.",
+    cardLocation: "Dubai, UAE",
+    cardImage: "/business/property.webp",
   },
   {
     id: "mobile-electronics",
@@ -216,7 +278,13 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
     iconGradient: "linear-gradient(135deg, #0369a1, #2563eb, #6366f1)",
     icon: "smartphone",
     order: 2,
-    imagePath: "/images/zamzam-electronics.jpg", // TODO: real photo from Zamzam
+    imagePath: "/business/mobile-electronics.webp",
+    cardEyebrow: "Wholesale trade",
+    cardTitle: "Mobile & Electronics Trading",
+    cardDescription:
+      "Bulk buying and selling of smartphones and electronics — Samsung, Apple, Sony and LG — through Zamzam Electronics' UAE distribution network, with cash-on-delivery sales across the Emirates.",
+    cardLocation: "UAE · Gulf distribution",
+    cardImage: "/business/mobile-electronics.webp",
   },
   {
     id: "trading",
@@ -241,7 +309,12 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
     iconGradient: "linear-gradient(135deg, #166534, #16a34a, #4ade80)",
     icon: "line-chart",
     order: 3,
-    imagePath: "/images/zamzam-trading.jpg", // TODO: real photo from Zamzam
+    // No photo for Trading in the design preview — text-only card.
+    cardEyebrow: "General trading",
+    cardTitle: "Zamzam Trading Fund",
+    cardDescription:
+      "A diversified trading pool run by the Zamzam team in Dubai, spread across fast-moving goods and regional trade routes so no single deal carries the whole fund.",
+    cardLocation: "Dubai · Gulf markets",
   },
   {
     id: "perfumes",
@@ -268,7 +341,13 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
     iconGradient: "linear-gradient(135deg, #a21caf, #9333ea, #8b5cf6)",
     icon: "sparkles",
     order: 4,
-    imagePath: "/images/zamzam-perfumes.jpg", // TODO: real photo from Zamzam
+    imagePath: "/business/perfumes.webp",
+    cardEyebrow: "Fragrance brand",
+    cardTitle: "Zamzam Perfumes",
+    cardDescription:
+      "Oriental fragrances — Gazal, Excellence, Desert Wood, Crystal Leaf and Opal — sold from $29.99 to $69.99 through Zamzam Perfumes' online store and Gulf retail demand for oud and Arabian scents.",
+    cardLocation: "USA launch · Gulf demand",
+    cardImage: "/business/perfumes.webp",
   },
   {
     // SERVICE only — not part of the pooled plan.
@@ -304,7 +383,13 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
     iconGradient: "linear-gradient(135deg, #0f766e, #0891b2, #0ea5e9)",
     icon: "shield-check",
     order: 5,
-    imagePath: "/images/zamzam-citizenship.jpg", // TODO: real photo from Zamzam
+    imagePath: "/business/citizenship.webp",
+    cardEyebrow: "Citizenship by investment",
+    cardTitle: "Dual Nationality & Citizenship",
+    cardDescription:
+      "Second citizenship programs — Vanuatu from $130,000, plus Dominica, St Kitts, Turkey, Portugal and Antigua — with 90+ visa-free countries and 60–90 day processing. This is a long-term service program, separate from the pool.",
+    cardLocation: "Global programs",
+    cardImage: "/business/citizenship.webp",
   },
 ]
 
@@ -319,8 +404,10 @@ export const ZAMZAM_CORE_PRODUCT_IDS = [
 export type ZamzamProfit = {
   amount: number
   durationDays: number
+  /** The tier this amount falls in — decides the rates below. */
+  tier: ZamzamTier
   dailyProfitRate: number
-  /** Unrounded daily credit (amount / 300). Round only for display. */
+  /** Unrounded daily credit (amount × tierRate / 60). Round only for display. */
   dailyProfit: number
   totalProfitRate: number
   totalProfit: number
@@ -328,25 +415,32 @@ export type ZamzamProfit = {
 }
 
 /**
- * The only profit maths the new site may use.
- * daily = amount × 0.20 / 60 = amount / 300
- * total profit = amount × 0.20
- * total return = amount × 1.20 (capital + profit, day 60)
+ * Tiered profit maths. The tier is decided ONLY by the amount:
+ *   Starter 100–999 → 15% total, daily = amount × 0.15 / 60
+ *   Growth 1,000–9,999 → 20% total, daily = amount × 0.20 / 60 = amount / 300
+ *   Premium 10,000–99,999 → 25% total, daily = amount × 0.25 / 60
+ *   Elite 100,000–1M → 30% total, daily = amount × 0.30 / 60
+ * total profit = amount × tierRate
+ * total return = amount × (1 + tierRate) (capital + profit, day 60)
  *
  * Rounding: credit the unrounded daily value in the cron; round only when
- * displaying ($0.33/day for $100). If you round per day and sum, the total
- * will drift from exactly 20% — adjust the final day's credit if needed.
+ * displaying ($0.25/day for $100 Starter). If you round per day and sum, the
+ * total will drift from exactly the tier % — adjust the final day's credit
+ * if needed. The tier + rates are STORED on the investment doc at creation
+ * (lib/server-investments.ts) so the cron never recomputes them.
  */
 export const calculateZamzamProfit = (amount: number): ZamzamProfit => {
   const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0
-  const dailyProfit = (safeAmount * ZAMZAM_TOTAL_PROFIT_RATE) / ZAMZAM_DURATION_DAYS
-  const totalProfit = safeAmount * ZAMZAM_TOTAL_PROFIT_RATE
+  const tier = getZamzamTier(safeAmount)
+  const dailyProfit = (safeAmount * tier.totalProfitRate) / ZAMZAM_DURATION_DAYS
+  const totalProfit = safeAmount * tier.totalProfitRate
   return {
     amount: safeAmount,
     durationDays: ZAMZAM_DURATION_DAYS,
-    dailyProfitRate: ZAMZAM_DAILY_PROFIT_RATE,
+    tier,
+    dailyProfitRate: tier.dailyProfitRate,
     dailyProfit,
-    totalProfitRate: ZAMZAM_TOTAL_PROFIT_RATE,
+    totalProfitRate: tier.totalProfitRate,
     totalProfit,
     totalReturn: safeAmount + totalProfit,
   }

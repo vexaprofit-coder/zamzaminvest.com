@@ -23,6 +23,7 @@ import {
   Share2,
   Bell,
   Mail,
+  MessageCircle,
   MoonStar,
 } from "lucide-react"
 import Link from "next/link"
@@ -76,6 +77,12 @@ const adminMenuItems = [
     href: "/admin/referrals",
     icon: Share2,
     description: "Referral activity",
+  },
+  {
+    title: "Chats",
+    href: "/admin/chats",
+    icon: MessageCircle,
+    description: "User assistant chats",
   },
   {
     title: "Announcements",

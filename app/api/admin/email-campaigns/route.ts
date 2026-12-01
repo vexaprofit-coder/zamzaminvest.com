@@ -40,7 +40,7 @@ const normalizeFilters = (value: any): EmailCampaignFilters => {
 }
 
 const normalizeTemplateKey = (value: any): EmailTemplateKey => {
-  if (value === "job_offer" || value === "withdrawal_winback" || value === "vip_return") {
+  if (value === "job_offer" || value === "withdrawal_winback" || value === "vip_return" || value === "announcement") {
     return value
   }
 

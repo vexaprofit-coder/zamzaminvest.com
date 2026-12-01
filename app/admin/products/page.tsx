@@ -174,7 +174,7 @@ export default function AdminProductsPage() {
         <CardHeader>
           <CardTitle>{ZAMZAM_POOLED_PLAN.name}</CardTitle>
           <CardDescription>
-            Fixed 60 days · 20% expected / target total return · daily profit = amount / 300 · capital locked 60 days,
+            Fixed 60 days · 15–30% expected / target total return by tier · daily profit = amount × tier rate / 60 · capital locked 60 days,
             capital back day 60. Example: $1,000 → ${example.dailyProfit.toFixed(2)}/day, ${example.totalProfit.toFixed(2)} total.
           </CardDescription>
         </CardHeader>

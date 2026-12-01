@@ -109,6 +109,14 @@ const TEMPLATE_OPTIONS: Array<{
     defaultMessage:
       "We are reaching out because your account already shows meaningful activity on zamzaminvest.com.\n\nThis is a good time to log in again, review your current account position, and continue using the platform.",
   },
+  {
+    key: "announcement",
+    label: "Zamzam Announcement",
+    description: "Branded Zamzam announcement (green header + gold-Z logo) — your message sent as-is.",
+    defaultSubject: "News from Zamzam Invest",
+    defaultMessage:
+      "We have an update for you from Zamzam Invest.\n\nLog in to your dashboard to see the latest news and continue from where you stopped.",
+  },
 ]
 
 const PRESET_OPTIONS: Array<{
@@ -207,6 +215,8 @@ export default function AdminEmailsPage() {
   const [activePreset, setActivePreset] = useState<AudiencePresetKey>("all_active")
   const [preview, setPreview] = useState<CampaignPreview | null>(null)
   const [loadingPreview, setLoadingPreview] = useState(false)
+  const [htmlPreview, setHtmlPreview] = useState("")
+  const [loadingHtmlPreview, setLoadingHtmlPreview] = useState(false)
   const [sending, setSending] = useState(false)
   const [manualEmails, setManualEmails] = useState("")
   const [selectedRecipientIds, setSelectedRecipientIds] = useState<string[]>([])
@@ -295,6 +305,30 @@ export default function AdminEmailsPage() {
 
     return data
   }
+
+  // Live HTML preview of the selected template (debounced, admin only).
+  useEffect(() => {
+    const timer = window.setTimeout(async () => {
+      try {
+        setLoadingHtmlPreview(true)
+        const auth = getFirebaseAuth()
+        const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+        if (!token) return
+        const response = await fetch("/api/admin/email-preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ templateKey, subject, message }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (response.ok && data?.html) setHtmlPreview(String(data.html))
+      } catch {
+        // preview is best-effort
+      } finally {
+        setLoadingHtmlPreview(false)
+      }
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [templateKey, subject, message])
 
   useEffect(() => {
     setSubject(activeTemplate.defaultSubject)
@@ -473,6 +507,22 @@ export default function AdminEmailsPage() {
               <p className="text-xs text-muted-foreground">
                 The generated text already includes updated platform messaging and return-copy. (No bonus offer is promised — bonus rates are unconfirmed.)
               </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Live email preview</Label>
+              <p className="text-xs text-muted-foreground">
+                This is the exact email your recipients will receive (sample recipient shown).
+              </p>
+              <div className="overflow-hidden rounded-lg border border-border bg-white">
+                {loadingHtmlPreview && !htmlPreview ? (
+                  <p className="p-4 text-sm text-muted-foreground">Building preview…</p>
+                ) : htmlPreview ? (
+                  <iframe title="Email preview" srcDoc={htmlPreview} className="h-[420px] w-full" sandbox="" />
+                ) : (
+                  <p className="p-4 text-sm text-muted-foreground">Preview unavailable — check the template and try again.</p>
+                )}
+              </div>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">

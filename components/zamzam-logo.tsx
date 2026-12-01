@@ -1,10 +1,12 @@
+import Image from "next/image"
+
 import { cn } from "@/lib/utils"
 
 /**
- * Zamzam Invest logo — original mark, not copied from the old brand.
- * Simple gold "Z" in a dark rounded square + "Zamzam Invest" wordmark.
- * TODO: replace with the real Zamzam logo file (public/zamzam-logo.png)
- * once Zamzam supplies it; this component is the placeholder identity.
+ * Zamzam Invest logo — the real mark: golden Z with flowing water on top
+ * and rising steps, inside a gold ring on deep green (public/zamzam-logo.webp).
+ * The mark is an inscribed circle, so it is shown as a round badge.
+ * Wordmark: "ZAMZAM INVEST" with the gold INVEST, plus the tagline.
  */
 
 interface ZamzamLogoProps {
@@ -29,6 +31,13 @@ export function ZamzamLogo({
     xl: "h-24 w-24",
   }
 
+  const pixelSize = {
+    sm: 40,
+    md: 64,
+    lg: 80,
+    xl: 96,
+  }
+
   const textSizeClasses = {
     sm: "text-base",
     md: "text-2xl",
@@ -42,26 +51,17 @@ export function ZamzamLogo({
     colored: "text-foreground",
   }
 
-  const zSizeClasses = {
-    sm: "text-xl",
-    md: "text-3xl",
-    lg: "text-4xl",
-    xl: "text-5xl",
-  }
-
   return (
     <div className={cn("flex items-center space-x-3", className)}>
-      {/* Gold "Z" mark */}
-      <div
-        className={cn(
-          sizeClasses[size],
-          "relative flex flex-shrink-0 items-center justify-center rounded-2xl bg-[#052E28] shadow-lg ring-1 ring-[#C9A227]/40",
-        )}
-        aria-label="Zamzam Invest logo"
-        role="img"
-      >
-        <span className={cn("font-bold leading-none text-[#E8C15A]", zSizeClasses[size])}>Z</span>
-      </div>
+      {/* Real logo mark — gold Z, water + steps, gold ring on deep green */}
+      <Image
+        src="/zamzam-logo.webp"
+        alt="Zamzam Invest logo"
+        width={pixelSize[size]}
+        height={pixelSize[size]}
+        className={cn(sizeClasses[size], "shrink-0 rounded-full shadow-lg ring-1 ring-[#C9A227]/40")}
+        priority={size === "sm"}
+      />
 
       {/* Wordmark */}
       {showText && (

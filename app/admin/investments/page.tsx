@@ -26,6 +26,8 @@ interface InvestmentDoc {
   productId?: string
   amount?: number
   dailyProfit?: number
+  tierId?: string
+  tierName?: string
   durationDays?: number
   lockUntil?: any
   principalReturnAt?: any
@@ -158,9 +160,16 @@ export default function AdminInvestmentsPage() {
       completed: matured.length,
       released: released.length,
       totalValue: investments.reduce((sum, item) => sum + toNumber(item.amount), 0),
-      // Expected daily profit from the pooled plan maths (amount / 300),
-      // not the stored value — old-model records may carry stale figures.
-      activeDailyProfit: active.reduce((sum, item) => sum + calculateZamzamProfit(toNumber(item.amount)).dailyProfit, 0),
+      // Expected daily profit: each investment's stored daily credit
+      // (tier-locked at creation), falling back to the tier of its amount.
+      activeDailyProfit: active.reduce(
+        (sum, item) =>
+          sum +
+          (toNumber(item.dailyProfit) > 0
+            ? toNumber(item.dailyProfit)
+            : calculateZamzamProfit(toNumber(item.amount)).dailyProfit),
+        0,
+      ),
     }
   }, [investments])
 
@@ -168,7 +177,7 @@ export default function AdminInvestmentsPage() {
     <PageShell
       eyebrow="Portfolio Monitor"
       title="Investment management"
-      description="Track pooled-plan positions, day X/60 progress, and daily profit credits across user accounts. One plan only: 100–1,000,000 USDT, fixed 60 days, 20% expected / target total return."
+      description="Track pooled-plan positions, day X/60 progress, and daily profit credits across user accounts. One plan only: 100–1,000,000 USDT, fixed 60 days, 15–30% expected / target total return by tier."
       actions={
         <Button variant="outline" size="sm" onClick={loadUsers} disabled={refreshingUsers}>
           <RefreshCw className={`mr-2 h-4 w-4 ${refreshingUsers ? "animate-spin" : ""}`} />
@@ -249,6 +258,7 @@ export default function AdminInvestmentsPage() {
                   <TableHead>User</TableHead>
                   <TableHead>Plan</TableHead>
                   <TableHead>Amount</TableHead>
+                  <TableHead>Tier</TableHead>
                   <TableHead>Daily Profit (expected)</TableHead>
                   <TableHead>Progress</TableHead>
                   <TableHead>Lock Until</TableHead>
@@ -261,7 +271,13 @@ export default function AdminInvestmentsPage() {
                   const lookup = users[investment.userId || ""]
                   const currentStatus = String(investment.status || "unknown")
                   const day = daysElapsed(investment.createdAt)
-                  const expectedDaily = calculateZamzamProfit(toNumber(investment.amount)).dailyProfit
+                  const expectedDaily =
+                    toNumber(investment.dailyProfit) > 0
+                      ? toNumber(investment.dailyProfit)
+                      : calculateZamzamProfit(toNumber(investment.amount)).dailyProfit
+                  const tierLabel =
+                    investment.tierName ||
+                    calculateZamzamProfit(toNumber(investment.amount)).tier.name
 
                   return (
                     <TableRow key={investment.id}>
@@ -274,6 +290,11 @@ export default function AdminInvestmentsPage() {
                         <div className="text-xs text-muted-foreground">{investment.productId || investment.id}</div>
                       </TableCell>
                       <TableCell>{formatCurrency(toNumber(investment.amount))}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="capitalize">
+                          {tierLabel}
+                        </Badge>
+                      </TableCell>
                       <TableCell>{formatCurrency(expectedDaily)}</TableCell>
                       <TableCell>
                         <div className="font-medium">Day {day}/{ZAMZAM_DURATION_DAYS}</div>
@@ -299,7 +320,7 @@ export default function AdminInvestmentsPage() {
         <CardHeader>
           <CardTitle>Daily credit log</CardTitle>
           <CardDescription>
-            Recent daily-profit credits recorded in transactions (latest 50). Expected daily credit = amount / 300 (20% over 60 days).
+            Recent daily-profit credits recorded in transactions (latest 50). Expected daily credit = amount × tier rate / 60 (15–30% over 60 days by tier).
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -34,7 +34,7 @@ const POOLED_GUIDE_STEPS = [
   },
   {
     title: "3. Daily profit is credited daily",
-    text: "The expected / target return is 20% in total over 60 days — about 0.333% per day (amount ÷ 300). Daily profit is credited to your earning wallet every day.",
+    text: "The expected / target return depends on your tier: Starter 15%, Growth 20%, Premium 25%, Elite 30% in total over 60 days — about 0.25% to 0.50% per day. Daily profit is credited to your earning wallet every day.",
   },
   {
     title: "4. Capital returns on day 60",

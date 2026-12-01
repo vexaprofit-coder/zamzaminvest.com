@@ -28,6 +28,14 @@ import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 const formatUsd = (value: number) =>
   `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
+/** Daily rate as the tier spec writes it: 0.25% / 0.3333% / 0.4167% / 0.50%. */
+const formatDailyPct = (rate: number) => {
+  const pct = rate * 100
+  const trimmed = pct.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")
+  const decimals = trimmed.includes(".") ? trimmed.split(".")[1].length : 0
+  return `${decimals < 2 ? pct.toFixed(2) : trimmed}%`
+}
+
 const formatDate = (value: unknown) => {
   try {
     if (!value) return "—"
@@ -179,7 +187,7 @@ export default function InvestPage() {
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
             <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Target return</p>
-            <p className="mt-2 text-2xl font-semibold">20% in 60 days</p>
+            <p className="mt-2 text-2xl font-semibold">15–30% in 60 days</p>
             <p className="mt-1 text-xs text-muted-foreground">Expected / target — not a guarantee</p>
           </CardContent>
         </Card>
@@ -226,6 +234,12 @@ export default function InvestPage() {
                   </button>
                 ))}
               </div>
+              {amountValid ? (
+                <p className="mt-3 rounded-xl border border-[#C9A227]/40 bg-[#f3e8cf]/60 px-3 py-2 text-sm font-semibold dark:bg-amber-400/10">
+                  Your tier: {t.tiers.names[preview.tier.id]} — {Math.round(preview.totalProfitRate * 100)}% in 60 days
+                  ({formatDailyPct(preview.dailyProfitRate)} / day)
+                </p>
+              ) : null}
               {amount !== "" && !validation.ok ? (
                 <p className="mt-2 text-sm text-destructive">{validation.error}</p>
               ) : null}
@@ -247,7 +261,7 @@ export default function InvestPage() {
                 <p className="mt-2 text-lg font-bold text-emerald-600 dark:text-emerald-400">
                   {amountValid ? formatUsd(preview.totalProfit) : "—"}
                 </p>
-                <p className="text-xs text-muted-foreground">20% target</p>
+                <p className="text-xs text-muted-foreground">{amountValid ? `${t.tiers.names[preview.tier.id]} · ${Math.round(preview.totalProfitRate * 100)}% target` : "—"}</p>
               </div>
               <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
                 <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t.invest.totalReturn}</p>
@@ -329,7 +343,8 @@ export default function InvestPage() {
                       <div>
                         <p className="text-sm font-semibold">{formatUsd(amountNum)}</p>
                         <p className="text-xs text-muted-foreground">
-                          {String(inv.status ?? "active")} · started {formatDate(inv.createdAt)}
+                          {String(inv.status ?? "active")} · {String(inv.tierName ?? p.tier.name)} · started{" "}
+                          {formatDate(inv.createdAt)}
                         </p>
                       </div>
                       <div className="text-end">

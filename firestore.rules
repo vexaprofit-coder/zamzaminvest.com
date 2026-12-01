@@ -67,6 +67,22 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Investment Assistant chats — one thread per user (doc id = userId)
+    match /chats/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Chat messages — users write only their own thread (their own messages
+    // plus the assistant replies the client posts for them); admin only
+    // writes via the Admin SDK in /api/chat/admin-reply.
+    match /chatMessages/{messageId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
     // Tasks collection
     match /tasks/{taskId} {
       allow read: if isAuthenticated();
@@ -228,9 +244,11 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // Referral bonuses — server-side only (Admin SDK). Referral bonus
-    // payouts are DISABLED until rates are confirmed (see
-    // lib/server-referrals.ts). Clients may read their own bonuses.
+    // Referral bonuses — server-side only (Admin SDK). Profit-based daily
+    // bonuses are LIVE on the locked rates (L1 5% / L2 2% / L3 1% of the
+    // referred user's profit — lib/server-referral-bonus.ts). The old
+    // first-deposit bonus stays disabled (see lib/server-referrals.ts).
+    // Clients may read their own bonuses.
     match /referralBonuses/{bonusId} {
       allow read: if isAuthenticated() && (resource.data.referrerId == request.auth.uid || isAdmin());
       allow write: if isAdmin();

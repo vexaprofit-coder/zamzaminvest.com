@@ -62,10 +62,10 @@ export default function AboutPage() {
         <Card className="border border-border/70 bg-card/85">
           <CardContent className="p-5">
             <TrendingUp className="h-6 w-6 text-emerald-500" />
-            <p className="mt-3 font-semibold">20% target in 60 days</p>
+            <p className="mt-3 font-semibold">15–30% target in 60 days</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Expected / target return of 20% in total over 60 days — about 0.333% per day. A target, never a
-              guarantee.
+              Expected / target return of 15–30% in total over 60 days depending on your tier — about 0.25% to 0.50%
+              per day. A target, never a guarantee.
             </p>
           </CardContent>
         </Card>

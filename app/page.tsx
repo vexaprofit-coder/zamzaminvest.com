@@ -6,22 +6,8 @@ import { useMemo, useState } from "react"
 import { motion } from "framer-motion"
 import {
   ArrowRight,
-  Building2,
-  Calculator,
-  CheckCircle2,
   ChevronDown,
-  Clock,
-  Coins,
-  Gem,
   Globe2,
-  Landmark,
-  LineChart,
-  Lock,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  TrendingUp,
-  Wallet,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -33,26 +19,50 @@ import {
   ZAMZAM_INVESTMENT_PRODUCTS,
   ZAMZAM_MAX_INVEST,
   ZAMZAM_MIN_INVEST,
+  ZAMZAM_TIERS,
   calculateZamzamProfit,
 } from "@/lib/zamzam-investment-data"
-import { ZAMZAM_BRAND, ZAMZAM_POOLED_MODEL } from "@/lib/zamzam-config"
+import { cn } from "@/lib/utils"
+import { ZAMZAM_BRAND, ZAMZAM_POOLED_MODEL, ZAMZAM_REFERENCE_SITES } from "@/lib/zamzam-config"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 
 const GOLD_BUTTON =
   "bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
 
-const formatUsd = (value: number) =>
-  `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/** USDT amounts as the preview shows them: "3.33 USDT", "100 USDT", "1,200 USDT". */
+const formatUsdt = (value: number, minDecimals = 0, maxDecimals = 2) =>
+  `${value.toLocaleString("en-US", { minimumFractionDigits: minDecimals, maximumFractionDigits: maxDecimals })} USDT`
 
-const ALLOCATION_ICONS: Record<string, typeof Building2> = {
-  property: Building2,
-  "mobile-electronics": Smartphone,
-  trading: LineChart,
-  perfumes: Gem,
-  citizenship: ShieldCheck,
+/** Daily rate as the tier spec writes it: 0.25% / 0.3333% / 0.4167% / 0.50%. */
+const formatDailyPct = (rate: number) => {
+  const pct = rate * 100
+  const trimmed = pct.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")
+  const decimals = trimmed.includes(".") ? trimmed.split(".")[1].length : 0
+  return `${decimals < 2 ? pct.toFixed(2) : trimmed}%`
 }
 
-const EARNING_EXAMPLES = [100, 1000, 5000, 10000]
+/** Gold line-chart banner for the Trading card — the preview's inline SVG, not a photo. */
+const TRADING_CHART = (
+  <svg viewBox="0 0 400 180" preserveAspectRatio="none" role="img" aria-label="Trading chart" className="h-full w-full">
+    <rect width="400" height="180" fill="#0c3b2c" />
+    <g stroke="#ffffff" strokeOpacity="0.08">
+      <path d="M0 45H400M0 90H400M0 135H400M80 0V180M160 0V180M240 0V180M320 0V180" />
+    </g>
+    <path
+      d="M0 150 L50 138 L100 142 L150 112 L200 120 L250 84 L300 92 L350 52 L400 38"
+      fill="none"
+      stroke="#d9ab4a"
+      strokeWidth="3.5"
+    />
+    <path
+      d="M0 150 L50 138 L100 142 L150 112 L200 120 L250 84 L300 92 L350 52 L400 38 V180 H0 Z"
+      fill="#d9ab4a"
+      fillOpacity="0.14"
+    />
+    <circle cx="350" cy="52" r="5" fill="#d9ab4a" />
+  </svg>
+)
+
 const EXAMPLE_DAYS = [1, 7, 15, 30, 45, 60]
 
 export default function Home() {
@@ -66,7 +76,8 @@ export default function Home() {
     [calcValue],
   )
   const calcValid = Number.isFinite(calcValue) && calcValue >= ZAMZAM_MIN_INVEST && calcValue <= ZAMZAM_MAX_INVEST
-  const day30Profit = calcValid ? calc.totalProfit / 2 : 0
+  const calcTierName = calcValid ? t.tiers.names[calc.tier.id] : ""
+  const calcTierPct = Math.round(calc.totalProfitRate * 100)
 
   const poolBusinesses = ZAMZAM_INVESTMENT_PRODUCTS.filter((p) => p.investmentModel === "pool")
   const citizenship = ZAMZAM_INVESTMENT_PRODUCTS.find((p) => p.id === "citizenship")
@@ -123,8 +134,8 @@ export default function Home() {
           <div className="mx-auto grid w-full max-w-7xl grid-cols-2 divide-x divide-white/10 sm:grid-cols-4">
             {[
               { value: "100 USDT", label: t.hero.statMin },
-              { value: "20%", label: t.hero.statTarget },
-              { value: "0.333%", label: t.hero.statDaily },
+              { value: "Up to 30%", label: t.hero.statTarget },
+              { value: "0.25–0.50%", label: t.hero.statDaily },
               { value: "1M USDT", label: t.hero.statMax },
             ].map((stat) => (
               <div key={stat.label} className="px-4 py-4 text-center sm:py-5">
@@ -136,212 +147,270 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ---------- Calculator: own green section below the hero ---------- */}
-      <section className="bg-[#0B2E26] py-12 text-white sm:py-16">
-        <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_0.9fr] lg:items-center">
-          <div>
-            <h2 className="font-serif text-3xl font-bold sm:text-4xl">{t.calculator.title}</h2>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-white/75 sm:text-base">{t.calculator.subtitle}</p>
-            <ul className="mt-5 space-y-2.5 text-sm text-white/85">
-              {[
-                { icon: Wallet, text: t.hero.minInvest },
-                { icon: TrendingUp, text: t.hero.targetReturn },
-                { icon: Clock, text: t.hero.dailyProfit },
-                { icon: Lock, text: t.hero.capitalBack },
-              ].map((chip) => (
-                <li key={chip.text} className="flex items-center gap-2">
-                  <chip.icon className="h-4 w-4 shrink-0 text-[#E8C15A]" />
-                  {chip.text}
-                </li>
-              ))}
-            </ul>
+      {/* ---------- Calculator: slider + presets, preview layout, tier-aware ---------- */}
+      <section id="calculator" className="scroll-mt-28">
+        <div className="mx-auto max-w-4xl px-4 py-10 sm:py-14">
+          <div className="mb-6 text-center">
+            <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">{t.calculator.title}</h2>
+            <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">{t.calculator.subtitle}</p>
           </div>
-
-          <Card className="border-white/15 bg-[#052E28] text-white shadow-2xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Calculator className="h-5 w-5 text-[#E8C15A]" />
-                {t.calculator.title}
-              </CardTitle>
-              <CardDescription className="text-white/60">{t.calculator.subtitle}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+          <Card className="grid overflow-hidden border-border/70 bg-card/85 shadow-lg lg:grid-cols-2">
+            <CardContent className="space-y-5 p-5 sm:p-7">
               <div>
-                <Label htmlFor="calc-amount" className="text-white/80">
+                <Label htmlFor="calc-amount" className="text-sm font-semibold">
                   {t.calculator.amountLabel}
                 </Label>
-                <Input
-                  id="calc-amount"
-                  type="number"
-                  min={ZAMZAM_MIN_INVEST}
-                  max={ZAMZAM_MAX_INVEST}
-                  step="10"
-                  value={calcAmount}
-                  onChange={(e) => setCalcAmount(e.target.value)}
-                  className="mt-2 h-12 border-white/20 bg-white/5 text-lg font-semibold text-white"
-                />
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {[100, 1000, 10000].map((quick) => (
-                    <button
-                      key={quick}
-                      type="button"
-                      onClick={() => setCalcAmount(String(quick))}
-                      className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs font-medium text-white/85 hover:bg-white/10"
-                    >
-                      {formatUsd(quick)}
-                    </button>
-                  ))}
-                  <span className="ms-auto text-xs text-white/50">
-                    {t.calculator.min} · {t.calculator.max}
+                <div className="relative mt-2">
+                  <Input
+                    id="calc-amount"
+                    type="number"
+                    inputMode="decimal"
+                    min={ZAMZAM_MIN_INVEST}
+                    max={ZAMZAM_MAX_INVEST}
+                    step={100}
+                    value={calcAmount}
+                    onChange={(e) => setCalcAmount(e.target.value)}
+                    className="h-12 pe-16 text-lg font-bold"
+                  />
+                  <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">
+                    USDT
                   </span>
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-white/50">{t.calculator.dailyProfit}</p>
-                  <p className="mt-1 text-base font-bold text-[#E8C15A] sm:text-lg">
-                    {calcValid ? formatUsd(calc.dailyProfit) : "—"}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-white/50">{t.calculator.day30Profit}</p>
-                  <p className="mt-1 text-base font-bold text-[#E8C15A] sm:text-lg">
-                    {calcValid ? formatUsd(day30Profit) : "—"}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-white/50">{t.calculator.totalProfit}</p>
-                  <p className="mt-1 text-base font-bold text-[#E8C15A] sm:text-lg">
-                    {calcValid ? formatUsd(calc.totalProfit) : "—"}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-white/50">{t.calculator.totalReturn}</p>
-                  <p className="mt-1 text-base font-bold text-white sm:text-lg">
-                    {calcValid ? formatUsd(calc.totalReturn) : "—"}
-                  </p>
+                <input
+                  type="range"
+                  min={ZAMZAM_MIN_INVEST}
+                  max={ZAMZAM_MAX_INVEST}
+                  step={100}
+                  value={Math.min(ZAMZAM_MAX_INVEST, Math.max(ZAMZAM_MIN_INVEST, calcValue))}
+                  onChange={(e) => setCalcAmount(e.target.value)}
+                  className="mt-4 w-full accent-[#C9A227]"
+                  aria-label={t.calculator.amountLabel}
+                />
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {[100, 1000, 10000, 100000, 1000000].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCalcAmount(String(preset))}
+                      className="rounded-full border border-border bg-muted/40 px-3.5 py-1.5 text-xs font-bold hover:border-[#C9A227] hover:text-[#C9A227]"
+                    >
+                      {preset.toLocaleString()}
+                    </button>
+                  ))}
                 </div>
               </div>
-              <p className="text-xs leading-relaxed text-white/60">{t.calculator.lockedNote}</p>
-              <Button asChild className={`h-11 w-full ${GOLD_BUTTON}`}>
-                <Link href="/invest">{t.hero.ctaInvest}</Link>
-              </Button>
+              <p className="text-xs leading-relaxed text-muted-foreground">{t.calculator.lockedNote}</p>
             </CardContent>
+            <div className="bg-[#0B2E26] p-5 text-[#f2ecd9] sm:p-7" aria-live="polite">
+              <div className="flex items-center justify-between gap-3 border-b border-dashed border-white/20 pb-3">
+                <span className="text-sm font-semibold text-[#d8d2bd]">{t.tiers.title}</span>
+                <span className="rounded-full bg-[#E8C15A] px-3 py-1 text-xs font-extrabold text-[#0B2E26]">
+                  {calcValid ? `${calcTierName} — ${calcTierPct}%` : "—"}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-white/20 py-3">
+                <span className="text-sm font-semibold text-[#d8d2bd]">{t.calculator.dailyProfit}</span>
+                <span className="font-serif text-2xl font-bold text-white">{calcValid ? formatUsdt(calc.dailyProfit) : "—"}</span>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-white/20 py-3">
+                <span className="text-sm font-semibold text-[#d8d2bd]">{t.calculator.day30Profit}</span>
+                <span className="font-serif text-2xl font-bold text-white">{calcValid ? formatUsdt(calc.dailyProfit * 30) : "—"}</span>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-white/20 py-3">
+                <span className="text-sm font-semibold text-[#d8d2bd]">{t.calculator.totalProfit}</span>
+                <span className="font-serif text-3xl font-bold text-[#E8C15A]">{calcValid ? formatUsdt(calc.totalProfit) : "—"}</span>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-white/20 py-3">
+                <span className="text-sm font-semibold text-[#d8d2bd]">{t.calculator.totalReturn}</span>
+                <span className="font-serif text-2xl font-bold text-white">{calcValid ? formatUsdt(calc.totalReturn) : "—"}</span>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-white/20 py-3">
+                <span className="text-sm font-semibold text-[#d8d2bd]">{t.calculator.allocLabel}</span>
+                <span className="text-right text-sm font-bold text-[#E8C15A]">{t.calculator.allocValue}</span>
+              </div>
+              <p className="pt-3 text-xs leading-relaxed text-white/60">
+                {t.calculator.riskShort}{" "}
+                <Link href="/risk-disclosure" className="font-semibold text-[#E8C15A] hover:underline">
+                  {t.risk.readMore}
+                </Link>
+              </p>
+            </div>
           </Card>
         </div>
       </section>
 
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-10 sm:gap-14 sm:py-14">
-        {/* ---------- Businesses / allocation ---------- */}
-        <section id="businesses" className="scroll-mt-28">
+      {/* ---------- Investment tiers — bigger capital, bigger target return ---------- */}
+      <section id="tiers" className="scroll-mt-28">
+        <div className="mx-auto max-w-7xl px-4 pb-10 sm:pb-14">
           <div className="mb-6 text-center">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.allocation.title}</h2>
-            <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">{t.allocation.subtitle}</p>
+            <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">{t.tiers.title}</h2>
+            <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">{t.tiers.subtitle}</p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {poolBusinesses.map((product) => {
-              const Icon = ALLOCATION_ICONS[product.id] ?? Coins
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {ZAMZAM_TIERS.map((tier) => {
+              const example = calculateZamzamProfit(tier.minAmount)
               return (
-                <Card key={product.id} className="overflow-hidden border-border/70 bg-card/85">
-                  <CardHeader className="pb-3">
-                    <div
-                      className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-lg"
-                      style={{ background: product.iconGradient ?? "linear-gradient(135deg, #047857, #059669, #14b8a6)" }}
-                    >
-                      <Icon className="h-5 w-5" />
+                <Card
+                  key={tier.id}
+                  className={cn(
+                    "relative overflow-hidden border-border/70 bg-card/85",
+                    tier.popular && "border-[#C9A227]/60 ring-1 ring-[#C9A227]/40",
+                  )}
+                >
+                  {tier.popular ? (
+                    <span className="absolute end-3 top-3 rounded-full bg-[#E8C15A] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#0B2E26]">
+                      {t.tiers.popular}
+                    </span>
+                  ) : null}
+                  <CardContent className="space-y-3 p-5">
+                    <h3 className="font-serif text-xl font-bold">{t.tiers.names[tier.id]}</h3>
+                    <p className="text-sm font-semibold text-muted-foreground">
+                      {tier.minAmount.toLocaleString()} – {tier.maxAmount.toLocaleString()} USDT
+                    </p>
+                    <p className="font-serif text-4xl font-bold text-[#C9A227] dark:text-[#E8C15A]">
+                      {Math.round(tier.totalProfitRate * 100)}%
+                    </p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      {t.tiers.totalLabel} · 60 days
+                    </p>
+                    <div className="space-y-1.5 border-t border-border/60 pt-3 text-sm">
+                      <p className="flex justify-between gap-2">
+                        <span className="text-muted-foreground">{t.tiers.dailyLabel}</span>
+                        <span className="font-bold">{formatDailyPct(tier.dailyProfitRate)}</span>
+                      </p>
+                      <p className="flex justify-between gap-2">
+                        <span className="text-muted-foreground">
+                          {t.tiers.exampleLabel} · {tier.minAmount.toLocaleString()} USDT
+                        </span>
+                        <span className="font-bold">{formatUsdt(example.dailyProfit)} / day</span>
+                      </p>
+                      <p className="flex justify-between gap-2">
+                        <span className="text-muted-foreground">{t.tiers.totalProfitLabel}</span>
+                        <span className="font-bold">{formatUsdt(example.totalProfit)}</span>
+                      </p>
+                      <p className="flex justify-between gap-2">
+                        <span className="text-muted-foreground">{t.tiers.totalBackLabel}</span>
+                        <span className="font-bold">{formatUsdt(example.totalReturn)}</span>
+                      </p>
                     </div>
-                    <CardTitle className="text-lg">{product.name}</CardTitle>
-                    <CardDescription className="text-sm leading-relaxed">{product.description}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="space-y-1.5">
-                      {product.highlights.slice(0, 3).map((h) => (
-                        <li key={h} className="flex items-start gap-2 text-xs text-muted-foreground">
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                          {h}
-                        </li>
-                      ))}
-                    </ul>
-                    {product.referenceUrl ? (
-                      <a
-                        href={product.referenceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 inline-block text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400"
-                      >
-                        {product.referenceUrl.replace("https://", "").replace("http://", "").replace(/\/$/, "")} →
-                      </a>
-                    ) : null}
                   </CardContent>
                 </Card>
               )
             })}
           </div>
-          {citizenship ? (
-            <Card className="mt-4 border-teal-500/25 bg-teal-500/5">
-              <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-lg"
-                    style={{ background: citizenship.iconGradient ?? "linear-gradient(135deg, #0f766e, #0891b2, #0ea5e9)" }}
-                  >
-                    <ShieldCheck className="h-5 w-5" />
+        </div>
+      </section>
+
+
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-10 sm:gap-14 sm:py-14">
+        {/* ---------- Businesses / allocation — photo cards, same as the design preview ---------- */}
+        <section id="businesses" className="scroll-mt-28">
+          <div className="mb-6 text-center">
+            <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">{t.allocation.title}</h2>
+            <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">{t.allocation.subtitle}</p>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
+            {poolBusinesses.map((product, idx) => (
+              <Card key={product.id} className={cn("overflow-hidden border-border/70 bg-card/85", idx < 2 ? "lg:col-span-3" : "lg:col-span-2")}>
+                {product.cardImage ? (
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#052E28]">
+                    <Image
+                      src={product.cardImage}
+                      alt={product.cardTitle ?? product.name}
+                      fill
+                      className="object-cover"
+                    />
+                    <span className="absolute start-3 top-3 rounded-full bg-[#062017]/85 px-3 py-1 text-xs font-extrabold text-[#E8C15A]">
+                      {product.cardEyebrow}
+                    </span>
                   </div>
-                  <div>
-                    <p className="font-semibold">{citizenship.name}</p>
-                    <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{citizenship.description}</p>
-                    <p className="mt-1 text-xs font-medium text-teal-700 dark:text-teal-300">
-                      {t.allocation.programmeFrom} · {t.allocation.serviceNote}
-                    </p>
+                ) : (
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0c3b2c]">
+                    {TRADING_CHART}
+                    <span className="absolute start-3 top-3 rounded-full bg-[#062017]/85 px-3 py-1 text-xs font-extrabold text-[#E8C15A]">
+                      {product.cardEyebrow}
+                    </span>
                   </div>
-                </div>
-                <Button asChild variant="outline" className="shrink-0 border-teal-500/40">
-                  <Link href="/contact">{t.allocation.consultApply}</Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ) : null}
+                )}
+                <CardContent className="flex flex-col gap-2.5 p-5">
+                  <h3 className="font-serif text-xl font-bold">{product.cardTitle ?? product.name}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {product.cardDescription ?? product.description}
+                  </p>
+                  {product.cardLocation ? (
+                    <p className="text-sm font-bold text-[#C9A227] dark:text-[#E8C15A]">{product.cardLocation}</p>
+                  ) : null}
+                  <p className="border-t border-border/60 pt-2.5 text-xs font-bold text-[#C9A227] dark:text-[#E8C15A]">Part of the Zamzam Invest pool</p>
+                </CardContent>
+              </Card>
+            ))}
+            {citizenship ? (
+              <Card key={citizenship.id} className="overflow-hidden border-border/70 bg-card/85 lg:col-span-2">
+                {citizenship.cardImage ? (
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#052E28]">
+                    <Image
+                      src={citizenship.cardImage}
+                      alt={citizenship.cardTitle ?? citizenship.name}
+                      fill
+                      className="object-cover"
+                    />
+                    <span className="absolute start-3 top-3 rounded-full bg-[#062017]/85 px-3 py-1 text-xs font-extrabold text-[#E8C15A]">
+                      {citizenship.cardEyebrow}
+                    </span>
+                  </div>
+                ) : null}
+                <CardContent className="flex flex-col gap-2.5 p-5">
+                  <h3 className="font-serif text-xl font-bold">{citizenship.cardTitle ?? citizenship.name}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {citizenship.cardDescription ?? citizenship.description}
+                  </p>
+                  {citizenship.cardLocation ? (
+                    <p className="text-sm font-bold text-[#C9A227] dark:text-[#E8C15A]">{citizenship.cardLocation}</p>
+                  ) : null}
+                  <p className="text-xs text-muted-foreground">
+                    A separate service — not part of the pool. Program fees apply.
+                  </p>
+                  <Button asChild className="mt-1 w-full bg-[#0f4d38] text-white hover:bg-[#0c3b2c]">
+                    <Link href="/contact">{t.allocation.consultApply}</Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : null}
+          </div>
         </section>
 
         {/* ---------- How it works ---------- */}
         <section id="how-it-works" className="scroll-mt-28">
           <div className="mb-6 text-center">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.how.title}</h2>
+            <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">{t.how.title}</h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">{t.how.subtitle}</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {t.how.steps.map((step, i) => (
               <Card key={step.title} className="relative overflow-hidden border-border/70 bg-card/85">
                 <CardContent className="p-5">
-                  <span className="absolute end-4 top-3 text-4xl font-black text-emerald-500/15">{i + 1}</span>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/15 font-bold text-emerald-600 dark:text-emerald-400">
-                    {i + 1}
-                  </div>
-                  <h3 className="mt-3 font-semibold">{step.title}</h3>
+                  <p className="font-serif text-4xl leading-none text-[#C9A227] dark:text-[#E8C15A]">{i + 1}</p>
+                  <h3 className="mt-3 font-serif font-semibold">{step.title}</h3>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
                 </CardContent>
               </Card>
             ))}
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <h3 className="mt-8 text-center font-serif text-xl font-bold sm:text-2xl">{t.how.journeyTitle}</h3>
+          <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {t.how.timeline.map((point) => (
-              <div
-                key={point.day}
-                className="flex items-center gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3"
-              >
-                <Landmark className="h-5 w-5 shrink-0 text-emerald-500" />
-                <div>
-                  <p className="text-sm font-bold">{point.day}</p>
-                  <p className="text-xs text-muted-foreground">{point.text}</p>
-                </div>
+              <div key={point.day} className="border-t-2 border-[#C9A227] pt-4">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#C9A227] dark:text-[#E8C15A]">{point.day}</p>
+                <p className="mt-2 font-serif text-lg font-bold">{point.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{point.text}</p>
               </div>
             ))}
           </div>
 
           {/* $1,000 day-by-day example */}
-          <Card className="mt-4 border-border/70 bg-card/85">
+          <Card className="mx-auto mt-6 max-w-2xl border-border/70 bg-card/85">
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg">{t.how.exampleTitle}</CardTitle>
+              <CardTitle className="font-serif text-lg">{t.how.exampleTitle}</CardTitle>
               <CardDescription>{t.how.exampleNote}</CardDescription>
             </CardHeader>
             <CardContent>
@@ -355,10 +424,17 @@ export default function Home() {
                   </thead>
                   <tbody>
                     {EXAMPLE_DAYS.map((day) => (
-                      <tr key={day} className="border-b border-border/40 last:border-0">
+                      <tr
+                        key={day}
+                        className={
+                          day === 60
+                            ? "border-b border-border/40 bg-[#f3e8cf] font-extrabold dark:bg-amber-400/15 last:border-0"
+                            : "border-b border-border/40 last:border-0"
+                        }
+                      >
                         <td className="py-2.5 pe-4 font-medium">Day {day}</td>
-                        <td className="py-2.5 text-end font-bold text-emerald-600 dark:text-emerald-400">
-                          {formatUsd(exampleProfit.dailyProfit * day)}
+                        <td className="py-2.5 text-end font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                          {formatUsdt(exampleProfit.dailyProfit * day, 2, 2)}
                         </td>
                       </tr>
                     ))}
@@ -372,39 +448,138 @@ export default function Home() {
           </p>
         </section>
 
-        {/* ---------- Clients already earning (illustrative) ---------- */}
-        <section id="earnings" className="scroll-mt-28">
+        {/* ---------- Clients already earning — dark green band, preview layout ---------- */}
+        <section id="earnings" className="-mx-4 scroll-mt-28 bg-[#0B2E26] px-4 py-10 text-[#f2ecd9] sm:-mx-6 sm:px-6 sm:py-14">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-6 text-center">
+              <h2 className="font-serif text-2xl font-bold tracking-tight text-white sm:text-3xl">{t.earning.title}</h2>
+              <p className="mx-auto mt-2 max-w-2xl text-sm text-white/70 sm:text-base">{t.earning.subtitle}</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {t.earning.investors.map((inv) => {
+                const daily = calculateZamzamProfit(inv.invested).dailyProfit
+                const pct = Math.min(100, Math.round((inv.day / 60) * 100))
+                return (
+                  <div key={inv.location} className="rounded-2xl border border-white/10 bg-black/30 p-5">
+                    <h3 className="font-serif text-lg font-bold text-white">{inv.location}</h3>
+                    <dl className="mt-3 space-y-2 text-sm">
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-white/60">{t.earning.investedLabel}</dt>
+                        <dd className="font-bold text-white">{formatUsdt(inv.invested)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-white/60">{t.earning.dailyLabel}</dt>
+                        <dd className="font-bold text-[#E8C15A]">{formatUsdt(daily)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-white/60">{t.earning.earnedLabel}</dt>
+                        <dd className="font-bold text-[#E8C15A]">{formatUsdt(inv.earned, 2, 2)}</dd>
+                      </div>
+                    </dl>
+                    <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15">
+                      <div className="h-full rounded-full bg-[#E8C15A]" style={{ width: `${pct}%` }} />
+                    </div>
+                    <p className="mt-2 text-xs text-white/70">{inv.progress}</p>
+                  </div>
+                )
+              })}
+            </div>
+            <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-white/60">{t.earning.note}</p>
+          </div>
+        </section>
+
+        {/* ---------- Why investors choose the pooled plan — from the design preview ---------- */}
+        <section id="why" className="scroll-mt-28">
           <div className="mb-6 text-center">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.earning.title}</h2>
-            <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">{t.earning.subtitle}</p>
+            <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">Why investors choose the pooled plan</h2>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {EARNING_EXAMPLES.map((amount) => {
-              const p = calculateZamzamProfit(amount)
-              return (
-                <Card key={amount} className="border-border/70 bg-card/85 text-center">
-                  <CardContent className="p-5">
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Invest {formatUsd(amount)}</p>
-                    <p className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{formatUsd(p.dailyProfit)}<span className="text-sm font-medium text-muted-foreground"> / day</span></p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {formatUsd(p.totalProfit)} in 60 days · {formatUsd(p.totalReturn)} back
-                    </p>
-                    <Badge variant="outline" className="mt-3 border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
-                      <Sparkles className="me-1 h-3 w-3" />
-                      Illustrative
-                    </Badge>
-                  </CardContent>
-                </Card>
-              )
-            })}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[
+              {
+                title: "Diversified by design",
+                text: "One deposit works across four businesses, so your result never depends on a single deal or a single market.",
+              },
+              {
+                title: "Profit you can see daily",
+                text: "Credits land every day and can be withdrawn as they land — no waiting until the end of the term to see anything.",
+              },
+              {
+                title: "Real businesses you can visit",
+                text: "Property, stock and brands run by the Zamzam group in Dubai — not just charts on a screen.",
+              },
+              {
+                title: "Low start, high ceiling",
+                text: "Start from just 100 USDT, up to 1,000,000 USDT — the same terms for everyone.",
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="flex items-start gap-3 rounded-2xl border border-border/70 bg-card/85 p-5"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f3e8cf] text-base font-bold text-[#b98a2f] dark:bg-amber-400/15 dark:text-[#E8C15A]">
+                  ✓
+                </span>
+                <div>
+                  <h3 className="font-semibold">{item.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
+                </div>
+              </div>
+            ))}
           </div>
-          <p className="mt-3 text-center text-xs text-muted-foreground">{t.earning.note}</p>
+        </section>
+
+        {/* ---------- Backed by the Zamzam group — from the design preview ---------- */}
+        <section id="group" className="scroll-mt-28">
+          <div className="mb-6 text-center">
+            <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">Backed by the Zamzam group</h2>
+            <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
+              Zamzam Invest sits inside a family of real, operating Zamzam businesses in Dubai and beyond. Visit them:
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[
+              {
+                name: "Zamzam Properties",
+                sub: "Dubai real estate — Business Bay, Marina, JVC",
+                href: ZAMZAM_REFERENCE_SITES.property,
+              },
+              {
+                name: "Zamzam Electronics",
+                sub: "Phones & electronics — UAE delivery",
+                href: ZAMZAM_REFERENCE_SITES.electronics,
+              },
+              {
+                name: "Zamzam Perfumes",
+                sub: "Oriental fragrances — Gazal, Opal & more",
+                href: ZAMZAM_REFERENCE_SITES.perfumes,
+              },
+              {
+                name: "Zamzam Citizenship",
+                sub: "Second citizenship — Vanuatu, Dominica & more",
+                href: ZAMZAM_REFERENCE_SITES.citizenship,
+              },
+            ].map((g) => (
+              <a
+                key={g.name}
+                href={g.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/85 p-5 transition hover:border-[#C9A227]/60"
+              >
+                <span>
+                  <span className="block font-serif font-semibold">{g.name}</span>
+                  <span className="mt-0.5 block text-sm text-muted-foreground">{g.sub}</span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-emerald-500" />
+              </a>
+            ))}
+          </div>
         </section>
 
         {/* ---------- FAQ ---------- */}
         <section id="faq" className="scroll-mt-28">
           <div className="mb-6 text-center">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.faq.title}</h2>
+            <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">{t.faq.title}</h2>
           </div>
           <div className="mx-auto max-w-3xl space-y-3">
             {t.faq.items.map((item, i) => (

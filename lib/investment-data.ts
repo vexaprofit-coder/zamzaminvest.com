@@ -99,8 +99,8 @@ export const getTierForAmount = (_tiers: ProfitTier[], _amount: number): ProfitT
 /**
  * Backwards-compatible daily-profit helper.
  * Old signature: calculateDailyProfit(product, amount).
- * Pooled maths: daily = amount × 20% / 60 = amount / 300 (unrounded).
- * The product argument is ignored — every product uses the same pooled rate.
+ * Tiered pooled maths: daily = amount × tier rate / 60 (unrounded).
+ * The product argument is ignored — every product uses the same pooled tiers.
  */
 export const calculateDailyProfit = (_product: InvestmentProduct, amount: number): number =>
   calculateZamzamProfit(amount).dailyProfit

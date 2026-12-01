@@ -3,6 +3,8 @@ import { FieldValue } from "firebase-admin/firestore"
 
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
 import { createUserNotification } from "@/lib/server-notifications"
+import { withdrawalApprovedEmail, withdrawalRejectedEmail } from "@/lib/email-templates"
+import { displayNameOf, langOf, sendZamzamEmail } from "@/lib/email"
 
 export const runtime = "nodejs"
 
@@ -80,6 +82,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Withdrawal data is invalid" }, { status: 400 })
     }
 
+    const withdrawalUserSnap = await db.collection("users").doc(userId).get()
+    const withdrawalUserData = withdrawalUserSnap.data() || {}
+    const withdrawalUserEmail = String(withdrawalUserData.email || "")
+
     const updates: Record<string, unknown> = {
       status: action,
       processedAt: FieldValue.serverTimestamp(),
@@ -129,6 +135,15 @@ export async function POST(request: NextRequest) {
         },
         dedupeKey: `withdrawal-completed:${withdrawalId}`,
       })
+
+      // (i) Withdrawal-approved email (best-effort).
+      if (withdrawalUserEmail) {
+        await sendZamzamEmail({
+          to: withdrawalUserEmail,
+          email: withdrawalApprovedEmail({ name: displayNameOf(withdrawalUserData), amount, lang: langOf(withdrawalUserData) }),
+          templateId: "withdrawal_approved",
+        })
+      }
 
     }
 
@@ -186,6 +201,15 @@ export async function POST(request: NextRequest) {
         },
         dedupeKey: `withdrawal-rejected:${withdrawalId}`,
       })
+
+      // (j) Withdrawal-rejected email with the reason (best-effort).
+      if (withdrawalUserEmail) {
+        await sendZamzamEmail({
+          to: withdrawalUserEmail,
+          email: withdrawalRejectedEmail({ name: displayNameOf(withdrawalUserData), amount, reason: adminNotes || undefined }),
+          templateId: "withdrawal_rejected",
+        })
+      }
     }
 
     return NextResponse.json({ success: true })

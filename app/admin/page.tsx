@@ -228,7 +228,7 @@ export default function AdminDashboard() {
       actions={
         <>
           <Badge variant="outline" className="border-emerald-500/40 text-emerald-300">
-            Pooled plan only · {ZAMZAM_POOLED_PLAN.durationDays} days · 20% target
+            Pooled plan only · {ZAMZAM_POOLED_PLAN.durationDays} days · 15–30% target by tier
           </Badge>
           <Button variant="outline" size="sm" onClick={() => { loadOverview(); loadFunds() }} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
@@ -276,7 +276,7 @@ export default function AdminDashboard() {
           <CardContent>
             <div className="text-3xl font-semibold text-slate-50">$1,000 → {formatCurrency(example.dailyProfit)}/day</div>
             <p className="mt-1 text-xs text-slate-400">
-              20% target over 60 days = {formatCurrency(example.totalProfit)} total. Expected / target only — never guaranteed.
+              Growth tier (1,000 USDT): 20% target over 60 days = {formatCurrency(example.totalProfit)} total. Expected / target only — never guaranteed.
             </p>
           </CardContent>
         </Card>

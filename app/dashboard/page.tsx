@@ -9,6 +9,7 @@ import { PageShell } from "@/components/ui/page-shell"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { InvestmentAssistantChat } from "@/components/investment-assistant-chat"
 import { useAuth } from "@/contexts/auth-context"
 import { getUserStats, getTransactionsByUser, type UserStats } from "@/lib/firestore-service"
 import { getUserInvestments } from "@/lib/investment-service"
@@ -18,6 +19,8 @@ import { formatCurrency, formatDate, toNumber, type DateLike } from "@/lib/forma
 interface InvestmentItem {
   id: string
   amount?: number
+  dailyProfit?: number
+  tierName?: string
   status?: string
   createdAt?: DateLike
   lockUntil?: DateLike
@@ -72,9 +75,19 @@ export default function DashboardPage() {
     () => activeInvestments.reduce((sum, i) => sum + toNumber(i.amount), 0),
     [activeInvestments],
   )
+  // Sum each investment's own stored daily credit (tier-locked at creation);
+  // only fall back to the tier of its amount for docs that lack a stored value.
   const expectedDaily = useMemo(
-    () => calculateZamzamProfit(investedTotal).dailyProfit,
-    [investedTotal],
+    () =>
+      activeInvestments.reduce(
+        (sum, i) =>
+          sum +
+          (toNumber(i.dailyProfit) > 0
+            ? toNumber(i.dailyProfit)
+            : calculateZamzamProfit(toNumber(i.amount)).dailyProfit),
+        0,
+      ),
+    [activeInvestments],
   )
 
   if (authLoading || loading) {
@@ -237,6 +250,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+      <InvestmentAssistantChat />
     </PageShell>
   )
 }

@@ -1,5 +1,6 @@
 import { addDoc, collection, serverTimestamp } from "firebase/firestore"
 import { db } from "./firebase"
+import { welcomeEmail } from "./email-templates"
 
 export interface EmailTemplate {
   to: string
@@ -55,40 +56,16 @@ export const createActivationEmail = (token: string, email: string, type = "emai
     ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
     : "https://zamzaminvest.com"
 
-  const activationUrl = `${baseUrl}/activate-account?token=${token}&email=${encodeURIComponent(email)}`
+  const activationUrl = `${baseUrl}/activate-account?token=<redacted>&email=${encodeURIComponent(email)}`
 
-  let subject = "Verify your email address"
-  let heading = "Email Verification"
-  let message = "Please verify your email address to activate your account."
-
-  if (type === "account_activation") {
-    subject = "Activate your account"
-    heading = "Account Activation"
-    message = "Please activate your account to start using our services."
-  } else if (type === "email_change") {
-    subject = "Confirm your new email address"
-    heading = "Email Change Confirmation"
-    message = "Please confirm your new email address."
-  }
-
+  // Branded welcome + verification mail (lib/email-templates.ts). The
+  // activation link is the same for verification / activation / email-change.
+  const welcome = welcomeEmail({ name: email.split("@")[0], verifyUrl: activationUrl })
   return {
     to: email,
-    subject,
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2>${heading}</h2>
-        <p>${message}</p>
-        <p>Click the button below to verify your email address:</p>
-        <a href="${activationUrl}" style="display: inline-block; background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin: 20px 0;">
-          Verify Email
-        </a>
-        <p>Or copy and paste this link in your browser:</p>
-        <p>${activationUrl}</p>
-        <p>This link will expire in 24 hours.</p>
-        <p>If you did not create an account, please ignore this email.</p>
-      </div>
-    `,
-    text: `${heading}\n\n${message}\n\nPlease visit ${activationUrl} to verify your email. This link will expire in 24 hours. If you did not create an account, please ignore this email.`,
+    subject: welcome.subject,
+    html: welcome.html,
+    text: welcome.text,
   }
 }
 

@@ -462,8 +462,9 @@ export const getReferralStats = async (userId: string): Promise<ReferralStats> =
 
     stats.dailyBonus = activeReferrals.reduce((sum, r) => {
       const dailyIncome = r.dailyIncome || 0
+      // Locked rates (2026-12-01): % of the referred user's PROFIT, daily.
       if (r.level === 1) return sum + dailyIncome * 0.05
-      if (r.level === 2) return sum + dailyIncome * 0.03
+      if (r.level === 2) return sum + dailyIncome * 0.02
       if (r.level === 3) return sum + dailyIncome * 0.01
       return sum
     }, 0)
@@ -503,6 +504,34 @@ export const getReferralStats = async (userId: string): Promise<ReferralStats> =
 }
 
 // Get all referrals for admin
+export interface ReferralBonusTotals {
+  level1: number
+  level2: number
+  level3: number
+  total: number
+}
+
+/** Real credited bonus totals per level, from referralBonuses (server-written by the daily cron). */
+export const getReferralBonusTotals = async (userId: string): Promise<ReferralBonusTotals> => {
+  try {
+    const db = getDb()
+    const snap = await getDocs(query(collection(db, "referralBonuses"), where("referrerId", "==", userId)))
+    const totals: ReferralBonusTotals = { level1: 0, level2: 0, level3: 0, total: 0 }
+    snap.docs.forEach((docSnap) => {
+      const data = docSnap.data() as any
+      const amount = Number(data.bonusAmount || 0)
+      if (data.level === 1) totals.level1 += amount
+      else if (data.level === 2) totals.level2 += amount
+      else if (data.level === 3) totals.level3 += amount
+      totals.total += amount
+    })
+    return totals
+  } catch (error) {
+    console.error("Failed to load referral bonus totals:", error)
+    return { level1: 0, level2: 0, level3: 0, total: 0 }
+  }
+}
+
 export const getAllReferrals = (callback: (referrals: ReferralData[]) => void) => {
   try {
     const db = getDb()

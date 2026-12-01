@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label"
 import { PageShell } from "@/components/ui/page-shell"
 import { useToast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
-import { db } from "@/lib/firebase"
+import { db, getFirebaseAuth } from "@/lib/firebase"
 import { formatCurrency } from "@/lib/formatting"
 import { uploadFile } from "@/lib/storage-service"
 import { ZAMZAM_DEPOSIT, ZAMZAM_PROGRAMME, getZamzamTrc20Wallet, isZamzamTrc20WalletConfigured } from "@/lib/zamzam-config"
@@ -217,6 +217,21 @@ const DepositPage = () => {
         description: "Your deposit proof has been sent for admin approval.",
         duration: 5000,
       })
+
+      // (c) Deposit-received email — best-effort, never blocks the flow.
+      try {
+        const auth = getFirebaseAuth()
+        const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+        if (token) {
+          await fetch("/api/email/transactional", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ template: "deposit_received", amount: depositAmount }),
+          })
+        }
+      } catch {
+        // email is best-effort
+      }
 
       setAmount("")
       setTransactionId("")

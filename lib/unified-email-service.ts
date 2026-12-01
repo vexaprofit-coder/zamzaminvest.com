@@ -19,7 +19,7 @@ export interface EmailTemplate {
   subject: string
   html: string
   text: string
-  type: "otp" | "password_reset" | "account_verification" | "email_change" | "welcome" | "notification"
+  type: "otp" | "password_reset" | "account_verification" | "email_change" | "welcome" | "notification" | "transactional" | "marketing"
 }
 
 export interface EmailToken {

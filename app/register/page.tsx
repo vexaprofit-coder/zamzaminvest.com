@@ -331,7 +331,7 @@ function RegisterForm() {
 
             <div className="mt-6 grid grid-cols-3 gap-2 text-center text-[11px] text-muted-foreground">
               <span className="flex flex-col items-center gap-1 rounded-xl border border-border/60 bg-muted/20 p-2.5">
-                <TrendingUp className="h-4 w-4 text-emerald-500" /> 20% target / 60 days
+                <TrendingUp className="h-4 w-4 text-emerald-500" /> 15–30% target / 60 days
               </span>
               <span className="flex flex-col items-center gap-1 rounded-xl border border-border/60 bg-muted/20 p-2.5">
                 <ShieldCheck className="h-4 w-4 text-emerald-500" /> USDT

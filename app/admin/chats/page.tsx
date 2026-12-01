@@ -1,0 +1,206 @@
+"use client"
+
+/**
+ * Admin — Chats / Inbox.
+ * Lists every user's Investment Assistant thread with their live investment
+ * summary beside the conversation; the admin replies in the same thread
+ * (POST /api/chat/admin-reply verifies the admin role and notifies the user).
+ */
+import { useEffect, useMemo, useState } from "react"
+import { MessageCircle, RefreshCw, Send } from "lucide-react"
+
+import { PageShell } from "@/components/ui/page-shell"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { useToast } from "@/components/ui/use-toast"
+import {
+  loadChatSnapshot,
+  markChatReadByAdmin,
+  sendAdminChatReply,
+  subscribeToAllChats,
+  subscribeToChatMessages,
+  type ChatMessage,
+  type ChatSnapshot,
+  type ChatThread,
+} from "@/lib/chat-service"
+import { formatCurrency, formatDate } from "@/lib/formatting"
+
+export default function AdminChatsPage() {
+  const { toast } = useToast()
+  const [threads, setThreads] = useState<ChatThread[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [snapshot, setSnapshot] = useState<ChatSnapshot | null>(null)
+  const [reply, setReply] = useState("")
+  const [sending, setSending] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const unsub = subscribeToAllChats((rows) => {
+      setThreads(rows)
+      setLoading(false)
+    })
+    return () => unsub()
+  }, [])
+
+  useEffect(() => {
+    if (!selectedId) return
+    const unsub = subscribeToChatMessages(selectedId, setMessages)
+    void markChatReadByAdmin(selectedId).catch(() => undefined)
+    loadChatSnapshot(selectedId)
+      .then(setSnapshot)
+      .catch(() => setSnapshot(null))
+    return () => unsub()
+  }, [selectedId])
+
+  const selected = useMemo(() => threads.find((t) => t.userId === selectedId) || null, [threads, selectedId])
+
+  const sendReply = async () => {
+    const clean = reply.trim()
+    if (!clean || !selectedId || sending) return
+    setSending(true)
+    try {
+      await sendAdminChatReply(selectedId, clean)
+      setReply("")
+    } catch (error: any) {
+      toast({ title: "Reply failed", description: error?.message || "Could not send the reply.", variant: "destructive" })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <PageShell
+      eyebrow="Support"
+      title="Chats — Investment Assistant"
+      description="Every user's assistant thread, with their live investment summary beside it. Your replies appear in the user's chat and notify them."
+    >
+      <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+        <Card className="border-border/70 bg-card/80">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <MessageCircle className="h-4 w-4 text-emerald-500" />
+              Conversations ({threads.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {loading ? (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <RefreshCw className="h-4 w-4 animate-spin" /> Loading…
+              </p>
+            ) : threads.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No chats yet. Threads appear when a user opens the assistant.</p>
+            ) : (
+              threads.map((t) => (
+                <button
+                  key={t.userId}
+                  type="button"
+                  onClick={() => setSelectedId(t.userId)}
+                  className={`w-full rounded-xl border p-3 text-start ${
+                    selectedId === t.userId ? "border-[#C9A227]/60 bg-[#f3e8cf]/40 dark:bg-amber-400/10" : "border-border/60 bg-muted/20"
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-semibold">{t.userName || t.userEmail || t.userId}</span>
+                    {t.unreadAdmin ? <Badge className="bg-[#C9A227] text-black">{t.unreadAdmin} new</Badge> : null}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">{t.userEmail}</span>
+                  <span className="mt-1 block truncate text-xs text-muted-foreground">{t.lastMessage || "—"}</span>
+                </button>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/70 bg-card/80">
+          {!selected ? (
+            <CardContent className="p-6 text-sm text-muted-foreground">
+              Select a conversation to read it and reply.
+            </CardContent>
+          ) : (
+            <>
+              <CardHeader className="border-b border-border/60">
+                <CardTitle className="text-base">{selected.userName || selected.userEmail}</CardTitle>
+                <p className="text-xs text-muted-foreground">{selected.userEmail}</p>
+                {snapshot ? (
+                  <div className="mt-3 grid gap-2 text-xs sm:grid-cols-4">
+                    <div className="rounded-lg bg-muted/30 p-2.5">
+                      <p className="text-muted-foreground">Invested</p>
+                      <p className="mt-0.5 text-sm font-bold">{formatCurrency(snapshot.investedTotal)}</p>
+                    </div>
+                    <div className="rounded-lg bg-muted/30 p-2.5">
+                      <p className="text-muted-foreground">Earned so far</p>
+                      <p className="mt-0.5 text-sm font-bold">{formatCurrency(snapshot.totalEarned)}</p>
+                    </div>
+                    <div className="rounded-lg bg-muted/30 p-2.5">
+                      <p className="text-muted-foreground">Active</p>
+                      <p className="mt-0.5 text-sm font-bold">
+                        {snapshot.activeInvestments.length} ·{" "}
+                        {snapshot.activeInvestments[0]?.tierName || "—"}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-muted/30 p-2.5">
+                      <p className="text-muted-foreground">Referral earnings</p>
+                      <p className="mt-0.5 text-sm font-bold">{formatCurrency(snapshot.referralEarnings)}</p>
+                    </div>
+                    {snapshot.activeInvestments[0] ? (
+                      <p className="text-xs text-muted-foreground sm:col-span-4">
+                        Daily {formatCurrency(snapshot.activeInvestments.reduce((s, i) => s + i.dailyProfit, 0))} ·{" "}
+                        {snapshot.activeInvestments[0].daysLeft} days left · unlocks{" "}
+                        {snapshot.activeInvestments[0].lockUntil
+                          ? formatDate(snapshot.activeInvestments[0].lockUntil)
+                          : "—"}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </CardHeader>
+              <CardContent className="space-y-3 p-4">
+                <div className="max-h-[420px] space-y-3 overflow-y-auto">
+                  {messages.map((m) => (
+                    <div key={m.id} className={`flex ${m.sender === "admin" ? "justify-end" : "justify-start"}`}>
+                      <div
+                        className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                          m.sender === "admin"
+                            ? "bg-[#0f4d38] text-white"
+                            : m.sender === "assistant"
+                              ? "border border-[#C9A227]/40 bg-[#f3e8cf]/60 text-foreground dark:bg-amber-400/10"
+                              : "border border-border/70 bg-muted/30 text-foreground"
+                        }`}
+                      >
+                        <p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-70">
+                          {m.sender === "admin" ? "You (admin)" : m.sender === "assistant" ? "Assistant" : "User"}
+                        </p>
+                        {m.text}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void sendReply()
+                  }}
+                >
+                  <Input
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    placeholder="Reply in this thread…"
+                    className="h-11 flex-1"
+                  />
+                  <Button type="submit" disabled={sending || !reply.trim()} className="h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
+                    <Send className="h-4 w-4" />
+                    Send
+                  </Button>
+                </form>
+              </CardContent>
+            </>
+          )}
+        </Card>
+      </div>
+    </PageShell>
+  )
+}

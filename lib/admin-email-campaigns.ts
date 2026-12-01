@@ -1,6 +1,8 @@
 import { FieldValue, type Firestore } from "firebase-admin/firestore"
 
-export type EmailTemplateKey = "reactivation" | "job_offer" | "withdrawal_winback" | "vip_return"
+import { announcementEmail } from "@/lib/email-templates"
+
+export type EmailTemplateKey = "reactivation" | "job_offer" | "withdrawal_winback" | "vip_return" | "announcement"
 
 export interface EmailCampaignFilters {
   accountStatus: "all" | "active" | "pending_verification" | "pending_activation" | "suspended" | "banned"
@@ -171,6 +173,11 @@ export const EMAIL_TEMPLATE_OPTIONS: Array<{ key: EmailTemplateKey; label: strin
     label: "VIP Return Offer",
     description: "Premium comeback message for paid users with stronger platform-value framing.",
   },
+  {
+    key: "announcement",
+    label: "Zamzam Announcement",
+    description: "Branded Zamzam announcement (green header + gold-Z logo) — your message sent as-is, with an unsubscribe note.",
+  },
 ]
 
 const buildEmailTemplate = ({
@@ -273,6 +280,17 @@ export const buildCampaignEmail = ({ templateKey, user, customSubject, customMes
 
   const urls = buildBaseUrls()
   const customCopy = buildCustomCopy(customMessage)
+
+  // Announcement: the shared branded template (lib/email-templates.ts) —
+  // green header + gold-Z logo + unsubscribe note. The admin's message is
+  // sent as-is (paragraphs split on blank lines).
+  if (templateKey === "announcement") {
+    return announcementEmail({
+      name: recipientName,
+      title: customSubject || "News from Zamzam Invest",
+      body: customMessage || "We have news for you from Zamzam Invest. Log in to your dashboard to see the latest update.",
+    })
+  }
 
   if (templateKey === "job_offer") {
     return buildEmailTemplate({

@@ -4,12 +4,14 @@
  * Auth: Authorization: Bearer <CRON_SECRET>.
  *
  * What it does (lib/server-investments.ts processDailyInvestmentProfits):
- *   Pooled plan only: daily credit = amount / 300 (0.3333%/day, unrounded),
- *   20% expected/target total over 60 days; the 60th (final) credit is
- *   topped up to exactly totalProfit − profitEarnedSoFar so the sum of all
- *   daily credits is exactly 20%. On day 60 the final credit runs FIRST,
- *   then the capital is returned to the wallet. Never a guarantee — the
- *   20% is an expected/target return (see ZAMZAM_RISK_WARNING).
+ *   Pooled plan only: daily credit = the STORED dailyProfit on each
+ *   investment doc (amount × tier rate / 60, unrounded; tiers 15–30%
+ *   expected/target total over 60 days by tier). The 60th (final) credit
+ *   is topped up to exactly totalProfit − profitEarnedSoFar so the sum of
+ *   all daily credits is exactly the tier %. On day 60 the final credit
+ *   runs FIRST, then the capital is returned to the wallet. Never a
+ *   guarantee — the tier % is an expected/target return (see
+ *   ZAMZAM_RISK_WARNING).
  */
 import { type NextRequest, NextResponse } from "next/server"
 import { processDailyInvestmentProfits } from "@/lib/server-investments"
