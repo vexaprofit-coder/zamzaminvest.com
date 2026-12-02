@@ -102,8 +102,42 @@ i18n AR/UR (already tier-aware). `/risk-disclosure` full text was NOT rewritten 
 
 ## 8. Outcome (filled in after Step 2–4)
 
-- Build: (pending)
-- GitHub push: (pending)
-- Zip: (pending)
-- Files removed/changed: (pending)
-- Binary deletions needing browser follow-up: (pending)
+- **Build: PASS, exit 0** (2026-12-02, after all removals + wording fixes).
+- **`vexaprofit` scrub: COMPLETE.** Repo-wide grep for `vexaprofit` now returns zero hits except the
+  GitHub account name `vexaprofit-coder` (the repo owner — cannot be renamed from code). Code/config/
+  emails/metadata/sitemap/robots were already clean; `ZAMZAM-REBUILD.md` (39 lines) and `BUILD-REPORT.md`
+  (1 line) were scrubbed of the old brand name/domain (`<old-domain>` / "the original project"
+  placeholders). The `vexa-a7d64` Firebase project id intentionally remains everywhere (cannot be renamed).
+- **GitHub push: commit `da0ed4d7d20c52b218d845f5dbca3f23c1e43fc5`** (2026-12-02, account vexaprofit-coder,
+  message "Remove unneeded Vexa leftovers, backend fully Zamzam"). 17 changed text files pushed; verified
+  on GitHub (remote `lib/zamzam-config.ts` shows the tier-aware risk wording). **Limitation: the snapshot
+  push tool cannot delete files** — it failed on the first attempt when deleted paths were in the manifest
+  ("open snapshot file ... No such file or directory"), so the 7 deleted text files below still exist in
+  the repo and need browser deletion (same as binaries).
+- **Zip: `~/workspace/your_files/zamzaminvest-full.zip`, 4,764,990 bytes, 413 entries,
+  md5 `0a746f06d2d7bcafbc739e9bfb54f8ec`** (was 8,227,855 / 441 — 28 entries removed). Verified: contains
+  `VEXA-CLEANUP-REPORT.md`, does NOT contain `lib/investment-data.ts`, `marketing-content`,
+  `vexalogo`, `markets/` or `browserconfig`.
+- **Files changed (17, pushed):** `app/layout.tsx`, `app/terms-of-service/page.tsx`, `app/about/page.tsx`,
+  `app/dashboard/page.tsx`, `app/market-guides/page.tsx`, `app/compliance/page.tsx`,
+  `app/risk-disclosure/page.tsx`, `components/user-onboarding-dialog.tsx`, `components/seo-head.tsx`,
+  `lib/notification-service.ts`, `lib/investment-service.ts`, `lib/zamzam-investment-data.ts`,
+  `lib/zamzam-config.ts`, `lib/referral-service.ts`, `ZAMZAM-REBUILD.md`, `BUILD-REPORT.md`,
+  `VEXA-CLEANUP-REPORT.md`.
+- **Files removed locally, still in GitHub — browser delete needed (7 text):**
+  `lib/investment-data.ts`, `lib/marketing-content.ts`, `lib/referral-bonus-processor.ts`,
+  `components/risk-disclosure-banner.tsx`, `app/api/referrals/check-salary-eligibility/route.ts`,
+  `app/api/cron/process-salaries/route.ts`, `public/browserconfig.xml`.
+- **Binary files removed locally, still in GitHub — browser delete needed (19 files):**
+  `public/vexalogo.png`, `public/vexaprofit-logo-192.png`, `public/placeholder-logo.png`,
+  `public/placeholder-logo.svg`, `public/placeholder-user.jpg`, `public/placeholder.jpg`,
+  `public/icon.svg`, `public/TRC20.jpeg`, `public/new-trc20-qr-code.jpeg`,
+  `public/markets/apple.jpg`, `public/markets/crypto.jpg`, `public/markets/forex.jpg`,
+  `public/markets/gas.jpg`, `public/markets/gold.jpg`, `public/markets/mining.jpg`,
+  `public/markets/oil.jpg`, `public/markets/stock.jpg`, `public/markets/tesla.jpg`.
+- **Also removed locally:** dead `processReferralBonus` function from `lib/referral-service.ts`
+  (old $5–$100 table + "Demo Plan" string), empty `app/blog/` directory.
+- **NOT removed (still in repo, needs user decision):** monthly-salary service (disabled but wired into
+  referral stats), `manuallyPayReferralBonus`, legacy `firestore.rules` matches, docs history wording
+  (see §7). Firebase-console side (authorized domains, email templates, service-account keys) is separate
+  work in the user's browser, not code.
