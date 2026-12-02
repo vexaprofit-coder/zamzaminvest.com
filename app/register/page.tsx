@@ -349,9 +349,7 @@ function RegisterForm() {
             </div>
             <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
               By creating an account you agree to the{" "}
-              <Link href="/terms-of-service" className="underline">Terms of Service</Link> and{" "}
-              <Link href="/risk-disclosure" className="underline">Risk Disclosure</Link>. The 20% figure is an
-              expected / target return, not a guarantee — capital is at risk.
+              <Link href="/terms-of-service" className="underline">Terms of Service</Link>.
             </p>
           </CardContent>
         </Card>

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { AlertTriangle, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react"
+import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -208,13 +208,6 @@ export default function LoginPage() {
               </Link>
             </div>
 
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs leading-relaxed text-muted-foreground">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-              <p>
-                Risk warning: the 20% figure is an expected / target return over 60 days, not a guarantee. Capital
-                is locked for 60 days and at risk. Only invest money you can afford to lose.
-              </p>
-            </div>
           </CardContent>
         </Card>
       </motion.div>
