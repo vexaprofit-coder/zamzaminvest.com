@@ -6,7 +6,7 @@
  * clearly-marked TODO placeholder. Nothing in this file is a live wallet,
  * phone number or email address.
  *
- * Risk language (locked): the 20% figure is an EXPECTED / TARGET return,
+ * Risk language (locked): the 15% to 30% return (by tier) is an EXPECTED / TARGET return,
  * never a guarantee. Never write "guaranteed profit" / "99% guaranteed".
  * Capital is at risk and can be lost.
  */
@@ -19,10 +19,8 @@ export const ZAMZAM_BRAND = {
   modelDescription: "Pooled / overall invest: one investment in Zamzam Invest, company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes, returns paid daily for 60 days.",
   domain: "zamzaminvest.com",
   url: "https://zamzaminvest.com",
-  // TODO: replace with the real Zamzam logo once supplied.
-  // Files to replace in public/ once the real logo is supplied: zamzam-logo.png,
-  // icon-192.png, icon-512.png, apple-icon.png, apple-touch-icon.png
-  logoPath: "/zamzam-logo.png", // TODO: replace file, keep path or update here
+  // Logo: unique gold-Z mark installed 2026-12-01 (public/zamzam-logo.png/.webp).
+  logoPath: "/zamzam-logo.png",
 } as const
 
 export const ZAMZAM_POOLED_MODEL = {
@@ -36,7 +34,7 @@ export const ZAMZAM_POOLED_MODEL = {
     "Zamzam allocates across its Dubai businesses",
     "Daily profit credited every day",
     "Day 30 — half the profit earned",
-    "Day 60 — capital + full 20% target return back",
+    "Day 60 — capital + full target return back (15% to 30% by tier)",
   ],
 } as const
 
@@ -125,7 +123,7 @@ export const ZAMZAM_REFERENCE_SITES = {
 } as const
 
 export const ZAMZAM_RISK_WARNING = {
-  en: "Risk warning: investing involves risk. The 20% figure is an expected / target return over 60 days, not a guarantee. Returns may be lower, or you may lose some or all of your capital. Capital is locked for 60 days. Only invest money you can afford to lose.",
-  ar: "تحذير من المخاطر: الاستثمار ينطوي على مخاطر. نسبة 20٪ هي عائد متوقع / مستهدف خلال 60 يومًا، وليست مضمونة. قد تكون العوائد أقل، أو قد تخسر جزءًا من رأس مالك أو كله. رأس المال مقفل لمدة 60 يومًا. استثمر فقط المال الذي يمكنك تحمل خسارته.",
-  ur: "خطر کی وارننگ: سرمایہ کاری میں خطرہ ہوتا ہے۔ 20٪ ایک متوقع / ہدف منافع ہے 60 دن میں، یہ گارنٹی نہیں ہے۔ منافع کم بھی ہو سکتا ہے، یا آپ اپنا کچھ یا سارا سرمایہ کھو سکتے ہیں۔ سرمایہ 60 دن کے لیے لاک رہے گا۔ صرف وہ رقم لگائیں جس کا نقصان آپ برداشت کر سکیں۔",
+  en: "Risk warning: investing involves risk. The 15% to 30% return is an expected / target return over 60 days depending on your tier, not a guarantee. Returns may be lower, or you may lose some or all of your capital. Capital is locked for 60 days. Only invest money you can afford to lose.",
+  ar: "تحذير من المخاطر: الاستثمار ينطوي على مخاطر. نسبة 15٪ إلى 30٪ هي عائد متوقع / مستهدف خلال 60 يومًا حسب فئتك، وليست مضمونة. قد تكون العوائد أقل، أو قد تخسر جزءًا من رأس مالك أو كله. رأس المال مقفل لمدة 60 يومًا. استثمر فقط المال الذي يمكنك تحمل خسارته.",
+  ur: "خطر کی وارننگ: سرمایہ کاری میں خطرہ ہوتا ہے۔ 15٪ سے 30٪ ایک متوقع / ہدف منافع ہے 60 دن میں، آپ کے ٹیئر پر منحصر ہے، یہ گارنٹی نہیں ہے۔ منافع کم بھی ہو سکتا ہے، یا آپ اپنا کچھ یا سارا سرمایہ کھو سکتے ہیں۔ سرمایہ 60 دن کے لیے لاک رہے گا۔ صرف وہ رقم لگائیں جس کا نقصان آپ برداشت کر سکیں۔",
 } as const

@@ -116,12 +116,12 @@ export const ZAMZAM_HOW_IT_WORKS = [
   {
     step: 3,
     title: "Daily profit credited",
-    detail: "Expected / target profit of 20% over 60 days is credited daily — amount / 300 per day (0.3333%/day). Daily profit is withdrawable; capital stays locked.",
+    detail: "Expected / target profit of 15% to 30% over 60 days depending on your tier is credited daily — 0.25% to 0.50% per day. Daily profit is withdrawable; capital stays locked.",
   },
   {
     step: 4,
     title: "Day 30 — halfway",
-    detail: "By day 30 about half of the 20% target return has been credited.",
+    detail: "By day 30 about half of the target return has been credited.",
   },
   {
     step: 5,
@@ -238,7 +238,7 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
       "RERA-registered, per zamzam-properties.com",
       "Developers: Emaar, Damac, Danube, Sobha, Meraas, Binghatti",
       "Areas: Dubai Marina, Downtown, Business Bay, Palm Jumeirah, JVC",
-      "Dubai rental yields typically 7–9% a year (published by Zamzam Properties) — that is an annual rental yield, separate from this platform's 20% / 60-day target",
+      "Dubai rental yields typically 7–9% a year (published by Zamzam Properties) — that is an annual rental yield, separate from this platform's 15% to 30% / 60-day target (by tier)",
       "Office: Office 212, Building A2, Business Park, Dubai South",
     ],
     iconGradient: "linear-gradient(135deg, #047857, #059669, #14b8a6)",
@@ -292,7 +292,7 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
     nameAr: "التداول",
     nameUr: "ٹریڈنگ",
     description:
-      "General trading pool managed by the Zamzam team — diversified trading activity across the group's trading lines. Expected target return 20% over 60 days; returns are not guaranteed.",
+      "General trading pool managed by the Zamzam team — diversified trading activity across the group's trading lines. Expected target return 15% to 30% over 60 days depending on your tier; returns are not guaranteed.",
     category: "trading",
     investmentModel: "pool",
     minAmount: 100,

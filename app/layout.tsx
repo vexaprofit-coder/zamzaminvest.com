@@ -20,7 +20,7 @@ const appBuildVersion =
 export const metadata: Metadata = {
   metadataBase: new URL("https://zamzaminvest.com"),
   title: "Zamzam Invest - Invest in Zamzam Brothers Projects | Dubai",
-  description: "Invest in Zamzam Brothers projects in Dubai and the Gulf — Property, Mobile & Electronics Trading, Trading, Perfumes and Dual Nationality / Citizenship. Expected target return 20% over 60 days. Returns are not guaranteed and capital is at risk.",
+  description: "Invest in Zamzam Brothers projects in Dubai and the Gulf — Property, Mobile & Electronics Trading, Trading, Perfumes and Dual Nationality / Citizenship. Expected target return 15% to 30% over 60 days depending on your tier. Returns are not guaranteed and capital is at risk.",
   keywords: "zamzam invest, dubai investment, property investment dubai, zamzam brothers, usdt investment, citizenship by investment, perfumes investment, electronics trading",
   authors: [{ name: "Zamzam Invest" }],
   robots: "index, follow",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   openGraph: {
     title: "Zamzam Invest - Invest in Zamzam Brothers Projects | Dubai",
-    description: "Invest once in Zamzam Invest — the company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes and pays an expected target return of 20% over 60 days, daily. Returns are not guaranteed and capital is at risk.",
+    description: "Invest once in Zamzam Invest — the company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes and pays an expected target return of 15% to 30% over 60 days depending on your tier, credited daily. Returns are not guaranteed and capital is at risk.",
     type: "website",
     url: "https://zamzaminvest.com",
     siteName: "Zamzam Invest",
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Zamzam Invest - Invest in Zamzam Brothers Projects | Dubai",
-    description: "Invest once in Zamzam Invest — the company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes and pays an expected target return of 20% over 60 days, daily. Returns are not guaranteed and capital is at risk.",
+    description: "Invest once in Zamzam Invest — the company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes and pays an expected target return of 15% to 30% over 60 days depending on your tier, credited daily. Returns are not guaranteed and capital is at risk.",
     images: ["/zamzam-logo.png"],
     creator: "@zamzaminvest",
   },

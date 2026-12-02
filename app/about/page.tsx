@@ -8,7 +8,7 @@ import { ZAMZAM_BRAND, ZAMZAM_CONTACT, ZAMZAM_REFERENCE_SITES } from "@/lib/zamz
 export const metadata: Metadata = {
   title: "About Zamzam Invest — Pooled Investing by Zamzam Brothers, Dubai",
   description:
-    "Zamzam Invest is the pooled investment platform of Zamzam Brothers, Dubai. Invest once — the company allocates across Property, Mobile & Electronics Trading, Trading and Perfumes, and pays an expected target return of 20% over 60 days.",
+    "Zamzam Invest is the pooled investment platform of Zamzam Brothers, Dubai. Invest once — the company allocates across Property, Mobile & Electronics Trading, Trading and Perfumes, and pays an expected target return of 15% to 30% over 60 days depending on your tier.",
   keywords: "about zamzam invest, zamzam brothers dubai, pooled investment dubai, usdt investment",
   openGraph: {
     title: "About Zamzam Invest — Zamzam Brothers, Dubai",

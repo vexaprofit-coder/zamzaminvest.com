@@ -177,7 +177,7 @@ JPEG reader; the new file is PNG.)
   `app/api/admin/process-withdrawal/route.ts`). **Verified by code read, not
   by a live call — no live backend was available to test against.**
 - **Logo/shim/orphans:** `components/user-sidebar.tsx` now imports
-  `ZamzamLogo` directly; deleted the old-brand logo shim (`components/vexaprofit-logo.tsx`) and
+  `ZamzamLogo` directly; deleted the old-brand logo shim and
   orphaned `components/jobs-application-form.tsx`; onboarding dialog Jobs
   section/links rewritten to the pooled Invest page (`/jobs` route does not
   exist). `public/zamzam-logo.png` exists (placeholder 1200×630).
@@ -328,3 +328,46 @@ Exact steps (full detail in `README.md` §Deploy + `FIREBASE-SETUP.md`):
 
 ### 15f. Build result — PASS
 `npm run build` in `~/workspace/zamzaminvest/` (Node 24, Next.js 16.0.10): **exit 0, "Compiled successfully in 17.7s"** — same 84-route set as §2. No errors after all §15a–15d edits.
+
+---
+
+## 16. Final batch — 2026-12-01 (tiered profit + logo + chat + referrals + emails + PWA removal)
+
+### 16a. Tiered profit (approved 22:14 +03, Zamzam bhai's ask)
+- Tiers: Starter 100–999 USDT → 15% (0.25%/day); Growth 1,000–9,999 → 20% (0.3333%/day); Premium 10,000–99,999 → 25% (0.4167%/day); Elite 100,000–1M → 30% (0.50%/day). All 60 days, capital locked, daily credit. Flat 20% superseded.
+- Verified by evaluating the shipped `ZAMZAM_TIERS` literal in Node: $100 → $0.25/day, $15 total, $115 back; $1,000 → $3.33/day, $200, $1,200; $10,000 → $41.67/day, $2,500, $12,500; $100,000 → $500/day, $30,000, $130,000; $1,000,000 → $5,000/day, $300,000, $1,300,000. Boundaries 999→Starter, 1,000→Growth, 9,999→Growth, 10,000→Premium, 99,999→Premium, 100,000→Elite. 60×daily sums exact.
+- Investments store `tierId`/`tierName` + rates at creation (`lib/server-investments.ts`); the daily-earnings cron uses the STORED tier rate per investment (confirmed by code inspection). Homepage hero "Up to 30%", calculator shows active tier pill, new "Investment tiers" section, /invest shows tier before activation, admin investments page has a Tier column. i18n tier keys in EN/AR/UR.
+
+### 16b. New logo (22:16 +03)
+- Golden Z (flowing water top + rising steps, gold ring, deep green) installed as `public/zamzam-logo.webp` (218,142 B) + `public/zamzam-logo.png` (1024×1024, 676,643 B, overwriting the old placeholder). `components/zamzam-logo.tsx` renders the image. PWA icon routes recolored from Vexa purple to #0B2E26.
+
+### 16c. Investment Assistant Chat (22:20 +03, Zamzam bhai's ask)
+- Rule-based, no AI key. Floating panel on the dashboard, greeting from live Firestore data (invested, tier, earned, daily, days left, unlock date, next-tier gap). Admin inbox at `/admin/chats` with per-user investment summary + reply in-thread. Firestore `chats` / `chatMessages` + rules. Upsell on activation (next-tier gap) + day-55 roll-over reminder via `lib/server-chat.ts`. Admin reply triggers a user notification. i18n `chat` block EN/AR/UR.
+
+### 16d. Referral system (approved 22:21 +03)
+- L1 5% / L2 2% / L3 1% of the referred user's PROFIT, credited daily with their daily profit by the same cron (`lib/server-referral-bonus.ts`). Verified math: friend invests $1,000 at 20% → $200 total profit → referrer $10 total ($0.17/day; L2 $0.07/day / $4; L3 $0.03/day / $2). Chain stored on the user doc (`referrerId`/`referrerL2Id`/`referrerL3Id`); self-referral rejected at signup and skipped at credit time; bonuses only on REAL activated investments. Referrals page (link + code, WhatsApp/Telegram share, per-level breakdown), admin referrals page, i18n `referrals` block EN/AR/UR. Monthly salary stays disabled; old first-deposit bonus stays disabled.
+
+### 16e. Complete email system (requested 22:22 +03) — DONE this batch
+- ONE shared template system `lib/email-templates.ts` (~40 KB): base layout, deep green header #0B2E26, gold-Z logo as absolute URL `https://zamzaminvest.com/zamzam-logo.webp`, gold #E8C15A, serif headings, inline CSS only, footer with zamzaminvest.com + "Target returns are not guaranteed" + unsubscribe note on marketing mails. 15 transactional templates + announcement; 5 main ones trilingual (EN/AR/UR): welcome, password reset, deposit received, deposit approved, investment activated, withdrawal approved, weekly summary.
+- Central helper `lib/email.ts` `sendZamzamEmail` (wraps `sendEmailViaResend`, type `"transactional"` — `EmailTemplate` union extended in `lib/unified-email-service.ts`); never throws, returns `{ok, error?}`.
+- Wired events: (a) welcome — `lib/email-service.ts` `createActivationEmail` rebuilt on the welcome template; (b) reset — forgot-password route uses `passwordResetEmail`; (c) deposit received — deposit page → new `POST /api/email/transactional` (Bearer token, recipient always the caller's own email); (d)/(e) deposit approved/rejected — `app/api/process-deposit/route.ts`; (f)/(g) investment activated + tier upgrade — `app/api/investments/create/route.ts` (upgrade = new tier vs user's previous best active tier); (h) withdrawal requested — withdrawals page → same transactional route; (i)/(j) withdrawal approved/rejected — `app/api/admin/process-withdrawal/route.ts`; (k) referral joined — `lib/server-referrals.ts`; (l)+(m) referral digest + weekly summary — new cron `GET /api/cron/weekly-summary` (Mondays 06:00 UTC, `vercel.json`, CRON_SECRET auth), batched, only for users with active investments; (n) day-60 capital unlocked — `lib/server-investments.ts` day-60 branch; (o) admin chat reply — `app/api/chat/admin-reply/route.ts`.
+- Admin: `lib/admin-email-campaigns.ts` gained the `"announcement"` template key (renders through the new branded `announcementEmail` template); the email-campaigns API route accepts it; the admin emails page picker lists it and has a LIVE HTML preview (iframe via new admin-only `POST /api/admin/email-preview`). Send history from `email_logs` (existing `logEmailCampaign` + `sendEmailViaResend` logging).
+- Render check: `/tmp/zamzam-email-render-check.mjs` — 22 cases (all 16 templates incl. AR/UR variants) PASS: subject + HTML + plain-text present, logo URL absolute, no `undefined`/`NaN`/unreplaced placeholders, risk line present in EN/AR/UR, unsubscribe note on announcement. Registry `ZAMZAM_EMAIL_TEMPLATES` covers all 16 ids (weekly summary id is `weekly_summary`).
+- NO event is unwired — every (a)–(o) has a code path. No real email was sent in this environment (no live key here).
+- **Live sending still needs `RESEND_API_KEY` + a verified `noreply@zamzaminvest.com` sender in Vercel env — the user's deploy step, not code.**
+
+### 16f. PWA install popup — REMOVED (Gamca 2026-12-01 22:16 +03)
+- `PWAPrompt` usage removed from `app/layout.tsx`; `components/pwa-prompt.tsx` deleted. `PWAInit` (service-worker init) kept. NOTE: the deleted file still exists in the GitHub repo (the text-only push cannot delete files) — it is unreferenced and harmless; delete it in the repo via the browser if wanted.
+
+### 16g. Build result — PASS
+`npm run build` in `~/workspace/zamzaminvest/` (Node 24.22.1, Next.js 16.0.10): **exit 0**. New routes compiled: `/api/cron/weekly-summary`, `/api/email/transactional`, `/api/admin/email-preview`.
+
+### 16h. GitHub push — DONE
+- 53 text files pushed to `vexaprofit-coder/zamzaminvest.com`, branch `main`. New HEAD commit **`470f459fdf42246c99a47a985b244e915626b030`** ("Tiered profit + new logo + assistant chat + referrals + branded emails + PWA popup removed"). First push attempt was interrupted by a service restart and did NOT land (verified: HEAD was still `ddc51bc`); the retry succeeded after rebuilding the manifest (`/tmp` had been wiped).
+- Binary files NOT in the push (text-only push) — upload via browser afterwards: `public/business/property.webp`, `public/business/mobile-electronics.webp`, `public/business/perfumes.webp`, `public/business/citizenship.webp`, `public/zamzam-logo.webp`, `public/zamzam-logo.png` (overwrites the old placeholder).
+
+### 16i. Deliverable zip — DONE
+`~/workspace/your_files/zamzaminvest-full.zip` — **9,467,235 bytes, 441 entries, md5 `0322cbda67f7feb6deabd449a7feeec5`**. Exclusions: no `node_modules`, no `.next`, no `.env.local` (verified by listing). Includes `public/business/*.webp` + new logo files.
+
+### 16j. Still needed for live (unchanged from before)
+Firebase Admin service-account credentials, `RESEND_API_KEY` + verified `noreply@zamzaminvest.com` sender, `CRON_SECRET`, `ENCRYPTION_KEY`, real phone/WhatsApp/email, legal confirmation. Deploy NOT done — Vercel import + env vars still pending. "Admin + user + notifications to be fully integrated" (MEMORY.md) is vague/outstanding beyond the chat notification wiring done here.

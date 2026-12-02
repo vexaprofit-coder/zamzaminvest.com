@@ -177,7 +177,7 @@ export default function DashboardPage() {
         <Card className="border border-border/70 bg-card/85">
           <CardHeader>
             <CardTitle>My pooled investments</CardTitle>
-            <CardDescription>Fixed 60 days · expected target 20% in total · capital back day 60.</CardDescription>
+            <CardDescription>Fixed 60 days · expected target 15–30% in total by tier · capital back day 60.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {investments.length === 0 ? (

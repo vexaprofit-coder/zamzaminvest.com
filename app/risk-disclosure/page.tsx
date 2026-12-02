@@ -90,11 +90,11 @@ export default function RiskDisclosurePage() {
           <p className="font-semibold">Key facts, in one place</p>
           <ul className="list-disc space-y-1.5 ps-5 text-sm leading-relaxed text-muted-foreground">
             <li>Minimum investment 100 USDT, maximum 1,000,000 USDT, USDT only.</li>
-            <li>Expected / target return: 20% in total over 60 days (about 0.333% per day) — not guaranteed.</li>
+            <li>Expected / target return: 15% to 30% in total over 60 days depending on your tier (about 0.25% to 0.50% per day) — not guaranteed.</li>
             <li>Daily profit is credited daily to your earning wallet.</li>
             <li>Capital is locked for 60 days and returned on day 60.</li>
             <li>Dual Nationality / Citizenship is a separate service, not part of the 60-day profit pool.</li>
-            <li>Referral bonus rates are not yet confirmed — no referral earnings are promised until they are.</li>
+            <li>Referral bonuses pay 5% / 2% / 1% of your referrals&apos; profit (levels 1–3), credited daily with their daily profit.</li>
           </ul>
           <div className="flex flex-wrap gap-2 pt-2">
             <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">

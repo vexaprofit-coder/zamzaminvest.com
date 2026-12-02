@@ -501,7 +501,7 @@ export async function triggerWelcomeNotification(userId: string) {
 
     await sendNotification({
       title: "Welcome to Zamzam Invest! 🎉",
-      message: `Hi ${firstName}, welcome to Zamzam Invest! Invest once in the pooled plan (100\u20131,000,000 USDT) \u2014 expected target return 20% over 60 days. Returns are not guaranteed and capital is at risk.`,
+      message: `Hi ${firstName}, welcome to Zamzam Invest! Invest once in the pooled plan (100\u20131,000,000 USDT) \u2014 expected target return 15% to 30% over 60 days depending on your tier. Returns are not guaranteed and capital is at risk.`,
       type: "success",
       priority: "normal",
       targetType: "specific",

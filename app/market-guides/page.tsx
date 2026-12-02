@@ -42,7 +42,7 @@ const POOLED_GUIDE_STEPS = [
   },
   {
     title: "5. What it is not",
-    text: "It is not a guaranteed return, not a bank deposit, and not a way to pick one business. Citizenship is a separate service, not part of the 60-day pool. Referral bonus rates are not yet confirmed.",
+    text: "It is not a guaranteed return, not a bank deposit, and not a way to pick one business. Citizenship is a separate service, not part of the 60-day pool. Referral bonuses pay 5% / 2% / 1% of your referrals' profit (levels 1–3), credited daily with their daily profit.",
   },
 ]
 
@@ -98,7 +98,7 @@ export default function MarketGuidesPage() {
             })}
           </div>
           <p className="text-center text-xs text-muted-foreground">
-            Illustrative only — the 20% figure is an expected / target return, not a guarantee.
+            Illustrative only — returns of 15% to 30% are expected / target returns depending on your tier, not a guarantee.
           </p>
           <div className="flex justify-center">
             <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">

@@ -161,7 +161,7 @@ export function UserOnboardingDialog() {
                   <h3 className="text-lg font-semibold">Pooled investment</h3>
                 </div>
                 <p className="text-base leading-7 text-slate-600 dark:text-slate-300">
-                  You invest once in Zamzam Invest overall (100\u20131,000,000 USDT). The company allocates your funds across its Dubai businesses \u2014 Property, Mobile &amp; Electronics Trading, Trading Fund and Perfumes \u2014 and pays an expected target return of 20% over a fixed 60 days. The return is a target, not a guarantee, and capital is at risk.
+                  You invest once in Zamzam Invest overall (100\u20131,000,000 USDT). The company allocates your funds across its Dubai businesses \u2014 Property, Mobile &amp; Electronics Trading, Trading Fund and Perfumes \u2014 and pays an expected target return of 15% to 30% over a fixed 60 days depending on your tier. The return is a target, not a guarantee, and capital is at risk.
                 </p>
               </div>
 

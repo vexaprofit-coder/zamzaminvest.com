@@ -31,7 +31,7 @@ export const getPooledPlanProduct = (): ZamzamInvestmentProduct => ({
   nameAr: ZAMZAM_POOLED_PLAN.nameAr,
   nameUr: ZAMZAM_POOLED_PLAN.nameUr,
   description:
-    "One pooled investment in Zamzam Invest overall. The company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes. Expected / target return 20% over 60 days, credited daily; capital locked 60 days and returned on day 60. Returns are not guaranteed.",
+    "One pooled investment in Zamzam Invest overall. The company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes. Expected / target return 15% to 30% over 60 days depending on your tier, credited daily; capital locked 60 days and returned on day 60. Returns are not guaranteed.",
   category: "pooled",
   investmentModel: "pool",
   minAmount: ZAMZAM_POOLED_PLAN.minAmount,

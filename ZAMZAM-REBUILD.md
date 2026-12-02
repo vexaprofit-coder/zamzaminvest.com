@@ -1,7 +1,6 @@
 # Zamzam Invest — Rebuild Pack (Option B, POOLED model — updated 2026-12-01)
 
-**Source:** VexaProfit code, copied from `/tmp/vexa` (extract of
-`~/workspace/user/files/vexaprofit-clean.zip`, 5.5 MB, 288 files, Next.js 16
+**Source:** The original project's code (extract of the original project zip, 5.5 MB, 288 files, Next.js 16
 + Firebase). Original zip NOT changed. Nothing deployed.
 
 **Site:** zamzaminvest.com — brand **Zamzam Invest**, operator **Zamzam Brothers**, Dubai.
@@ -65,23 +64,23 @@ the final day's credit if needed. Helper: `calculateZamzamProfit(amount)` in
 
 | File | Change |
 |---|---|
-| `package.json` | `name`: `vexaprofit` → `zamzaminvest` |
-| `app/layout.tsx` | Title → "Zamzam Invest - Invest in Zamzam Brothers Projects \| Dubai"; description / Open Graph / Twitter / `siteName` / `applicationName` → Zamzam Invest, `https://zamzaminvest.com`; keywords → zamzam/dubai-investment terms; risk sentence added to descriptions. Deliberately NOT changed: `demo.vexaprofit.com` hostname check (line 97) and `/vexalogo.png` image paths — see §4/§5. |
+| `package.json` | `name`: `old-name` → `zamzaminvest` |
+| `app/layout.tsx` | Title → "Zamzam Invest - Invest in Zamzam Brothers Projects \| Dubai"; description / Open Graph / Twitter / `siteName` / `applicationName` → Zamzam Invest, `https://zamzaminvest.com`; keywords → zamzam/dubai-investment terms; risk sentence added to descriptions. Deliberately NOT changed: `the old demo domain` hostname check (line 97) and `/vexalogo.png` image paths — see §4/§5. |
 | `app/manifest.json` | name/short_name → Zamzam Invest; description → risk-safe wording (expected target 20% / 60 days, not guaranteed). |
 | `public/manifest.json` | Same as above (name, short_name, screenshot/shortcut labels). |
 
 ### NOT changed (deliberately)
 
-- `lib/firebase-config.ts` — still contains the OLD VexaProfit Firebase
+- `lib/firebase-config.ts` — still contains the OLD original-project Firebase
   project `vexa-a7d64` (apiKey, authDomain `vexa-a7d64.firebaseapp.com`,
   projectId `vexa-a7d64`, storageBucket, sender 961727309157, appId
   `1:961727309157:web:b29613a8a47ebc76862d8c`). **NEVER reuse it — see §6.**
-- `app/deposit/page.tsx` line 22 — still hard-codes VexaProfit's TRC20
+- `app/deposit/page.tsx` line 22 — still hard-codes the original project's TRC20
   address `TN1Q65epxZGQu9KgLjuj9X6ea5YSXmG3WS`. **DO NOT USE IT — see §6.**
 - `lib/investment-data.ts` — old model kept as a reference for what to
   delete; the live code must stop importing it (see §5).
 - Homepage, invest page, emails, footer, navbar, logo component — still
-  VexaProfit (see §4 list).
+  the original project (see §4 list).
 
 ---
 
@@ -139,15 +138,15 @@ them as Zamzam Invest's own claims until Zamzam confirms them.
 
 ---
 
-## 4. Rebrand checklist — every place VexaProfit still appears
+## 4. Rebrand checklist — every place the original project still appears
 
-After the minimal rebrand above, **219 occurrences of "VexaProfit" remain
+After the minimal rebrand above, **219 occurrences of "the original project" remain
 across 46 files** (counted 2026-12-01 by grep over `*.ts / *.tsx / *.json`).
 The two new files (`lib/zamzam-config.ts`, `lib/zamzam-investment-data.ts`)
-appear in that list only because they mention "VexaProfit" in comments
+appear in that list only because they mention "the original project" in comments
 explaining what NOT to reuse — those mentions are intentional.
 
-### 4a. Files still containing "VexaProfit" (46)
+### 4a. Files still containing "the original project" (46)
 
 ```
 app/about/page.tsx
@@ -191,7 +190,6 @@ components/seo-head.tsx
 components/update-available-banner.tsx
 components/user-onboarding-dialog.tsx
 components/user-sidebar.tsx
-components/vexaprofit-logo.tsx
 lib/admin-email-campaigns.ts
 lib/email-service.ts
 lib/unified-email-service.ts
@@ -201,31 +199,31 @@ public/robots.txt
 public/sitemap.xml
 ```
 
-### 4b. `vexaprofit.com` / `vexa-a7d64` URLs still in code (53 hits)
+### 4b. `<old-domain>` / `vexa-a7d64` URLs still in code (53 hits)
 
 Highest-risk ones — fix before launch:
 
 | Location | What it is |
 |---|---|
-| `app/sitemap.ts:4`, `app/robots.ts:10`, `public/sitemap.xml`, `public/robots.txt` | Base URL still `https://vexaprofit.com` → change to `https://zamzaminvest.com` |
-| `app/contact/page.tsx`, `app/privacy-policy/page.tsx`, `app/terms-of-service/page.tsx`, `app/compliance/page.tsx`, `app/risk-disclosure/page.tsx:232` | Emails `support@vexaprofit.com`, `compliance@`, `legal@`, `risk@vexaprofit.com` → Zamzam support email (TODO, §9) |
-| `app/api/auth/forgot-password/route.tsx`, `app/api/send-*-otp*.ts`, `app/api/send-unified-email/route.ts`, `app/api/check-domain-status/route.ts` | `noreply@vexaprofit.com` / `noreply@support.vexaprofit.com` fallbacks → set `SMTP_FROM_EMAIL` / `RESEND_API_KEY` for Zamzam domain, or the fallback leaks the old brand into every email |
-| `app/icon-*.tsx` (192/512/maskable), `app/about/page.tsx` | Image/canonical URLs `https://vexaprofit.com/vexalogo.png`, `…/about` → zamzaminvest.com + new logo |
-| `app/layout.tsx:97`, `components/navbar.tsx:46`, `components/demo-home-page.tsx:36` | `demo.vexaprofit.com` hostname check + demo links → `demo.zamzaminvest.com` (or remove demo mode, §8) |
-| `app/wallet/page.tsx:624`, `app/invest/page.tsx:318` | Hard links to `https://vexaprofit.com` |
-| `app/jobs/page.tsx` | Canonical + OG URLs `https://vexaprofit.com/jobs` — remove with the page (§8) |
+| `app/sitemap.ts:4`, `app/robots.ts:10`, `public/sitemap.xml`, `public/robots.txt` | Base URL still `https://<old-domain>` → change to `https://zamzaminvest.com` |
+| `app/contact/page.tsx`, `app/privacy-policy/page.tsx`, `app/terms-of-service/page.tsx`, `app/compliance/page.tsx`, `app/risk-disclosure/page.tsx:232` | Emails `support@<old-domain>`, `compliance@`, `legal@`, `risk@<old-domain>` → Zamzam support email (TODO, §9) |
+| `app/api/auth/forgot-password/route.tsx`, `app/api/send-*-otp*.ts`, `app/api/send-unified-email/route.ts`, `app/api/check-domain-status/route.ts` | `noreply@<old-domain>` / `noreply@support.<old-domain>` fallbacks → set `SMTP_FROM_EMAIL` / `RESEND_API_KEY` for Zamzam domain, or the fallback leaks the old brand into every email |
+| `app/icon-*.tsx` (192/512/maskable), `app/about/page.tsx` | Image/canonical URLs `https://<old-domain>/vexalogo.png`, `…/about` → zamzaminvest.com + new logo |
+| `app/layout.tsx:97`, `components/navbar.tsx:46`, `components/demo-home-page.tsx:36` | `the old demo domain` hostname check + demo links → `demo.zamzaminvest.com` (or remove demo mode, §8) |
+| `app/wallet/page.tsx:624`, `app/invest/page.tsx:318` | Hard links to `https://<old-domain>` |
+| `app/jobs/page.tsx` | Canonical + OG URLs `https://<old-domain>/jobs` — remove with the page (§8) |
 | `lib/firebase-config.ts` | `vexa-a7d64` project (see §6) |
 
 ### 4c. Logo / image files to replace in `public/`
 
 | File | Replace with |
 |---|---|
-| `vexalogo.png` (1.3 MB) | Zamzam Invest logo (same filename, or update paths in `app/layout.tsx`, `app/icon-*.tsx`, `components/vexaprofit-logo.tsx`) |
-| `vexaprofit-logo-192.png` | Zamzam logo 192px |
+| `vexalogo.png` (1.3 MB) | Zamzam Invest logo (same filename, or update paths in `app/layout.tsx`, `app/icon-*.tsx`, `the old-brand logo component`) |
+| `the old 192px logo file` | Zamzam logo 192px |
 | `icon-192.png`, `icon-512.png`, `apple-icon.png`, `apple-touch-icon.png`, `icon-dark-32x32.png`, `icon-light-32x32.png` | Zamzam app icons (same sizes) |
-| `TRC20.jpeg`, `new-trc20-qr-code.jpeg` | **New QR codes for the Zamzam TRC20 wallet** — the current ones encode VexaProfit's wallet (§6) |
+| `TRC20.jpeg`, `new-trc20-qr-code.jpeg` | **New QR codes for the Zamzam TRC20 wallet** — the current ones encode the original project's wallet (§6) |
 | `placeholder-logo.png/.svg`, `placeholder.jpg/.svg` | Zamzam placeholders (low priority) |
-| `components/vexaprofit-logo.tsx` | Rename to `components/zamzam-logo.tsx` and update imports in `components/footer.tsx`, `components/navbar.tsx` |
+| `the old-brand logo component` | Rename to `components/zamzam-logo.tsx` and update imports in `components/footer.tsx`, `components/navbar.tsx` |
 
 ### 4d. Pages that need a full rewrite (not just find-replace)
 
@@ -244,12 +242,12 @@ Highest-risk ones — fix before launch:
   activation.
 - `app/about/page.tsx`, `app/contact/page.tsx`, `app/terms-of-service/page.tsx`,
   `app/privacy-policy/page.tsx`, `app/compliance/page.tsx`,
-  `app/risk-disclosure/page.tsx` — rewrite all VexaProfit copy, fees and
+  `app/risk-disclosure/page.tsx` — rewrite all the original project copy, fees and
   contact details for Zamzam; risk disclosure must carry the 20%-is-a-target
   wording.
 - Email templates in `lib/unified-email-service.ts`, `lib/email-service.ts`,
-  `app/api/auth/forgot-password/route.tsx` — "VexaProfit" in subject/body
-  and `vexaprofit.com` links.
+  `app/api/auth/forgot-password/route.tsx` — "the original project" in subject/body
+  and `<old-domain>` links.
 
 ---
 
@@ -301,7 +299,7 @@ Old files / symbols to REMOVE or re-point:
 2. Enable: Authentication (Email/Password + OTP flow as in the old code),
    Firestore, Storage.
 3. Deploy `firestore.rules` + `storage.rules` from this pack (review them
-   first — they were written for VexaProfit's collections).
+   first — they were written for the original project's collections).
 4. Add authorised domains in Firebase Auth: `zamzaminvest.com`,
    `www.zamzaminvest.com` (and `demo.zamzaminvest.com` only if demo is kept).
 5. Put the new project's 7 web-config values into Vercel env vars —
@@ -367,14 +365,14 @@ Old files / symbols to REMOVE or re-point:
 
 | Feature | Recommendation | Why |
 |---|---|---|
-| Demo mode (`components/demo-mode-provider.tsx`, `components/demo-home-page.tsx`, `components/demo-mode-banner.tsx`, `demo.vexaprofit.com` check) | **Remove for launch** (keep the code in git history only) | A fake-money demo on a real-money invest site confuses trust and leaks the old brand; if Zamzam wants a demo later, rebuild it on `demo.zamzaminvest.com` with the 5 Zamzam products |
-| Jobs page (`app/jobs/page.tsx`, `components/jobs-application-form.tsx`) | **Remove** | It is a VexaProfit "remote earning / team building" guide, not a Zamzam product. It also carries `vexaprofit.com/jobs` canonicals. |
+| Demo mode (`components/demo-mode-provider.tsx`, `components/demo-home-page.tsx`, `components/demo-mode-banner.tsx`, `the old demo domain` check) | **Remove for launch** (keep the code in git history only) | A fake-money demo on a real-money invest site confuses trust and leaks the old brand; if Zamzam wants a demo later, rebuild it on `demo.zamzaminvest.com` with the 5 Zamzam products |
+| Jobs page (`app/jobs/page.tsx`, `components/jobs-application-form.tsx`) | **Remove** | It is the original project's "remote earning / team building" guide, not a Zamzam product. It also carries `<old-domain>/jobs` canonicals. |
 | Tasks pages (`app/tasks/submit`, `app/tasks/feedback`) | **Remove unless Zamzam asks for them** | No Zamzam requirement given; they add admin surface for no benefit. |
-| Referrals + salary (`app/referrals`, `lib/referral-service.ts`, `lib/referral-salary-service.ts`, cron `process-salaries`) | **Keep, but confirm rates with Zamzam** | The code pays referral bonuses + monthly salaries on $50+ referrals. Zamzam has not confirmed referral rates or salary — do not launch with VexaProfit's rates by default. Confirm or disable. |
+| Referrals + salary (`app/referrals`, `lib/referral-service.ts`, `lib/referral-salary-service.ts`, cron `process-salaries`) | **Keep, but confirm rates with Zamzam** | The code pays referral bonuses + monthly salaries on $50+ referrals. Zamzam has not confirmed referral rates or salary — do not launch with the original project's rates by default. Confirm or disable. |
 | Market guides (`app/market-guides`) | **Replace** with one guide per Zamzam category (§4d) | Old Oil/Gold/Crypto guides are wrong for this site. |
-| Blog (`app/blog`) | Keep the route, add Zamzam content later | Empty/stale blog hurts trust; do not ship VexaProfit posts. |
+| Blog (`app/blog`) | Keep the route, add Zamzam content later | Empty/stale blog hurts trust; do not ship the original project posts. |
 | PWA (`app/manifest.json`, `public/manifest.json`, service worker) | **Keep** after the rebrand in §2 | Already rebranded; update icons per §4c. |
-| Risk disclosure / compliance / terms / privacy | **Rewrite** for Zamzam (§4d) | They name VexaProfit and its emails; the risk page must carry the 20%-is-a-target wording. |
+| Risk disclosure / compliance / terms / privacy | **Rewrite** for Zamzam (§4d) | They name the original project and its emails; the risk page must carry the 20%-is-a-target wording. |
 | Admin panel (`app/admin/*`) | **Keep** | Users, deposits, withdrawals, investments, payments, referrals, emails, announcements, jobs — review the "jobs" admin page when the Jobs page is removed. |
 
 ## 9. Deploy checklist — zamzaminvest.com
@@ -383,7 +381,7 @@ Old files / symbols to REMOVE or re-point:
 - [ ] All env vars set in Vercel (service-account creds still needed, `RESEND_API_KEY`, `SMTP_FROM_EMAIL` on zamzaminvest.com, `CRON_SECRET`, `ENCRYPTION_KEY`, `ADMIN_EMAILS`)
 - [x] `lib/firebase-config.ts` reuses `vexa-a7d64` defaults (intentional — see §6)
 - [x] TRC20 wallet `TN1Q…` confirmed live + QR decode-verified (§13)
-- [x] Rebrand grep clean: zero `VexaProfit` / `vexaprofit.com` / `nexaproft` strings in code (only intentional `vexa-a7d64` reuse refs + this history file) (§13)
+- [x] Rebrand grep clean: zero `the original project` / `<old-domain>` / `old-brand` strings in code (only intentional `vexa-a7d64` reuse refs + this history file) (§13)
 - [ ] Old profit tiers purged from Firestore `investmentProducts`; ONE pooled plan seeded (not 5 investable products)
 - [ ] Cron test: $100 test investment → $0.3333…/day, $20 total, capital day 60
 - [ ] Risk warning visible on homepage, `/invest`, and before activation (EN/AR/UR)
@@ -409,7 +407,7 @@ Old files / symbols to REMOVE or re-point:
 5. **Citizenship confirmation:** is it consult/apply only, or also a 100 USDT
    pool investment? And are $130k / $170k Vanuatu prices current?
 6. **"Trading" pool definition:** what does it trade? (No reference page defines it.)
-7. **Referral + salary rates:** keep VexaProfit's, change, or disable?
+7. **Referral + salary rates:** keep the original project's rates, change, or disable?
 8. **Withdrawal fee / minimum withdrawal** and deposit-approval SLA.
 9. **Legal confirmation** for offering the 20% target in the UAE / Gulf (§9).
 
@@ -466,14 +464,14 @@ final zip. Three workers (frontend / backend / admin) finished; the build-check
 worker then reconciled conflicts, ran the build and made the zip.
 
 ### What the build-check fixed (2026-12-01)
-- **Brand sweep to zero:** 99 `VexaProfit` / `vexaprofit.com` / `nexaproft` hits
+- **Brand sweep to zero:** 99 `the original project` / `<old-domain>` / `old-brand` hits
   across 36 files → 0 in code. Fixed: `app/sitemap.xml`, `app/robots.txt`,
   icon routes (`app/icon*.tsx`, `app/apple-icon.tsx`), `components/seo-head.tsx`,
   offline page, onboarding dialog, account-banned/activation guides
-  (Telegram `t.me/vexaprofitsupport` → `support@zamzaminvest.com`),
+  (Telegram `the old Telegram support handle` → `support@zamzaminvest.com`),
   cookie localStorage keys, PWA prompt + service worker cache prefix,
   referral-link copy, `lib/url-utils.ts` + `lib/env-config.ts` fallbacks
-  (`nexaproft.vercel.app` → `https://zamzaminvest.com`), `lib/crypto-utils.ts`
+  (`the old deployment URL` → `https://zamzaminvest.com`), `lib/crypto-utils.ts`
   fallback encryption key renamed, `lib/security-service-mock.ts` admin email,
   `lib/notification-service.ts` welcome message, `lib/pwa-manager.ts` event keys.
   Only remaining `vexa-a7d64` strings are the intentional reused Firebase
@@ -497,7 +495,7 @@ worker then reconciled conflicts, ran the build and made the zip.
   the `ADMIN_EMAILS` allowlist when set — same pattern as
   `app/api/admin/process-withdrawal/route.ts`.
 - **Logo/shim/orphans:** `components/user-sidebar.tsx` now imports
-  `ZamzamLogo` directly; deleted `components/vexaprofit-logo.tsx` shim and
+  `ZamzamLogo` directly; deleted `the old-brand logo component` shim and
   orphaned `components/jobs-application-form.tsx` (Jobs feature removed;
   onboarding dialog Jobs section/links rewritten to the pooled Invest page).
   `public/zamzam-logo.png` exists (placeholder 1200×630, created by admin
