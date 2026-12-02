@@ -2,7 +2,6 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
-  sendPasswordResetEmail,
   updateProfile,
   signInWithCustomToken,
 } from "firebase/auth"
@@ -531,28 +530,6 @@ export const activateAccount = async (userId: string, email: string): Promise<vo
   } catch (error) {
     console.error("Error activating account:", error)
     throw error
-  }
-}
-
-export const resetPassword = async (email: string): Promise<void> => {
-  try {
-    const { auth } = await import("./firebase")
-
-    if (!auth) {
-      throw new Error("Firebase auth not available")
-    }
-
-    await sendPasswordResetEmail(auth, email)
-  } catch (error: any) {
-    console.error("Error resetting password:", error)
-
-    if (error.code === "auth/user-not-found") {
-      throw new Error("No account found with this email address.")
-    } else if (error.code === "auth/invalid-email") {
-      throw new Error("Invalid email address. Please check your email and try again.")
-    } else {
-      throw new Error(error.message || "Password reset failed. Please try again.")
-    }
   }
 }
 

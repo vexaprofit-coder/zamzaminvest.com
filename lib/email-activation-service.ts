@@ -1,326 +1,20 @@
-import { doc, updateDoc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, limit } from "firebase/firestore"
+import { doc, getDoc } from "firebase/firestore"
 import { auth, db } from "./firebase"
-import { sendEmail, createActivationEmail } from "./email-service"
+import { EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth"
 
 // NOTE: Firebase's built-in verification mail (sendEmailVerification /
 // applyActionCode) was REMOVED from this file on purpose: Firebase's
 // console refuses template updates for project vexa-a7d64, so its mail
-// still comes from noreply@vexa-a7d64.firebaseapp.com. Verification now
-// goes through Resend — POST /api/auth/send-verification (server route,
-// token in `email_tokens`) and POST /api/auth/verify-email. Links already
-// sent from Firebase (oobCode) stop working; users re-request a link
-// from Settings or the register page.
-
-export interface ActivationToken {
-  id: string
-  userId: string
-  email: string
-  token: string
-  type: "email_verification" | "email_change" | "account_activation"
-  expiresAt: Date
-  createdAt: Date
-  used: boolean
-  ipAddress?: string
-  userAgent?: string
-}
-
-export interface ActivationResult {
-  success: boolean
-  message: string
-  requiresLogin?: boolean
-  requires2FA?: boolean
-  newEmail?: string
-  userId?: string
-}
-
-/**
- * Generate a secure activation token
- */
-export const generateActivationToken = (): string => {
-  const array = new Uint8Array(32)
-  crypto.getRandomValues(array)
-  return Array.from(array, (byte) => byte.toString(16).padStart(2, "0")).join("")
-}
-
-/**
- * Create an activation token in Firestore
- */
-export const createActivationToken = async (
-  userId: string,
-  email: string,
-  type: "email_verification" | "email_change" | "account_activation" = "email_verification",
-  metadata?: { ipAddress?: string; userAgent?: string },
-): Promise<string> => {
-  try {
-    const token = generateActivationToken()
-    const tokenId = `${userId}_${Date.now()}`
-
-    // Create base activation data without undefined values
-    const activationData: any = {
-      userId,
-      email,
-      token,
-      type,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-      createdAt: new Date(),
-      used: false,
-    }
-
-    // Only add metadata fields if they exist and are not undefined
-    if (metadata) {
-      if (metadata.ipAddress) {
-        activationData.ipAddress = metadata.ipAddress
-      }
-      if (metadata.userAgent) {
-        activationData.userAgent = metadata.userAgent
-      }
-    }
-
-    await setDoc(doc(db, "activationTokens", tokenId), activationData)
-
-    console.log("✅ Activation token created:", tokenId)
-    return token
-  } catch (error) {
-    console.error("❌ Error creating activation token:", error)
-    throw new Error("Failed to create activation token")
-  }
-}
-
-/**
- * Send activation email using custom email service
- */
-export const sendActivationEmail = async (
-  userId: string,
-  email: string,
-  type: "email_verification" | "email_change" | "account_activation" = "email_verification",
-  metadata?: { ipAddress?: string; userAgent?: string },
-): Promise<void> => {
-  try {
-    console.log("📧 Sending activation email to:", email)
-
-    // Create activation token
-    const token = await createActivationToken(userId, email, type, metadata)
-
-    // Create and send email
-    const emailData = createActivationEmail(token, email, type)
-    await sendEmail(emailData)
-
-    // Update user document with email sent status
-    const userRef = doc(db, "users", userId)
-    const userDoc = await getDoc(userRef)
-    const currentCount = userDoc.exists() ? userDoc.data()?.activationEmailCount || 0 : 0
-
-    await updateDoc(userRef, {
-      lastActivationEmailSent: new Date(),
-      activationEmailCount: currentCount + 1,
-    })
-
-    console.log("✅ Activation email sent successfully")
-  } catch (error) {
-    console.error("❌ Error sending activation email:", error)
-    throw new Error("Failed to send activation email")
-  }
-}
-
-/**
- * Verify activation token and activate account
- */
-export const verifyActivationToken = async (token: string, email: string): Promise<ActivationResult> => {
-  try {
-    console.log("🔍 Verifying activation token for:", email)
-
-    // Simple query to find token by token value only
-    const tokensRef = collection(db, "activationTokens")
-    const q = query(tokensRef, where("token", "==", token), limit(10))
-
-    const querySnapshot = await getDocs(q)
-
-    if (querySnapshot.empty) {
-      return {
-        success: false,
-        message: "Invalid or expired activation link. Please request a new one.",
-      }
-    }
-
-    // Find the matching token for this email
-    let tokenDoc = null
-    let tokenData: (ActivationToken & { expiresAt: Date | { toDate: () => Date } }) | null = null
-
-    for (const doc of querySnapshot.docs) {
-      const data = doc.data() as ActivationToken & { expiresAt: Date | { toDate: () => Date } }
-      if (data.email === email && !data.used) {
-        tokenDoc = doc
-        tokenData = data
-        break
-      }
-    }
-
-    if (!tokenDoc || !tokenData) {
-      return {
-        success: false,
-        message: "Invalid or expired activation link. Please request a new one.",
-      }
-    }
-
-    // Check if token is expired
-    const now = new Date()
-    const rawExpiresAt = tokenData.expiresAt as Date | { toDate?: () => Date }
-    const expiresAt = rawExpiresAt instanceof Date ? rawExpiresAt : rawExpiresAt.toDate?.()
-
-    if (!expiresAt) {
-      return {
-        success: false,
-        message: "Invalid activation expiry. Please request a new link.",
-      }
-    }
-
-    if (now > expiresAt) {
-      // Clean up expired token
-      await deleteDoc(tokenDoc.ref)
-      return {
-        success: false,
-        message: "Activation link has expired. Please request a new one.",
-      }
-    }
-
-    // Mark token as used
-    await updateDoc(tokenDoc.ref, {
-      used: true,
-      usedAt: new Date(),
-    })
-
-    // Get user document
-    const userDoc = await getDoc(doc(db, "users", tokenData.userId))
-    if (!userDoc.exists()) {
-      return {
-        success: false,
-        message: "User account not found.",
-      }
-    }
-
-    // Handle different activation types
-    switch (tokenData.type) {
-      case "account_activation":
-        await updateDoc(doc(db, "users", tokenData.userId), {
-          isActive: true,
-          emailVerified: true,
-          accountStatus: "active",
-          activatedAt: new Date(),
-          registrationStep: "completed",
-          twoFactorRequired: true, // Mark that 2FA setup is required
-        })
-        return {
-          success: true,
-          message: "Account activated successfully! Please log in and set up two-factor authentication.",
-          requiresLogin: true,
-          requires2FA: true,
-          userId: tokenData.userId,
-        }
-
-      case "email_verification":
-        await updateDoc(doc(db, "users", tokenData.userId), {
-          emailVerified: true,
-          emailVerifiedAt: new Date(),
-        })
-        return {
-          success: true,
-          message: "Email verified successfully!",
-        }
-
-      case "email_change":
-        await updateDoc(doc(db, "users", tokenData.userId), {
-          email: tokenData.email,
-          emailVerified: true,
-          emailChangedAt: new Date(),
-        })
-        return {
-          success: true,
-          message: "Email address updated and verified successfully!",
-          newEmail: tokenData.email,
-          requiresLogin: true,
-        }
-
-      default:
-        return {
-          success: false,
-          message: "Invalid activation type.",
-        }
-    }
-  } catch (error) {
-    console.error("❌ Error verifying activation token:", error)
-    return {
-      success: false,
-      message: "Failed to verify activation token. Please try again.",
-    }
-  }
-}
-
-/**
- * Resend activation email with rate limiting
- */
-export const resendActivationEmail = async (
-  userId: string,
-  email: string,
-  type: "email_verification" | "email_change" | "account_activation" = "email_verification",
-): Promise<void> => {
-  try {
-    // Check rate limiting
-    const userDoc = await getDoc(doc(db, "users", userId))
-    if (userDoc.exists()) {
-      const userData = userDoc.data()
-      const lastSent = userData.lastActivationEmailSent
-      const emailCount = userData.activationEmailCount || 0
-
-      // Rate limiting: max 3 emails per hour
-      if (lastSent && emailCount >= 3) {
-        const lastSentDate = lastSent instanceof Date ? lastSent : lastSent.toDate()
-        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000)
-        if (lastSentDate > oneHourAgo) {
-          throw new Error("Too many activation emails sent. Please wait before requesting another.")
-        }
-      }
-    }
-
-    await sendActivationEmail(userId, email, type)
-  } catch (error) {
-    console.error("❌ Error resending activation email:", error)
-    throw error
-  }
-}
-
-/**
- * Clean up expired activation tokens
- */
-export const cleanupExpiredTokens = async (): Promise<number> => {
-  try {
-    const tokensRef = collection(db, "activationTokens")
-    const now = new Date()
-
-    // Simple query without complex indexes
-    const q = query(tokensRef, limit(100))
-    const querySnapshot = await getDocs(q)
-
-    let deletedCount = 0
-    const deletePromises = querySnapshot.docs
-      .filter((doc) => {
-        const data = doc.data()
-        const expiresAt = data.expiresAt instanceof Date ? data.expiresAt : data.expiresAt.toDate()
-        return expiresAt < now
-      })
-      .map(async (doc) => {
-        await deleteDoc(doc.ref)
-        deletedCount++
-      })
-
-    await Promise.all(deletePromises)
-
-    console.log(`🧹 Cleaned up ${deletedCount} expired activation tokens`)
-    return deletedCount
-  } catch (error) {
-    console.error("❌ Error cleaning up expired tokens:", error)
-    return 0
-  }
-}
+// still comes from noreply@vexa-a7d64.firebaseapp.com. Verification and
+// email change now go through Resend server routes — POST
+// /api/auth/send-verification + POST /api/auth/verify-email, and POST
+// /api/auth/request-email-change (token in `email_tokens`, branded
+// Zamzam templates). Links already sent from Firebase (oobCode) stop
+// working; users re-request a link from Settings or the register page.
+// The old client-side token functions (createActivationToken,
+// sendActivationEmail, verifyActivationToken, resendActivationEmail)
+// were deleted with the legacy mailers: no client code may flip
+// emailVerified / email on its own — only the server verify route may.
 
 /**
  * Get activation status for a user (simplified to avoid complex queries)
@@ -367,7 +61,13 @@ export const getActivationStatus = async (
 }
 
 /**
- * Request email change with verification
+ * Request an email change with verification (Resend token flow).
+ *
+ * The current password is verified first by re-authenticating the
+ * signed-in Firebase user — a stale session alone can never move an
+ * account to a new address. The server route then checks the fresh
+ * auth_time, creates the token and mails the branded confirmation to
+ * the NEW address; POST /api/auth/verify-email applies the change.
  */
 export const requestEmailChange = async (userId: string, newEmail: string, currentPassword: string): Promise<void> => {
   try {
@@ -375,21 +75,39 @@ export const requestEmailChange = async (userId: string, newEmail: string, curre
       throw new Error("No user is currently logged in")
     }
 
-    // Note: Password verification would require re-authentication
-    // For now, we'll skip password verification and just send the email
+    const user = auth.currentUser
+    if (!user.email) {
+      throw new Error("User email not available")
+    }
 
-    // Send verification email to new address
-    await sendActivationEmail(userId, newEmail, "email_change")
+    // Re-authenticate with the current password — proves the requester
+    // owns the account right now, not just an old session.
+    const credential = EmailAuthProvider.credential(user.email, currentPassword)
+    await reauthenticateWithCredential(user, credential)
 
-    // Update user document with pending email change
-    await updateDoc(doc(db, "users", userId), {
-      pendingEmailChange: newEmail,
-      emailChangeRequestedAt: new Date(),
+    const idToken = await user.getIdToken(true)
+    const res = await fetch("/api/auth/request-email-change", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken, newEmail }),
     })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(data?.error || "Failed to request email change")
+    }
 
     console.log("✅ Email change verification sent to:", newEmail)
-  } catch (error) {
+  } catch (error: any) {
     console.error("❌ Error requesting email change:", error)
-    throw error
+
+    if (error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
+      throw new Error("Current password is incorrect")
+    } else if (error.code === "auth/too-many-requests") {
+      throw new Error("Too many attempts. Please wait and try again.")
+    } else if (error.code === "auth/requires-recent-login") {
+      throw new Error("Please log out and log back in before changing your email")
+    } else {
+      throw new Error(error.message || "Failed to request email change")
+    }
   }
 }

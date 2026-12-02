@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
 import { Resend } from "resend"
 import { passwordResetEmail } from "@/lib/email-templates"
+import { langOf } from "@/lib/email"
 
 export async function POST(request: NextRequest) {
   try {
@@ -80,6 +81,7 @@ export async function POST(request: NextRequest) {
       name: userName,
       resetUrl: resetLink,
       expiryMinutes: Math.max(1, Math.round((new Date(expiresAt).getTime() - Date.now()) / 60000)),
+      lang: langOf(userData),
     })
     const htmlBody = resetEmail.html
     const textBody = resetEmail.text

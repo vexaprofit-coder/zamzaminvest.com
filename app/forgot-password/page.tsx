@@ -3,7 +3,6 @@
 import type React from "react"
 import { useState } from "react"
 import Link from "next/link"
-import { resetPassword } from "@/lib/auth"
 import { Mail, ArrowLeft, CheckCircle, AlertCircle, Loader2, MessageCircle } from "lucide-react"
 
 export default function ForgotPasswordPage() {
@@ -19,7 +18,17 @@ export default function ForgotPasswordPage() {
 
     try {
       setLoading(true)
-      await resetPassword(email)
+      // Reset mail goes through the Resend route (branded Zamzam template) —
+      // NOT Firebase's built-in mail, whose template still says vexaprofit.com.
+      const response = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(data.details || data.error || "Failed to send password reset email")
+      }
       setSuccess(true)
     } catch (err: any) {
       setError(err.message || "Failed to send password reset email")

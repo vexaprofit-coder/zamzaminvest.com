@@ -200,6 +200,137 @@ export const passwordResetEmail = (input: { name: string; resetUrl: string; expi
 }
 
 // ---------------------------------------------------------------------------
+// (b2) Login code (OTP) — TRILINGUAL
+// ---------------------------------------------------------------------------
+export const loginCodeEmail = (input: { name: string; code: string; lang?: EmailLang }): BuiltEmail => {
+  const lang = input.lang || "en"
+  const copy: Record<EmailLang, { subject: string; heading: string; line1: string; warn: string }> = {
+    en: {
+      subject: "Your Zamzam Invest login code",
+      heading: "Your login code",
+      line1:
+        "Someone is trying to sign in to your Zamzam Invest account. If this was you, use the code below — it expires in 10 minutes.",
+      warn: "Never share this code with anyone. Zamzam Invest will never ask for it by phone. If this was not you, ignore this email and consider changing your password.",
+    },
+    ar: {
+      subject: "رمز تسجيل الدخول إلى زمزم إنفست",
+      heading: "رمز تسجيل الدخول",
+      line1:
+        "يحاول شخص ما تسجيل الدخول إلى حسابك في زمزم إنفست. إذا كان هذا أنت، استخدم الرمز أدناه — ينتهي خلال 10 دقائق.",
+      warn: "لا تشارك هذا الرمز مع أي شخص أبدًا. لن تطلب منك زمزم إنفست هذا الرمز عبر الهاتف. إذا لم يكن هذا أنت، تجاهل هذه الرسالة وفكّر في تغيير كلمة المرور.",
+    },
+    ur: {
+      subject: "آپ کا زمزم انویسٹ لاگ ان کوڈ",
+      heading: "آپ کا لاگ ان کوڈ",
+      line1:
+        "کوئی آپ کے زمزم انویسٹ اکاؤنٹ میں لاگ ان کرنے کی کوشش کر رہا ہے۔ اگر یہ آپ ہیں تو نیچے دیا گیا کوڈ استعمال کریں — یہ 10 منٹ میں ختم ہو جائے گا۔",
+      warn: "یہ کوڈ کسی سے شیئر نہ کریں۔ زمزم انویسٹ فون پر یہ کوڈ کبھی نہیں مانگے گی۔ اگر یہ آپ نہیں تھے تو اس ای میل کو نظر انداز کریں اور پاس ورڈ بدلنے پر غور کریں۔",
+    },
+  }
+  const c = copy[lang]
+  const codeBlock = `<p style="text-align:center;margin:20px 0;"><span style="display:inline-block;font-size:34px;font-weight:700;letter-spacing:10px;color:#0B2E26;background:#f7f5f0;border:2px dashed #C9A227;border-radius:12px;padding:16px 24px;">${input.code}</span></p>`
+  return baseLayout({
+    lang,
+    title: c.subject,
+    preheader: c.line1,
+    heading: c.heading,
+    bodyHtml: `${p(GREETINGS[lang](input.name))}${p(c.line1)}${codeBlock}${p(c.warn)}${signoff(lang)}`,
+    bodyText: `${GREETINGS[lang](input.name)}\n\n${c.line1}\n\nYour code: ${input.code}\n\n${c.warn}\n\n${SIGNOFFS[lang]}`,
+  })
+}
+
+// ---------------------------------------------------------------------------
+// (b3) Email change — confirm the new address — TRILINGUAL
+// ---------------------------------------------------------------------------
+export const emailChangeEmail = (input: {
+  name: string
+  newEmail: string
+  verifyUrl: string
+  lang?: EmailLang
+}): BuiltEmail => {
+  const lang = input.lang || "en"
+  const copy: Record<EmailLang, { subject: string; heading: string; line1: string; cta: string; linkNote: string; ignore: string }> = {
+    en: {
+      subject: "Confirm your new Zamzam Invest email",
+      heading: "Confirm your new email",
+      line1: `You asked to change your Zamzam Invest account email to ${input.newEmail}. Click the button below to confirm — the link expires in 24 hours.`,
+      cta: "Confirm my new email",
+      linkNote: "Or copy and paste this link in your browser:",
+      ignore:
+        "If you did not ask for this, ignore this email — your email stays unchanged. If you think someone else requested this, contact support right away.",
+    },
+    ar: {
+      subject: "تأكيد بريدك الإلكتروني الجديد في زمزم إنفست",
+      heading: "تأكيد بريدك الجديد",
+      line1: `طلبت تغيير البريد الإلكتروني لحسابك في زمزم إنفست إلى ${input.newEmail}. انقر على الزر أدناه للتأكيد — ينتهي الرابط خلال 24 ساعة.`,
+      cta: "تأكيد بريدي الجديد",
+      linkNote: "أو انسخ هذا الرابط والصقه في متصفحك:",
+      ignore:
+        "إذا لم تطلب ذلك، تجاهل هذه الرسالة — يبقى بريدك كما هو. إذا كنت تعتقد أن شخصًا آخر طلب ذلك، تواصل مع الدعم فورًا.",
+    },
+    ur: {
+      subject: "اپنا نیا زمزم انویسٹ ای میل تصدیق کریں",
+      heading: "اپنا نیا ای میل تصدیق کریں",
+      line1: `آپ نے اپنے زمزم انویسٹ اکاؤنٹ کا ای میل ${input.newEmail} پر تبدیل کرنے کی درخواست کی ہے۔ تصدیق کے لیے نیچے دیا گیا بٹن دبائیں — لنک 24 گھنٹے میں ختم ہو جائے گا۔`,
+      cta: "میرا نیا ای میل تصدیق کریں",
+      linkNote: "یا یہ لنک کاپی کر کے اپنے براؤزر میں پیسٹ کریں:",
+      ignore:
+        "اگر آپ نے درخواست نہیں کی تو اس ای میل کو نظر انداز کریں — آپ کا ای میل ویسا ہی رہے گا۔ اگر آپ کو لگتا ہے کہ کسی اور نے درخواست کی ہے تو فوراً سپورٹ سے رابطہ کریں۔",
+    },
+  }
+  const c = copy[lang]
+  return baseLayout({
+    lang,
+    title: c.subject,
+    preheader: c.line1,
+    heading: c.heading,
+    bodyHtml: `${p(GREETINGS[lang](input.name))}${p(c.line1)}<p style="text-align:center;">${button(input.verifyUrl, c.cta)}</p>${p(`${c.linkNote}<br><span style="font-size:13px;word-break:break-all;">${input.verifyUrl}</span>`)}${p(c.ignore)}${signoff(lang)}`,
+    bodyText: `${GREETINGS[lang](input.name)}\n\n${c.line1}\n\n${input.verifyUrl}\n\n${c.ignore}\n\n${SIGNOFFS[lang]}`,
+  })
+}
+
+// ---------------------------------------------------------------------------
+// (b4) Email changed — security notice to the OLD address — TRILINGUAL
+// ---------------------------------------------------------------------------
+export const emailChangedNoticeEmail = (input: {
+  name: string
+  oldEmail: string
+  newEmail: string
+  lang?: EmailLang
+}): BuiltEmail => {
+  const lang = input.lang || "en"
+  const copy: Record<EmailLang, { subject: string; heading: string; line1: string; warn: string }> = {
+    en: {
+      subject: "Your Zamzam Invest email was changed",
+      heading: "Your email was changed",
+      line1: `Your Zamzam Invest account email was changed from ${input.oldEmail} to ${input.newEmail}.`,
+      warn: "If you did not make this change, contact support immediately — your account may be at risk.",
+    },
+    ar: {
+      subject: "تم تغيير بريدك الإلكتروني في زمزم إنفست",
+      heading: "تم تغيير بريدك الإلكتروني",
+      line1: `تم تغيير البريد الإلكتروني لحسابك في زمزم إنفست من ${input.oldEmail} إلى ${input.newEmail}.`,
+      warn: "إذا لم تقم بهذا التغيير، تواصل مع الدعم فورًا — قد يكون حسابك في خطر.",
+    },
+    ur: {
+      subject: "آپ کا زمزم انویسٹ ای میل تبدیل کر دیا گیا",
+      heading: "آپ کا ای میل تبدیل کر دیا گیا",
+      line1: `آپ کے زمزم انویسٹ اکاؤنٹ کا ای میل ${input.oldEmail} سے ${input.newEmail} پر تبدیل کر دیا گیا ہے۔`,
+      warn: "اگر آپ نے یہ تبدیلی نہیں کی تو فوراً سپورٹ سے رابطہ کریں — آپ کا اکاؤنٹ خطرے میں ہو سکتا ہے۔",
+    },
+  }
+  const c = copy[lang]
+  return baseLayout({
+    lang,
+    title: c.subject,
+    preheader: c.line1,
+    heading: c.heading,
+    bodyHtml: `${p(GREETINGS[lang](input.name))}${p(c.line1)}${p(c.warn)}${signoff(lang)}`,
+    bodyText: `${GREETINGS[lang](input.name)}\n\n${c.line1}\n\n${c.warn}\n\n${SIGNOFFS[lang]}`,
+  })
+}
+
+// ---------------------------------------------------------------------------
 // (c) Deposit received (proof submitted) — TRILINGUAL
 // ---------------------------------------------------------------------------
 export const depositReceivedEmail = (input: { name: string; amount: number; lang?: EmailLang }): BuiltEmail => {
@@ -567,6 +698,9 @@ export const ZAMZAM_EMAIL_TEMPLATES: Array<{
 }> = [
   { id: "welcome", label: "Welcome + email verification", kind: "transactional", description: "Sent at signup. Trilingual." },
   { id: "password_reset", label: "Password reset", kind: "transactional", description: "Forgot-password link. Trilingual." },
+  { id: "login_code", label: "Login code (OTP)", kind: "transactional", description: "6-digit sign-in code, 10 minutes. Trilingual." },
+  { id: "email_change", label: "Email change — confirm new address", kind: "transactional", description: "Verify link to the new address. Trilingual." },
+  { id: "email_changed", label: "Email changed — notice to old address", kind: "transactional", description: "Security notice after an email change. Trilingual." },
   { id: "deposit_received", label: "Deposit received", kind: "transactional", description: "Proof submitted, under review. Trilingual." },
   { id: "deposit_approved", label: "Deposit approved", kind: "transactional", description: "Funds in wallet. Trilingual." },
   { id: "deposit_rejected", label: "Deposit rejected", kind: "transactional", description: "With the rejection reason." },

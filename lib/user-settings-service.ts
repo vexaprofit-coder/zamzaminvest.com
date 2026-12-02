@@ -1,5 +1,5 @@
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore"
-import { updatePassword, updateEmail, reauthenticateWithCredential, EmailAuthProvider, updateProfile } from "firebase/auth"
+import { updatePassword, reauthenticateWithCredential, EmailAuthProvider, updateProfile } from "firebase/auth"
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
 import { getFirebaseFirestore, getFirebaseAuth, getFirebaseStorage } from "./firebase"
 
@@ -232,40 +232,9 @@ export const changePassword = async (currentPassword: string, newPassword: strin
   }
 }
 
-export const changeEmail = async (newEmail: string, password: string): Promise<void> => {
-  try {
-    const auth = getFirebaseAuth()
-    if (!auth || !auth.currentUser) {
-      throw new Error("User not authenticated")
-    }
-
-    const user = auth.currentUser
-
-    if (!user.email) {
-      throw new Error("User email not available")
-    }
-
-    // Re-authenticate user
-    const credential = EmailAuthProvider.credential(user.email, password)
-    await reauthenticateWithCredential(user, credential)
-
-    // Update email
-    await updateEmail(user, newEmail)
-
-    console.log("Email changed successfully")
-  } catch (error: any) {
-    console.error("Error changing email:", error)
-
-    if (error.code === "auth/email-already-in-use") {
-      throw new Error("This email is already in use")
-    } else if (error.code === "auth/invalid-email") {
-      throw new Error("Invalid email address")
-    } else if (error.code === "auth/wrong-password") {
-      throw new Error("Password is incorrect")
-    } else if (error.code === "auth/requires-recent-login") {
-      throw new Error("Please log out and log back in before changing your email")
-    } else {
-      throw new Error(error.message || "Failed to change email")
-    }
-  }
-}
+// NOTE: email change used to live here as `changeEmail` (Firebase
+// updateEmail — moved the address with no verification mail at all).
+// It is deleted on purpose: email change now goes through the Resend
+// token flow — lib/email-activation-service.ts requestEmailChange +
+// POST /api/auth/request-email-change + POST /api/auth/verify-email.
+// Do not re-add a direct updateEmail call.

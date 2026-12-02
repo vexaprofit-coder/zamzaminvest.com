@@ -11,7 +11,7 @@ export const generateAndSendEmailOtp = async (userId: string, email: string): Pr
     const otp = Math.floor(100000 + Math.random() * 900000).toString()
     const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000)
 
-    console.log(`📝 Generated OTP: ${otp} for ${email}`)
+    console.log(`📝 Generated OTP for ${email}`)
 
     // Store OTP in Firestore first
     await setDoc(doc(db, "user_otps", userId), {
@@ -82,9 +82,6 @@ export const verifyEmailOtp = async (userId: string, otp: string): Promise<boole
     const data = otpDoc.data()
     const storedOtp = data.otp
     const expiresAt = data.expiresAt?.toDate()
-
-    console.log(`🔍 Stored OTP: ${storedOtp}`)
-    console.log(`⏰ Expires at: ${expiresAt}`)
 
     if (storedOtp !== otp) {
       console.log("❌ OTP mismatch")

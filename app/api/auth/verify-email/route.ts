@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
+import { sendZamzamEmail, displayNameOf, langOf } from "@/lib/email"
+import { emailChangedNoticeEmail } from "@/lib/email-templates"
 
 /**
  * POST /api/auth/verify-email
@@ -9,16 +11,19 @@ import { ensureAdminInitialized } from "@/lib/firebase-admin"
  * the ONLY place a user becomes verified from a link — no client code
  * may set emailVerified on its own.
  *
- * Primary store: `email_tokens`, type "email_verification" (created by
- * POST /api/auth/send-verification, 24h, single-use).
- * Legacy fallback: `activationTokens` (old custom mails + the email-change
- * flow) — same validation, same single-use marking, so links already sent
- * keep working.
+ * Primary store: `email_tokens`, types "email_verification" and
+ * "email_change" (created by POST /api/auth/send-verification and POST
+ * /api/auth/request-email-change, 24h expiry, single-use).
+ * Legacy fallback: `activationTokens` (old custom mails + the old
+ * email-change flow) — same validation, same single-use marking, so
+ * links already sent keep working.
  *
  * On success it sets the Firestore flag (users/{uid}.emailVerified = true
  * + emailVerifiedAt) and, best-effort, Firebase Auth's own flag via Admin
- * SDK updateUser when admin credentials are configured. If the Admin SDK
- * update fails, verification still succeeds — Firestore is the source of
+ * SDK updateUser when admin credentials are configured. For an email
+ * change it ALSO moves the address in Firestore and in Firebase Auth and
+ * mails a security notice to the OLD address. If the Admin SDK update
+ * fails, verification still succeeds — Firestore is the source of
  * truth for every gate in the app.
  */
 
@@ -43,17 +48,23 @@ export async function POST(request: NextRequest) {
     }
     const { db, auth } = admin
 
-    // 1) New Resend flow: email_tokens / email_verification.
+    // 1) New Resend flow: email_tokens / email_verification + email_change.
     let tokenDoc: FirebaseFirestore.QueryDocumentSnapshot | null = null
     let tokenData: FirebaseFirestore.DocumentData | null = null
+    let tokenType: string | null = null
     let legacyType: string | null = null
 
     const tokenSnap = await db.collection("email_tokens").where("token", "==", token).limit(10).get()
     for (const d of tokenSnap.docs) {
       const data = d.data()
-      if (data.email === normalizedEmail && data.type === "email_verification" && data.used !== true) {
+      if (
+        data.email === normalizedEmail &&
+        (data.type === "email_verification" || data.type === "email_change") &&
+        data.used !== true
+      ) {
         tokenDoc = d
         tokenData = data
+        tokenType = String(data.type)
         break
       }
     }
@@ -110,14 +121,19 @@ export async function POST(request: NextRequest) {
     // Single-use: mark the token used before flipping any flags.
     await tokenDoc.ref.update({ used: true, usedAt: new Date() })
 
+    const changeType = tokenType || legacyType
+    const isEmailChange = changeType === "email_change"
+    const oldEmail = String(userData?.email || "").trim().toLowerCase()
+
     const updates: Record<string, unknown> = {
       emailVerified: true,
       emailVerifiedAt: new Date(),
     }
-    if (legacyType === "email_change") {
+    if (isEmailChange) {
       // The token's email IS the new address (mirrors the old client flow).
       updates.email = normalizedEmail
       updates.emailChangedAt = new Date()
+      updates.pendingEmailChange = null
     } else if (userData?.isActive !== true || userData?.accountStatus !== "active") {
       // First verification also activates the account (mirrors /activate-account).
       updates.isActive = true
@@ -127,21 +143,50 @@ export async function POST(request: NextRequest) {
     }
     await userRef.update(updates)
 
-    // Best-effort: keep Firebase Auth's own emailVerified flag in sync.
-    // Never fails the verification if Admin SDK cannot do it.
+    // Best-effort: keep Firebase Auth in sync. For an email change the
+    // Auth address must move too — otherwise the user could never log in
+    // with the new address. Never fails the verification if Admin SDK
+    // cannot do it.
     try {
       const authUid = String(userData?.authUid || userRef.id)
-      await auth.updateUser(authUid, { emailVerified: true })
+      await auth.updateUser(
+        authUid,
+        isEmailChange ? { email: normalizedEmail, emailVerified: true } : { emailVerified: true },
+      )
     } catch (e: any) {
-      console.log("⚠️ verify-email: could not sync Firebase Auth flag:", e?.message)
+      console.log("⚠️ verify-email: could not sync Firebase Auth:", e?.message)
+    }
+
+    // Security notice to the OLD address after an email change.
+    // Best-effort — never fails the verification.
+    if (isEmailChange && oldEmail && oldEmail !== normalizedEmail) {
+      try {
+        const notice = emailChangedNoticeEmail({
+          name: displayNameOf(userData || {}),
+          oldEmail,
+          newEmail: normalizedEmail,
+          lang: langOf(userData || {}),
+        })
+        await sendZamzamEmail({ to: oldEmail, email: notice, templateId: "email_changed" })
+      } catch (e: any) {
+        console.log("⚠️ verify-email: could not notify old address:", e?.message)
+      }
     }
 
     await db
       .collection("security_logs")
-      .add({ userId: userRef.id, email: normalizedEmail, action: "email_verified", timestamp: new Date() })
+      .add({
+        userId: userRef.id,
+        email: normalizedEmail,
+        action: isEmailChange ? "email_changed" : "email_verified",
+        timestamp: new Date(),
+      })
       .catch(() => {})
 
-    return NextResponse.json({ success: true, message: "Email verified successfully!" })
+    return NextResponse.json({
+      success: true,
+      message: isEmailChange ? "Email address updated and verified successfully!" : "Email verified successfully!",
+    })
   } catch (error: any) {
     console.error("❌ verify-email error:", error?.message)
     return NextResponse.json({ error: "Failed to verify email. Please try again." }, { status: 500 })
