@@ -346,13 +346,18 @@ export const register = async (
       createdAt: serverTimestamp(),
       referredBy: normalizedReferralCode || null,
       referralCode: referralCodeForUser,
-      emailVerified: true,
+      // Email starts UNVERIFIED — the verification mail goes out via Resend
+      // (POST /api/auth/send-verification) right after signup, and the user
+      // becomes verified only by clicking its link (POST /api/auth/verify-email).
+      // Firebase's own verification mail is not used: its console refuses
+      // template updates for this project and still mails from
+      // noreply@vexa-a7d64.firebaseapp.com.
+      emailVerified: false,
       isActive: true,
       accountStatus: "active",
       twoFactorEnabled: false,
       registrationStep: "completed",
       activatedAt: serverTimestamp(),
-      emailVerifiedAt: serverTimestamp(),
       detectedCountry: detectedCountryInfo?.countryCode || null,
       detectedCity: detectedCountryInfo?.city || null,
       detectedRegion: detectedCountryInfo?.region || null,
@@ -384,8 +389,9 @@ export const register = async (
       }
     }
 
-    // Account activated - no verification email needed
-    console.log("✅ Account activated - no verification email needed")
+    // Account created unverified — the register page sends the Resend
+    // verification mail right after this returns (POST /api/auth/send-verification).
+    console.log("✅ Account created — verification email is sent by the register page")
 
     // User stays logged in after registration
     console.log("✅ User stays logged in after registration")
@@ -403,7 +409,7 @@ export const register = async (
       role: "user",
       referralCode: referralCodeForUser,
       referredBy: normalizedReferralCode,
-      emailVerified: true, // Return as verified
+      emailVerified: false, // Unverified until the Resend link is clicked
       isActive: true, // Return as active
       accountStatus: "active", // Return as active
       twoFactorEnabled: false,

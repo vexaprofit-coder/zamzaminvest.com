@@ -1,7 +1,15 @@
-import { sendEmailVerification, applyActionCode, checkActionCode, reload } from "firebase/auth"
 import { doc, updateDoc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, limit } from "firebase/firestore"
 import { auth, db } from "./firebase"
 import { sendEmail, createActivationEmail } from "./email-service"
+
+// NOTE: Firebase's built-in verification mail (sendEmailVerification /
+// applyActionCode) was REMOVED from this file on purpose: Firebase's
+// console refuses template updates for project vexa-a7d64, so its mail
+// still comes from noreply@vexa-a7d64.firebaseapp.com. Verification now
+// goes through Resend — POST /api/auth/send-verification (server route,
+// token in `email_tokens`) and POST /api/auth/verify-email. Links already
+// sent from Firebase (oobCode) stop working; users re-request a link
+// from Settings or the register page.
 
 export interface ActivationToken {
   id: string
@@ -111,27 +119,6 @@ export const sendActivationEmail = async (
   } catch (error) {
     console.error("❌ Error sending activation email:", error)
     throw new Error("Failed to send activation email")
-  }
-}
-
-/**
- * Send Firebase native email verification
- */
-export const sendFirebaseEmailVerification = async (): Promise<void> => {
-  try {
-    if (!auth.currentUser) {
-      throw new Error("No user is currently logged in")
-    }
-
-    if (auth.currentUser.emailVerified) {
-      throw new Error("Email is already verified")
-    }
-
-    await sendEmailVerification(auth.currentUser)
-    console.log("✅ Firebase email verification sent")
-  } catch (error) {
-    console.error("❌ Error sending Firebase email verification:", error)
-    throw new Error("Failed to send email verification")
   }
 }
 
@@ -264,68 +251,6 @@ export const verifyActivationToken = async (token: string, email: string): Promi
     return {
       success: false,
       message: "Failed to verify activation token. Please try again.",
-    }
-  }
-}
-
-/**
- * Verify Firebase action code (for native Firebase email verification)
- */
-export const verifyFirebaseActionCode = async (actionCode: string): Promise<ActivationResult> => {
-  try {
-    console.log("🔍 Verifying Firebase action code")
-
-    // Check the action code
-    const info = await checkActionCode(auth, actionCode)
-
-    if (info.operation !== "EMAIL_SIGNIN" && info.operation !== "VERIFY_EMAIL") {
-      return {
-        success: false,
-        message: "Invalid verification link.",
-      }
-    }
-
-    // Apply the action code
-    await applyActionCode(auth, actionCode)
-
-    // Reload the user to get updated email verification status
-    if (auth.currentUser) {
-      await reload(auth.currentUser)
-
-      // Update Firestore user document and activate account
-      await updateDoc(doc(db, "users", auth.currentUser.uid), {
-        emailVerified: true,
-        emailVerifiedAt: new Date(),
-        isActive: true,
-        accountStatus: "active",
-        activatedAt: new Date(),
-        twoFactorRequired: true, // Mark that 2FA setup is required
-      })
-    }
-
-    return {
-      success: true,
-      message: "Email verified and account activated! Please set up two-factor authentication.",
-      requires2FA: true,
-    }
-  } catch (error: any) {
-    console.error("❌ Error verifying Firebase action code:", error)
-
-    if (error.code === "auth/invalid-action-code") {
-      return {
-        success: false,
-        message: "Invalid or expired verification link.",
-      }
-    } else if (error.code === "auth/expired-action-code") {
-      return {
-        success: false,
-        message: "Verification link has expired. Please request a new one.",
-      }
-    }
-
-    return {
-      success: false,
-      message: "Failed to verify email. Please try again.",
     }
   }
 }

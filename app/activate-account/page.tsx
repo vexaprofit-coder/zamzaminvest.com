@@ -1,29 +1,39 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useSearchParams, useRouter } from "next/navigation"
+import { useState, useEffect, useRef } from "react"
+import { useSearchParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { CheckCircle, XCircle, Loader2, Mail } from "lucide-react"
 import Link from "next/link"
-import { verifyEmailToken } from "@/lib/unified-email-service"
-import { doc, updateDoc, serverTimestamp, collection, query, where, getDocs } from "firebase/firestore"
-import { db } from "@/lib/firebase"
 
+/**
+ * /activate-account — legacy activation-link landing page.
+ *
+ * SECURITY FIX (2026-12-02): this page used to activate an account by
+ * email alone — it looked the user up by email and set emailVerified /
+ * isActive WITHOUT validating the token. Anyone who knew an email could
+ * activate any account. Now the token is validated SERVER-SIDE by
+ * POST /api/auth/verify-email (Admin SDK, single-use, expiry-checked);
+ * this page never writes user flags itself. The server endpoint also
+ * accepts legacy `activationTokens` links (old custom mails, email-change),
+ * so links already sent keep working.
+ */
 export default function ActivateAccountPage() {
   const searchParams = useSearchParams()
-  const router = useRouter()
   const [status, setStatus] = useState<"loading" | "success" | "error" | "already_active">("loading")
   const [message, setMessage] = useState("")
+  const started = useRef(false)
 
   useEffect(() => {
+    if (started.current) return
+    started.current = true
+
     const activateUserAccount = async () => {
       try {
         const token = searchParams.get("token")
         const email = searchParams.get("email")
-
-        console.log("🔍 Activation attempt:", { token: token?.substring(0, 10) + "...", email })
 
         if (!token || !email) {
           setStatus("error")
@@ -31,65 +41,21 @@ export default function ActivateAccountPage() {
           return
         }
 
-        // Find user by email first
-        try {
-          // Get user document by email
-          const usersRef = collection(db, "users")
-          const q = query(usersRef, where("email", "==", decodeURIComponent(email)))
-          const querySnapshot = await getDocs(q)
+        const res = await fetch("/api/auth/verify-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, email: decodeURIComponent(email) }),
+        })
+        const data = await res.json().catch(() => ({}))
 
-          if (querySnapshot.empty) {
-            setStatus("error")
-            setMessage("User not found. Please check your email address.")
-            return
-          }
-
-          const userDoc = querySnapshot.docs[0]
-          const userId = userDoc.id
-          const userData = userDoc.data()
-
-          // Check if already activated
-          if (userData.isActive && userData.accountStatus === "active") {
-            setStatus("already_active")
-            setMessage("Your account is already activated and ready to use!")
-            return
-          }
-
-          // Activate the account directly
-          await updateDoc(doc(db, "users", userId), {
-            isActive: true,
-            emailVerified: true,
-            accountStatus: "active",
-            activatedAt: serverTimestamp(),
-            registrationStep: "completed",
-            twoFactorRequired: true,
-            updatedAt: serverTimestamp(),
-          })
-
-          console.log("✅ Account activated successfully")
-          setStatus("success")
-          setMessage("Account activated successfully! You can now log in and start earning.")
-        } catch (error) {
-          console.error("❌ Error during direct activation:", error)
-
-          // Try the token verification as fallback
-          try {
-            const verificationResult = await verifyEmailToken(token, decodeURIComponent(email), "account_activation")
-
-            if (!verificationResult.success) {
-              setStatus("error")
-              setMessage(verificationResult.message || "Failed to verify your account. Please try again.")
-              return
-            }
-
-            setStatus("success")
-            setMessage("Account activated successfully! You can now log in and start earning.")
-          } catch (tokenError) {
-            console.error("❌ Token verification also failed:", tokenError)
-            setStatus("error")
-            setMessage("We encountered an issue activating your account. Please contact support.")
-          }
+        if (!res.ok) {
+          setStatus("error")
+          setMessage(data?.error || "Failed to verify your account. Please try again.")
+          return
         }
+
+        setStatus("success")
+        setMessage("Account activated successfully! You can now log in and start earning.")
       } catch (error: any) {
         console.error("❌ Activation error:", error)
         setStatus("error")
@@ -98,7 +64,8 @@ export default function ActivateAccountPage() {
     }
 
     activateUserAccount()
-  }, [searchParams])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-blue-900 dark:to-indigo-900 flex items-center justify-center p-4">
@@ -154,7 +121,7 @@ export default function ActivateAccountPage() {
             <div className="space-y-4">
               <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg p-4">
                 <div className="flex items-center space-x-2 text-emerald-800 dark:text-emerald-200">
-                  <Mail className="w-5 h-5" />
+                  <Mail className="w-4 h-4" />
                   <span className="font-semibold">Need Help?</span>
                 </div>
                 <p className="text-sm text-emerald-700 dark:text-emerald-300 mt-2">

@@ -22,6 +22,7 @@ import {
 } from "@/lib/user-settings-service"
 import { useZamzamLanguage, ZamzamLanguageSwitcher } from "@/components/zamzam-language-provider"
 import { PageShell } from "@/components/ui/page-shell"
+import EmailActivationManager from "@/components/email-activation-manager"
 
 export default function SettingsPage() {
   const { user, refreshUser, loading: authLoading } = useAuth()
@@ -279,6 +280,9 @@ export default function SettingsPage() {
           </form>
         </CardContent>
       </Card>
+
+      {/* Email verification — resend the Resend verification mail, check status. */}
+      <EmailActivationManager />
     </PageShell>
   )
 }

@@ -50,6 +50,7 @@ function RegisterForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  const [verificationMailFailed, setVerificationMailFailed] = useState(false)
 
   useEffect(() => {
     const ref = searchParams.get("ref") || searchParams.get("referralCode") || ""
@@ -114,6 +115,26 @@ function RegisterForm() {
         referralCode.trim().toUpperCase() || undefined,
         countryCode,
       )
+
+      // Send the verification mail via Resend (NOT Firebase's built-in mail —
+      // its console refuses template updates for this project). A failed send
+      // must never fail the signup: the user can re-request the link from
+      // Settings after logging in.
+      try {
+        const { auth } = await import("@/lib/firebase")
+        const idToken = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+        if (!idToken) throw new Error("No session after signup")
+        const res = await fetch("/api/auth/send-verification", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken }),
+        })
+        if (!res.ok) throw new Error("Verification mail failed")
+      } catch (mailError) {
+        console.error("⚠️ Verification email could not be sent at signup:", mailError)
+        setVerificationMailFailed(true)
+      }
+
       setSuccess(true)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Registration failed. Please try again.")
@@ -143,6 +164,13 @@ function RegisterForm() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
+            {verificationMailFailed && (
+              <Alert className="border-amber-200 bg-amber-50 text-left">
+                <AlertDescription className="text-amber-700">
+                  We could not send the verification email just now. Log in and request a new one from Settings.
+                </AlertDescription>
+              </Alert>
+            )}
             <Button asChild className="h-12 w-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
               <Link href="/login">Go to login</Link>
             </Button>

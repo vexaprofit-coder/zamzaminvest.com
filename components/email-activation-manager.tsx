@@ -7,13 +7,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Mail, CheckCircle, Clock, AlertTriangle, RefreshCw, Send, Shield, User } from "lucide-react"
-import {
-  getActivationStatus,
-  resendActivationEmail,
-  sendFirebaseEmailVerification,
-  requestEmailChange,
-} from "@/lib/email-activation-service"
+import { Mail, CheckCircle, Clock, AlertTriangle, RefreshCw, Send, User } from "lucide-react"
+import { getActivationStatus, requestEmailChange } from "@/lib/email-activation-service"
 import { getCurrentUser } from "@/lib/auth"
 import { useToast } from "@/components/ui/use-toast"
 
@@ -77,11 +72,24 @@ export default function EmailActivationManager({ userId, onActivationComplete }:
 
     try {
       setLoading(true)
-      await resendActivationEmail(effectiveUserId, currentUser.email, "email_verification")
+      // Resend verification via the server route (Resend mail) — NOT via
+      // Firebase's built-in mail, whose console refuses template updates
+      // for this project and still mails from noreply@vexa-a7d64.firebaseapp.com.
+      const { auth } = await import("@/lib/firebase")
+      const idToken = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+      if (!idToken) throw new Error("Session expired. Please log in again.")
+
+      const res = await fetch("/api/auth/send-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Failed to send verification email")
 
       toast({
         title: "Email Sent",
-        description: "Activation email has been sent. Please check your inbox.",
+        description: data?.message || "Activation email has been sent. Please check your inbox.",
       })
 
       await loadActivationStatus()
@@ -89,26 +97,6 @@ export default function EmailActivationManager({ userId, onActivationComplete }:
       toast({
         title: "Error",
         description: error.message || "Failed to send activation email",
-        variant: "destructive",
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleSendFirebaseVerification = async () => {
-    try {
-      setLoading(true)
-      await sendFirebaseEmailVerification()
-
-      toast({
-        title: "Verification Email Sent",
-        description: "Please check your email and click the verification link.",
-      })
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to send verification email",
         variant: "destructive",
       })
     } finally {
@@ -290,17 +278,7 @@ export default function EmailActivationManager({ userId, onActivationComplete }:
                   className="flex-1"
                 >
                   {loading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
-                  Resend Custom Email
-                </Button>
-
-                <Button
-                  onClick={handleSendFirebaseVerification}
-                  disabled={loading}
-                  variant="outline"
-                  className="flex-1"
-                >
-                  {loading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Shield className="w-4 h-4 mr-2" />}
-                  Send Firebase Email
+                  Resend Verification Email
                 </Button>
               </div>
 
