@@ -175,7 +175,7 @@ export function InvestmentAssistantChat() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t.chat.title}
-          className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#0B2E26] text-white shadow-xl transition hover:scale-105"
+          className="fixed bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+4.75rem))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#0B2E26] text-white shadow-xl transition hover:scale-105 lg:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
         >
           <MessageCircle className="h-6 w-6" />
         </button>
