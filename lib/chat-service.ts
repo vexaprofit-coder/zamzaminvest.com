@@ -153,17 +153,34 @@ export const ensureChatDoc = async (userId: string, userName: string, userEmail:
 }
 
 /** Live subscription to one user's messages (sorted client-side, no composite index needed). */
-export const subscribeToChatMessages = (userId: string, cb: (messages: ChatMessage[]) => void) => {
+export const subscribeToChatMessages = (
+  userId: string,
+  cb: (messages: ChatMessage[]) => void,
+  onError?: (error: Error) => void,
+) => {
   const db = getDb()
-  const q = query(collection(db, "chatMessages"), where("chatId", "==", userId), limit(200))
-  return onSnapshot(q, (snap) => {
-    const rows = snap.docs.map(normalizeMessage).sort((a, b) => {
-      const ta = a.createdAt?.seconds || a.createdAt?.toMillis?.() / 1000 || 0
-      const tb = b.createdAt?.seconds || b.createdAt?.toMillis?.() / 1000 || 0
-      return ta - tb
-    })
-    cb(rows)
-  })
+  // NOTE (2026-12-04 fix): filter by `userId`, NOT `chatId`. The rules allow
+  // reads only where resource.data.userId == request.auth.uid, and Firestore
+  // can only prove a query allowed when the query's own filter matches the
+  // rule's condition. The old `chatId` filter could never be proven, so the
+  // listener failed with permission-denied — silently, since onSnapshot had
+  // no error handler — and sent messages never appeared.
+  const q = query(collection(db, "chatMessages"), where("userId", "==", userId), limit(200))
+  return onSnapshot(
+    q,
+    (snap) => {
+      const rows = snap.docs.map(normalizeMessage).sort((a, b) => {
+        const ta = a.createdAt?.seconds || a.createdAt?.toMillis?.() / 1000 || 0
+        const tb = b.createdAt?.seconds || b.createdAt?.toMillis?.() / 1000 || 0
+        return ta - tb
+      })
+      cb(rows)
+    },
+    (error) => {
+      console.error("Error listening to chat messages:", error)
+      onError?.(error as Error)
+    },
+  )
 }
 
 export const markChatReadByUser = async (userId: string) => {

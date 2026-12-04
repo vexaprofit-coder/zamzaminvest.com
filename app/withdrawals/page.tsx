@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { getFirebaseAuth } from "@/lib/firebase"
 import { getUserStats } from "@/lib/firestore-service"
 import {
@@ -29,6 +30,7 @@ export default function WithdrawalsPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const { toast } = useToast()
+  const { t } = useZamzamLanguage()
 
   const [availableBalance, setAvailableBalance] = useState(0)
   const [amount, setAmount] = useState("")
@@ -138,8 +140,8 @@ export default function WithdrawalsPage() {
   return (
     <PageShell
       eyebrow="Wallet"
-      title="Withdraw USDT"
-      description="Request a USDT withdrawal from your available balance. Admin reviews each request."
+      title={t.user.withdrawTitle}
+      description={t.user.withdrawSubtitle}
       className="max-w-5xl"
     >
       <div className="grid gap-3 sm:grid-cols-3">

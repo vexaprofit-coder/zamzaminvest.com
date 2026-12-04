@@ -9,15 +9,29 @@ import { PageShell } from "@/components/ui/page-shell"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { getUserStats, getTransactionsByUser, type UserStats } from "@/lib/firestore-service"
 import { getUserWithdrawals, type WithdrawalHistory } from "@/lib/withdrawal-service"
 import { getUserInvestments } from "@/lib/investment-service"
 import { calculateZamzamProfit } from "@/lib/zamzam-investment-data"
 import { formatCurrency, formatDate, toNumber } from "@/lib/formatting"
 
+type TxFilter = "all" | "deposits" | "profit" | "investments" | "withdrawals"
+
+const txMatchesFilter = (tx: Record<string, unknown>, filter: TxFilter): boolean => {
+  if (filter === "all") return true
+  const type = String(tx.type ?? "").toLowerCase()
+  if (filter === "deposits") return type.includes("deposit") || type.includes("topup") || type.includes("top_up")
+  if (filter === "profit") return type.includes("profit") || type.includes("earning") || type.includes("bonus") || type.includes("credit")
+  if (filter === "investments") return type.includes("invest")
+  if (filter === "withdrawals") return type.includes("withdraw")
+  return true
+}
+
 export default function WalletPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
+  const { t } = useZamzamLanguage()
   const [stats, setStats] = useState<UserStats | null>(null)
   const [transactions, setTransactions] = useState<Record<string, unknown>[]>([])
   const [withdrawals, setWithdrawals] = useState<WithdrawalHistory[]>([])
@@ -25,6 +39,9 @@ export default function WalletPage() {
   const [expectedDaily, setExpectedDaily] = useState(0)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [txFilter, setTxFilter] = useState<TxFilter>("all")
+
+  const filteredTransactions = transactions.filter((tx) => txMatchesFilter(tx, txFilter))
 
   const load = async () => {
     if (!user) return
@@ -95,19 +112,19 @@ export default function WalletPage() {
   return (
     <PageShell
       eyebrow="Wallet"
-      title="My Wallet"
-      description="USDT balances, daily profit credits and withdrawal history."
+      title={t.user.walletTitle}
+      description={t.user.walletSubtitle}
       className="max-w-6xl"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
-          <Link href="/deposit">Deposit USDT</Link>
+          <Link href="/deposit">{t.nav.deposit} USDT</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/withdrawals">Withdraw</Link>
+          <Link href="/withdrawals">{t.user.withdrawTitle}</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/invest">Invest</Link>
+          <Link href="/invest">{t.nav.invest}</Link>
         </Button>
         <Button
           variant="ghost"
@@ -119,7 +136,7 @@ export default function WalletPage() {
           }}
         >
           <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-          Refresh
+          {t.user.refresh}
         </Button>
       </div>
 
@@ -127,37 +144,37 @@ export default function WalletPage() {
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
             <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <Wallet className="h-3.5 w-3.5" /> Main wallet
+              <Wallet className="h-3.5 w-3.5" /> {t.user.mainWallet}
             </p>
             <p className="mt-2 text-2xl font-semibold">{formatCurrency(balance)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Available to invest or withdraw</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t.user.availableToInvest}</p>
           </CardContent>
         </Card>
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
             <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <TrendingUp className="h-3.5 w-3.5" /> Earning wallet
+              <TrendingUp className="h-3.5 w-3.5" /> {t.user.earningWallet}
             </p>
             <p className="mt-2 text-2xl font-semibold">{formatCurrency(earningWallet)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Daily profit credited here · total earned {formatCurrency(totalEarned)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t.user.dailyProfitHere} · {t.user.totalEarned} {formatCurrency(totalEarned)}</p>
           </CardContent>
         </Card>
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
             <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <Lock className="h-3.5 w-3.5" /> Locked capital
+              <Lock className="h-3.5 w-3.5" /> {t.user.lockedCapital}
             </p>
             <p className="mt-2 text-2xl font-semibold">{formatCurrency(lockedWallet)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Returned on day 60 of each investment</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t.user.returnedDay60}</p>
           </CardContent>
         </Card>
         <Card className="border border-emerald-500/25 bg-emerald-500/5">
           <CardContent className="p-4">
             <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <TrendingUp className="h-3.5 w-3.5" /> Expected daily profit
+              <TrendingUp className="h-3.5 w-3.5" /> {t.user.expectedDaily}
             </p>
             <p className="mt-2 text-2xl font-semibold text-emerald-600 dark:text-emerald-400">{formatCurrency(expectedDaily)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">On {formatCurrency(investedTotal)} actively invested</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t.user.invested} {formatCurrency(investedTotal)}</p>
           </CardContent>
         </Card>
       </div>
@@ -165,14 +182,39 @@ export default function WalletPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_0.9fr]">
         <Card className="border border-border/70 bg-card/85">
           <CardHeader>
-            <CardTitle>Transactions</CardTitle>
-            <CardDescription>Deposits, profit credits, investments and withdrawals.</CardDescription>
+            <CardTitle>{t.user.transactions}</CardTitle>
+            <CardDescription>{t.user.transactionsHint}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {transactions.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No transactions yet.</p>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.user.transactions}>
+              {(
+                [
+                  { key: "all", label: t.user.filterAll },
+                  { key: "deposits", label: t.user.filterDeposits },
+                  { key: "profit", label: t.user.filterProfit },
+                  { key: "investments", label: t.user.filterInvestments },
+                  { key: "withdrawals", label: t.user.filterWithdrawals },
+                ] as { key: TxFilter; label: string }[]
+              ).map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setTxFilter(f.key)}
+                  aria-pressed={txFilter === f.key}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    txFilter === f.key
+                      ? "bg-[#0B2E26] text-[#E8C15A]"
+                      : "border border-border bg-muted/40 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            {filteredTransactions.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t.user.noTransactions}</p>
             ) : (
-              transactions.slice(0, 12).map((tx) => {
+              filteredTransactions.slice(0, 12).map((tx) => {
                 const amountNum = toNumber(tx.amount)
                 const isOut = String(tx.type ?? "").includes("withdraw") || String(tx.type ?? "").includes("invest")
                 return (
@@ -203,13 +245,13 @@ export default function WalletPage() {
         <Card className="border border-border/70 bg-card/85">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-emerald-500" /> Withdrawal history
+              <Clock className="h-4 w-4 text-emerald-500" /> {t.user.withdrawals}
             </CardTitle>
-            <CardDescription>Your USDT withdrawal requests and their status.</CardDescription>
+            <CardDescription>{t.user.withdrawalsHint}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {withdrawals.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No withdrawals yet.</p>
+              <p className="text-sm text-muted-foreground">{t.user.noWithdrawals}</p>
             ) : (
               withdrawals.slice(0, 8).map((wd) => (
                 <div key={wd.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5">

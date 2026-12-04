@@ -27,6 +27,7 @@ import {
 } from "@/lib/chat-service"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useToast } from "@/components/ui/use-toast"
 
 export function InvestmentAssistantChat() {
   const { user } = useAuth()
@@ -37,8 +38,10 @@ export function InvestmentAssistantChat() {
   const [input, setInput] = useState("")
   const [sending, setSending] = useState(false)
   const [snapshotError, setSnapshotError] = useState(false)
+  const [chatError, setChatError] = useState(false)
   const greetedRef = useRef(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const { toast } = useToast()
 
   const uid = user?.uid || (user as any)?.id || ""
 
@@ -52,9 +55,18 @@ export function InvestmentAssistantChat() {
       .catch(() => {
         if (!cancelled) setSnapshotError(true)
       })
-    const unsub = subscribeToChatMessages(uid, (rows) => {
-      if (!cancelled) setMessages(rows)
-    })
+    const unsub = subscribeToChatMessages(
+      uid,
+      (rows) => {
+        if (!cancelled) {
+          setMessages(rows)
+          setChatError(false)
+        }
+      },
+      () => {
+        if (!cancelled) setChatError(true)
+      },
+    )
     void markChatReadByUser(uid).catch(() => undefined)
     return () => {
       cancelled = true
@@ -91,6 +103,7 @@ export function InvestmentAssistantChat() {
       await sendUserChatMessage(uid, clean, snap, t.chat)
     } catch (error) {
       console.error("Chat send failed:", error)
+      toast({ title: "Message not sent", description: "Please try again in a moment.", variant: "destructive" })
     } finally {
       setSending(false)
     }
@@ -132,7 +145,7 @@ export function InvestmentAssistantChat() {
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-muted/20 p-4">
-            {snapshotError ? (
+            {snapshotError || chatError ? (
               <p className="rounded-xl bg-card p-3 text-sm text-muted-foreground">{t.chat.helpReply}</p>
             ) : null}
             {messages.map((m) => (

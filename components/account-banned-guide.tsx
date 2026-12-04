@@ -62,8 +62,9 @@ export default function AccountBannedGuide({
 
   const handleContactSupport = () => {
     setContactingSupport(true)
-    // Open Telegram support
-    window.open("https://t.me/zamzaminvestsupport", "_blank")
+    // Telegram support link removed 2026-12-04 (Gamca: no off-site links
+    // for now) — email support remains via the mailto button below.
+    window.open("mailto:support@zamzaminvest.com", "_blank")
     if (onContactSupport) {
       onContactSupport()
     }
@@ -270,14 +271,12 @@ export default function AccountBannedGuide({
             {/* Support Information */}
             <div className="text-center pt-4 border-t border-gray-200 dark:border-gray-700">
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Need immediate assistance? Contact us 24/7 on{" "}
+                Need immediate assistance? Contact us 24/7 by email:{" "}
                 <a
-                  href="https://t.me/zamzaminvestsupport"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="mailto:support@zamzaminvest.com"
                   className="text-blue-600 hover:text-blue-500 font-medium"
                 >
-                  Telegram Support
+                  support@zamzaminvest.com
                 </a>
               </p>
             </div>

@@ -45,6 +45,10 @@ export default function ReferralsPage() {
     }
     const uid = user.uid || user.id
     let unsubscribe: (() => void) | undefined
+    // Safety net: the page must never sit on "Loading referrals…" forever —
+    // if the listener has not answered in 12s, render the (possibly empty)
+    // state instead.
+    const safetyTimer = window.setTimeout(() => setLoading(false), 12000)
     try {
       unsubscribe = getUserReferrals(uid, (rows) => {
         setReferrals(rows)
@@ -61,6 +65,7 @@ export default function ReferralsPage() {
       .then(setBonusTotals)
       .catch((error) => console.error("Failed to load referral bonus totals:", error))
     return () => {
+      window.clearTimeout(safetyTimer)
       if (typeof unsubscribe === "function") unsubscribe()
     }
   }, [user, authLoading, router])
@@ -107,12 +112,6 @@ export default function ReferralsPage() {
   }
 
   const shareText = "Join me on Zamzam Invest — invest once in Zamzam Brothers, Dubai, and earn daily for 60 days."
-  const whatsappUrl = referralLink
-    ? `https://wa.me/?text=${encodeURIComponent(`${shareText} ${referralLink}`)}`
-    : ""
-  const telegramUrl = referralLink
-    ? `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent(shareText)}`
-    : ""
 
   return (
     <PageShell
@@ -194,16 +193,8 @@ export default function ReferralsPage() {
                 <Share2 className="mr-2 h-4 w-4" />
                 {t.referrals.share}
               </Button>
-              <Button type="button" variant="outline" asChild disabled={!referralLink} className="h-11">
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                  {t.referrals.whatsapp}
-                </a>
-              </Button>
-              <Button type="button" variant="outline" asChild disabled={!referralLink} className="h-11">
-                <a href={telegramUrl} target="_blank" rel="noopener noreferrer">
-                  {t.referrals.telegram}
-                </a>
-              </Button>
+              {/* External share links removed 2026-12-04 (Gamca: no off-site
+                  links for now) — Copy + device share remain. */}
             </div>
           </div>
           <p className="text-xs text-muted-foreground">

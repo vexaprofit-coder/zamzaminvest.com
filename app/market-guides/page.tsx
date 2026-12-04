@@ -142,15 +142,12 @@ export default function MarketGuidesPage() {
                       </li>
                     ))}
                   </ul>
+                  {/* External reference link removed 2026-12-04 (Gamca: no
+                      off-site links for now) — shown as plain text. */}
                   {product.referenceUrl ? (
-                    <a
-                      href={product.referenceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-3 inline-block text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400"
-                    >
-                      {product.referenceUrl.replace("https://", "").replace("http://", "").replace(/\/$/, "")} →
-                    </a>
+                    <p className="mt-3 text-xs font-medium text-muted-foreground">
+                      {product.referenceUrl.replace("https://", "").replace("http://", "").replace(/\/$/, "")}
+                    </p>
                   ) : null}
                 </CardContent>
               </Card>
@@ -183,11 +180,7 @@ export default function MarketGuidesPage() {
               <Button asChild variant="outline" className="border-teal-500/40">
                 <Link href="/contact">Consult / Apply</Link>
               </Button>
-              <Button asChild variant="ghost">
-                <a href={citizenship.referenceUrl} target="_blank" rel="noopener noreferrer">
-                  zamzamcitizenship.com →
-                </a>
-              </Button>
+              {/* External zamzamcitizenship.com link removed 2026-12-04 (Gamca: no off-site links for now). */}
             </div>
           </CardContent>
         </Card>

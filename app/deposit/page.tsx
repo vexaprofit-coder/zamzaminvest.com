@@ -5,8 +5,8 @@ import type React from "react"
 import Image from "next/image"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { addDoc, collection } from "firebase/firestore"
-import { AlertTriangle, CheckCircle, Copy, Info, ShieldCheck, Upload, Wallet, X } from "lucide-react"
+import { addDoc, collection, getDocs, query, where } from "firebase/firestore"
+import { AlertTriangle, CheckCircle, Clock, Copy, Info, RefreshCw, ShieldCheck, Upload, Wallet, X, XCircle } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,8 +15,9 @@ import { Label } from "@/components/ui/label"
 import { PageShell } from "@/components/ui/page-shell"
 import { useToast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { db, getFirebaseAuth } from "@/lib/firebase"
-import { formatCurrency } from "@/lib/formatting"
+import { formatCurrency, formatDate } from "@/lib/formatting"
 import { uploadFile } from "@/lib/storage-service"
 import { ZAMZAM_DEPOSIT, ZAMZAM_PROGRAMME, getZamzamTrc20Wallet, isZamzamTrc20WalletConfigured } from "@/lib/zamzam-config"
 
@@ -36,6 +37,23 @@ const isWalletConfigured = isZamzamTrc20WalletConfigured()
 const QUICK_AMOUNTS = [100, 250, 500, 1000, 5000, 10000]
 const MIN_DEPOSIT_USDT = 10
 
+interface DepositHistoryItem {
+  id: string
+  amount: number
+  status: string
+  method?: string
+  transactionId?: string
+  createdAt?: { seconds: number }
+  submittedAt?: { seconds: number }
+}
+
+const DEPOSIT_STATUS_STYLE: Record<string, string> = {
+  pending: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  approved: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  completed: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  rejected: "bg-rose-500/15 text-rose-600 dark:text-rose-400",
+}
+
 const DepositPage = () => {
   const [amount, setAmount] = useState("")
   const [transactionId, setTransactionId] = useState("")
@@ -47,6 +65,33 @@ const DepositPage = () => {
   const { user } = useAuth()
   const router = useRouter()
   const { toast } = useToast()
+  const { t } = useZamzamLanguage()
+  const [history, setHistory] = useState<DepositHistoryItem[]>([])
+  const [historyLoading, setHistoryLoading] = useState(true)
+  const [historyRefreshing, setHistoryRefreshing] = useState(false)
+
+  const loadHistory = async () => {
+    if (!user) return
+    try {
+      const snapshot = await getDocs(
+        query(collection(db, "deposits"), where("userId", "==", user.uid || user.id)),
+      )
+      const rows = snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<DepositHistoryItem, "id">) }))
+      rows.sort((a, b) => (b.createdAt?.seconds ?? b.submittedAt?.seconds ?? 0) - (a.createdAt?.seconds ?? a.submittedAt?.seconds ?? 0))
+      setHistory(rows)
+    } catch (error) {
+      console.error("Failed to load deposit history:", error)
+    } finally {
+      setHistoryLoading(false)
+      setHistoryRefreshing(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!user) return
+    loadHistory()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
 
   const depositAmount = Number.parseFloat(amount || "0")
   const amountIsValid = Number.isFinite(depositAmount) && depositAmount >= MIN_DEPOSIT_USDT
@@ -236,6 +281,7 @@ const DepositPage = () => {
       setAmount("")
       setTransactionId("")
       setScreenshot(null)
+      void loadHistory()
 
       window.setTimeout(() => {
         router.push("/dashboard")
@@ -268,8 +314,8 @@ const DepositPage = () => {
   return (
     <PageShell
       eyebrow="Wallet Funding"
-      title="Deposit USDT"
-      description="Copy the Zamzam Invest TRC20 wallet, send USDT, upload one screenshot, and submit for approval."
+      title={t.user.depositTitle}
+      description={t.user.depositSubtitle}
       className="max-w-6xl"
     >
       <div className="grid gap-3 md:grid-cols-3">
@@ -560,6 +606,65 @@ const DepositPage = () => {
           </Card>
         </div>
       </form>
+
+      {/* Deposit history — past deposits with their approval status. */}
+      <Card className="mt-6 border border-border/70 bg-card/85">
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div>
+            <CardTitle>{t.user.depositHistory}</CardTitle>
+            <CardDescription>{t.user.depositHistoryHint}</CardDescription>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={historyRefreshing}
+            onClick={() => {
+              setHistoryRefreshing(true)
+              void loadHistory()
+            }}
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${historyRefreshing ? "animate-spin" : ""}`} />
+            {t.user.refresh}
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {historyLoading ? (
+            <p className="text-sm text-muted-foreground">{t.common.loading}</p>
+          ) : history.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center">
+              <p className="text-sm text-muted-foreground">{t.user.noDeposits}</p>
+            </div>
+          ) : (
+            history.slice(0, 8).map((d) => {
+              const status = String(d.status || "pending").toLowerCase()
+              const statusLabel =
+                status === "approved"
+                  ? t.user.statusApproved
+                  : status === "completed"
+                    ? t.user.statusCompleted
+                    : status === "rejected"
+                      ? t.user.statusRejected
+                      : t.user.statusPending
+              const StatusIcon = status === "rejected" ? XCircle : status === "pending" ? Clock : CheckCircle
+              return (
+                <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-muted/20 p-4">
+                  <div>
+                    <p className="font-semibold">{formatCurrency(Number(d.amount || 0))} USDT</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDate(d.createdAt ?? d.submittedAt)} · {d.method || "TRC20"}
+                      {d.transactionId ? ` · ${String(d.transactionId).slice(0, 18)}…` : ""}
+                    </p>
+                  </div>
+                  <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${DEPOSIT_STATUS_STYLE[status] || DEPOSIT_STATUS_STYLE.pending}`}>
+                    <StatusIcon className="h-3.5 w-3.5" />
+                    {statusLabel}
+                  </span>
+                </div>
+              )
+            })
+          )}
+        </CardContent>
+      </Card>
     </PageShell>
   )
 }

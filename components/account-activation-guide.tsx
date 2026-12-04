@@ -148,15 +148,11 @@ export default function AccountActivationGuide({
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 Need help?{" "}
                 <a
-                  href="https://t.me/zamzaminvestsupport"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="mailto:support@zamzaminvest.com"
                   className="text-blue-600 hover:text-blue-500 dark:text-blue-400 font-medium inline-flex items-center gap-1"
                 >
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 0C5.374 0 0 5.373 0 12s5.374 12 12 12 12-5.373 12-12S18.626 0 12 0zm5.568 8.16c-.169 1.858-.896 6.728-.896 6.728-.377 2.618-1.415 3.051-2.896 1.899l-2.837-2.135-1.415 1.36c-.896.896-1.415 1.415-2.896.896l.896-2.837L18.314 7.264c.377-.338-.169-.507-.896-.169L8.537 11.2l-2.837-.896c-.896-.169-.896-.896.169-1.415L16.787 6.368c2.618-.896 4.881.507 4.781 1.792z" />
-                  </svg>
-                  Contact Support
+                  <Mail className="w-4 h-4" />
+                  support@zamzaminvest.com
                 </a>
               </p>
             </div>

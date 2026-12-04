@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { AlertTriangle, Bell, Check, CheckCheck, CheckCircle2, Info, AlertCircle } from "lucide-react"
@@ -29,6 +30,7 @@ const typeMeta: Record<string, { icon: typeof Info; className: string }> = {
 export default function NotificationsPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
+  const { t } = useZamzamLanguage()
   const [notifications, setNotifications] = useState<UserNotification[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<"all" | "unread">("all")
@@ -107,20 +109,20 @@ export default function NotificationsPage() {
   return (
     <PageShell
       eyebrow="Account"
-      title="Notifications"
-      description="Deposit, withdrawal, profit and account updates."
+      title={t.user.notificationsTitle}
+      description={t.user.notificationsSubtitle}
       className="max-w-4xl"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Button variant={filter === "all" ? "default" : "outline"} size="sm" onClick={() => setFilter("all")}>
-          All ({notifications.length})
+          {t.user.all} ({notifications.length})
         </Button>
         <Button variant={filter === "unread" ? "default" : "outline"} size="sm" onClick={() => setFilter("unread")}>
-          Unread ({unreadCount})
+          {t.user.unread} ({unreadCount})
         </Button>
         <Button variant="ghost" size="sm" onClick={markAllRead} disabled={unreadCount === 0} className="ms-auto">
           <CheckCheck className="mr-2 h-4 w-4" />
-          Mark all as read
+          {t.user.markAllRead}
         </Button>
       </div>
 

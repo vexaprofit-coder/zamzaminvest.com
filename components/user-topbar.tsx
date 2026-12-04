@@ -1,0 +1,73 @@
+"use client"
+
+/**
+ * Zamzam Invest — logged-in top bar (2026-12-04).
+ * Replaces the public homepage navbar on signed-in user pages: logo,
+ * language switcher, notifications bell and the user menu (avatar dropdown
+ * with logout). On mobile a menu button opens the labeled sidebar as a
+ * drawer. Dark green + gold, matching the brand header.
+ */
+import { useState } from "react"
+import Link from "next/link"
+import { Menu, X } from "lucide-react"
+
+import { ZamzamLogo } from "@/components/zamzam-logo"
+import { ZamzamLanguageSwitcher, useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { NotificationBell } from "@/components/user-notifications"
+import { UserNav } from "@/components/user-nav"
+import { UserSidebar } from "@/components/user-sidebar"
+
+export function UserTopbar() {
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const { t } = useZamzamLanguage()
+
+  return (
+    <>
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/25 bg-[#0B2E26] text-white">
+        <div className="flex h-16 items-center gap-2 px-3 sm:px-4">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label={t.user.menu}
+            className="rounded-full p-2 text-white/90 transition-colors hover:bg-white/10 lg:hidden"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <Link href="/dashboard" className="flex min-w-0 items-center" aria-label="Zamzam Invest — Dashboard">
+            <ZamzamLogo size="sm" showText={true} variant="light" />
+          </Link>
+          <div className="flex-1" />
+          <div className="hidden sm:block">
+            <ZamzamLanguageSwitcher />
+          </div>
+          <NotificationBell />
+          <UserNav />
+        </div>
+      </header>
+
+      {drawerOpen ? (
+        <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label={t.user.menu}>
+          <button
+            type="button"
+            aria-label={t.user.closeMenu}
+            onClick={() => setDrawerOpen(false)}
+            className="absolute inset-0 bg-black/60"
+          />
+          <div className="absolute inset-y-0 start-0 flex w-72 max-w-[85vw] flex-col shadow-2xl">
+            <div className="flex h-full flex-col">
+              <UserSidebar onNavigate={() => setDrawerOpen(false)} />
+            </div>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label={t.user.closeMenu}
+              className="absolute end-3 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  )
+}

@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton"
 import { InvestmentAssistantChat } from "@/components/investment-assistant-chat"
 import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { getUserStats, getTransactionsByUser, type UserStats } from "@/lib/firestore-service"
 import { getUserInvestments } from "@/lib/investment-service"
 import { calculateZamzamProfit } from "@/lib/zamzam-investment-data"
@@ -36,6 +37,7 @@ const daysLeft = (lockUntil: DateLike | undefined) => {
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
+  const { t } = useZamzamLanguage()
   const [stats, setStats] = useState<UserStats | null>(null)
   const [investments, setInvestments] = useState<InvestmentItem[]>([])
   const [transactions, setTransactions] = useState<Record<string, unknown>[]>([])
@@ -111,48 +113,48 @@ export default function DashboardPage() {
   return (
     <PageShell
       eyebrow="Zamzam Invest"
-      title={`Welcome back, ${user?.firstName || user?.displayName || "Investor"}`}
-      description="Your pooled Zamzam investment at a glance — one plan, 60 days, daily profit."
+      title={t.user.dashboardTitle}
+      description={t.user.dashboardSubtitle}
       className="max-w-6xl"
     >
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
             <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <Wallet className="h-3.5 w-3.5" /> Main wallet
+              <Wallet className="h-3.5 w-3.5" /> {t.user.mainWallet}
             </p>
             <p className="mt-2 text-2xl font-semibold">{formatCurrency(balance)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Available to invest or withdraw</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t.user.availableToInvest}</p>
           </CardContent>
         </Card>
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
             <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <TrendingUp className="h-3.5 w-3.5" /> Earning wallet
+              <TrendingUp className="h-3.5 w-3.5" /> {t.user.earningWallet}
             </p>
             <p className="mt-2 text-2xl font-semibold">{formatCurrency(earningWallet)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Daily profit credited here</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t.user.dailyProfitHere}</p>
           </CardContent>
         </Card>
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
             <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <Lock className="h-3.5 w-3.5" /> Locked capital
+              <Lock className="h-3.5 w-3.5" /> {t.user.lockedCapital}
             </p>
             <p className="mt-2 text-2xl font-semibold">{formatCurrency(lockedWallet)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Capital locked for 60 days</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t.user.returnedDay60}</p>
           </CardContent>
         </Card>
         <Card className="border border-emerald-500/25 bg-emerald-500/5">
           <CardContent className="p-4">
             <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <TrendingUp className="h-3.5 w-3.5" /> Expected daily profit
+              <TrendingUp className="h-3.5 w-3.5" /> {t.user.expectedDaily}
             </p>
             <p className="mt-2 text-2xl font-semibold text-emerald-600 dark:text-emerald-400">
               {formatCurrency(expectedDaily)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              On {formatCurrency(investedTotal)} invested · total earned {formatCurrency(totalEarned)}
+              {t.user.invested} {formatCurrency(investedTotal)} · {t.user.totalEarned} {formatCurrency(totalEarned)}
             </p>
           </CardContent>
         </Card>
@@ -160,31 +162,31 @@ export default function DashboardPage() {
 
       <div className="flex flex-wrap gap-2">
         <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
-          <Link href="/invest">Invest — pooled plan</Link>
+          <Link href="/invest">{t.nav.invest}</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/deposit">Deposit USDT</Link>
+          <Link href="/deposit">{t.user.depositTitle}</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/withdrawals">Withdraw</Link>
+          <Link href="/withdrawals">{t.user.withdrawTitle}</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/wallet">Wallet details</Link>
+          <Link href="/wallet">{t.user.walletTitle}</Link>
         </Button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_0.9fr]">
         <Card className="border border-border/70 bg-card/85">
           <CardHeader>
-            <CardTitle>My pooled investments</CardTitle>
+            <CardTitle>{t.user.myInvestments}</CardTitle>
             <CardDescription>Fixed 60 days · expected target 15–30% in total by tier · capital back day 60.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {investments.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center">
-                <p className="text-sm text-muted-foreground">No investments yet.</p>
+                <p className="text-sm text-muted-foreground">{t.user.noInvestments}</p>
                 <Button asChild className="mt-4 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
-                  <Link href="/invest">Start your first investment</Link>
+                  <Link href="/invest">{t.nav.invest}</Link>
                 </Button>
               </div>
             ) : (
@@ -198,7 +200,7 @@ export default function DashboardPage() {
                       <p className="font-semibold">{formatCurrency(amountNum)} <span className="text-xs font-normal text-muted-foreground">pooled plan</span></p>
                       <p className="text-xs text-muted-foreground">
                         {String(inv.status ?? "active")} · started {formatDate(inv.createdAt)}
-                        {left !== null ? ` · ${left} days left` : ""}
+                        {left !== null ? ` · ${left} ${t.user.daysLeft}` : ""}
                       </p>
                     </div>
                     <div className="text-end">
@@ -214,12 +216,12 @@ export default function DashboardPage() {
 
         <Card className="border border-border/70 bg-card/85">
           <CardHeader>
-            <CardTitle>Recent activity</CardTitle>
-            <CardDescription>Latest wallet and investment activity.</CardDescription>
+            <CardTitle>{t.user.recentActivity}</CardTitle>
+            <CardDescription>{t.user.transactionsHint}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {transactions.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No activity yet. Deposit USDT to get started.</p>
+              <p className="text-sm text-muted-foreground">{t.user.noActivity}</p>
             ) : (
               transactions.slice(0, 8).map((tx) => {
                 const amountNum = toNumber(tx.amount)
@@ -245,7 +247,7 @@ export default function DashboardPage() {
               })
             )}
             <Button asChild variant="outline" className="w-full">
-              <Link href="/wallet">View full wallet</Link>
+              <Link href="/wallet">{t.user.walletTitle}</Link>
             </Button>
           </CardContent>
         </Card>

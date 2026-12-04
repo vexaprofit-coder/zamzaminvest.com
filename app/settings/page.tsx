@@ -12,23 +12,61 @@ import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useToast } from "@/components/ui/use-toast"
-import { Eye, EyeOff, Loader2, Lock, Save, User } from "lucide-react"
+import { Bell, Eye, EyeOff, Globe, Loader2, Lock, Save, User } from "lucide-react"
 import {
   changePassword,
-  getUserSettings,
   saveUserProfile,
-  updateUserSettings,
   type UserSettings,
 } from "@/lib/user-settings-service"
+import { getFirebaseAuth } from "@/lib/firebase"
 import { useZamzamLanguage, ZamzamLanguageSwitcher } from "@/components/zamzam-language-provider"
 import { PageShell } from "@/components/ui/page-shell"
+import { ZamzamLogo } from "@/components/zamzam-logo"
 import EmailActivationManager from "@/components/email-activation-manager"
+
+/**
+ * Settings — restyled 2026-12-04 to the Zamzam green/gold design (the old
+ * page was still the generic VexaProfit look).
+ *
+ * Notification preferences now save via POST /api/user/settings (Admin SDK).
+ * Client-side writes to `userSettings` were denied by the Firestore rules
+ * (no rule existed for that collection), which is why every toggle failed
+ * with "Could not save preference" in the 2026-12-04 live test.
+ */
+const GOLD_BUTTON =
+  "bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
+
+const fetchSettings = async (): Promise<UserSettings> => {
+  const auth = getFirebaseAuth()
+  const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+  if (!token) throw new Error("Sign-in required")
+  const res = await fetch("/api/user/settings", {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data?.error || "Could not load settings")
+  return data.settings as UserSettings
+}
+
+const saveSettings = async (updates: Partial<UserSettings>): Promise<UserSettings> => {
+  const auth = getFirebaseAuth()
+  const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+  if (!token) throw new Error("Sign-in required")
+  const res = await fetch("/api/user/settings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(updates),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data?.error || "Could not save settings")
+  return data.settings as UserSettings
+}
 
 export default function SettingsPage() {
   const { user, refreshUser, loading: authLoading } = useAuth()
   const router = useRouter()
   const { toast } = useToast()
-  const { lang } = useZamzamLanguage()
+  const { lang, t } = useZamzamLanguage()
 
   const [loading, setLoading] = useState(true)
   const [savingProfile, setSavingProfile] = useState(false)
@@ -52,18 +90,19 @@ export default function SettingsPage() {
     }
     const load = async () => {
       try {
-        const uid = user.uid || user.id
-        const s = await getUserSettings(uid)
+        const s = await fetchSettings()
         setSettings(s)
         setDisplayName(user.displayName || s.displayName || "")
         setPhone(user.phone || s.phone || "")
       } catch (error) {
         console.error("Failed to load settings:", error)
+        toast({ title: "Could not load settings", variant: "destructive" })
       } finally {
         setLoading(false)
       }
     }
     load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading, router])
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -72,7 +111,7 @@ export default function SettingsPage() {
     try {
       await saveUserProfile({ displayName: displayName.trim(), phone: phone.trim() })
       await refreshUser()
-      toast({ title: "Profile saved", description: "Your profile has been updated." })
+      toast({ title: t.user.profileSaved, description: "Your profile has been updated." })
     } catch (error: unknown) {
       toast({
         title: "Could not save profile",
@@ -90,7 +129,8 @@ export default function SettingsPage() {
     setSettings(next)
     setSavingPrefs(true)
     try {
-      await updateUserSettings(user.uid || user.id, { [key]: value } as Partial<UserSettings>)
+      const saved = await saveSettings({ [key]: value } as Partial<UserSettings>)
+      setSettings(saved)
     } catch (error) {
       console.error("Failed to save preference:", error)
       setSettings(settings)
@@ -133,7 +173,7 @@ export default function SettingsPage() {
       <div className="mx-auto max-w-4xl px-4 py-6">
         <Card>
           <CardHeader>
-            <CardTitle>Loading settings…</CardTitle>
+            <CardTitle>{t.common.loading}</CardTitle>
           </CardHeader>
         </Card>
       </div>
@@ -141,31 +181,40 @@ export default function SettingsPage() {
   }
 
   return (
-    <PageShell eyebrow="Account" title="Settings" description="Profile, language, notifications and security." className="max-w-4xl">
+    <PageShell eyebrow="Account" title={t.user.settingsTitle} description={t.user.settingsSubtitle} className="max-w-4xl">
+      {/* Zamzam identity header */}
+      <Card className="overflow-hidden border border-[#C9A227]/30 bg-[#0B2E26] text-white">
+        <CardContent className="flex flex-wrap items-center gap-4 p-5 sm:p-6">
+          <Avatar className="h-16 w-16 border-2 border-[#E8C15A]/60">
+            <AvatarImage src={user?.photoURL || ""} alt={user?.displayName || user?.email || ""} />
+            <AvatarFallback className="bg-[#E8C15A] text-xl font-bold text-black">
+              {user?.displayName?.charAt(0) || user?.email?.charAt(0) || "U"}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-bold">{user?.displayName || "Investor"}</p>
+            <p className="truncate text-sm text-white/70">{user?.email}</p>
+            {user?.referralCode ? (
+              <p className="mt-1 text-xs text-white/60">
+                Referral code: <span className="font-mono font-semibold text-[#E8C15A]">{user.referralCode}</span>
+              </p>
+            ) : null}
+          </div>
+          <span className="rounded-full bg-emerald-400/15 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+            Verified &amp; Active
+          </span>
+        </CardContent>
+      </Card>
+
       <Card className="border border-border/70 bg-card/85">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <User className="h-5 w-5 text-emerald-500" /> Profile
+            <User className="h-5 w-5 text-emerald-500" /> {t.user.profile}
           </CardTitle>
           <CardDescription>Your name and phone number as shown on your account.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSaveProfile} className="space-y-5">
-            <div className="flex items-center gap-4">
-              <Avatar className="h-16 w-16">
-                <AvatarImage src={user?.photoURL || ""} alt={user?.displayName || user?.email || ""} />
-                <AvatarFallback className="text-xl">
-                  {user?.displayName?.charAt(0) || user?.email?.charAt(0) || "U"}
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <p className="font-semibold">{user?.displayName || "Investor"}</p>
-                <p className="text-sm text-muted-foreground">{user?.email}</p>
-                {user?.referralCode ? (
-                  <p className="text-xs text-muted-foreground">Referral code: <span className="font-mono">{user.referralCode}</span></p>
-                ) : null}
-              </div>
-            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="settings-name">Full name</Label>
@@ -176,9 +225,9 @@ export default function SettingsPage() {
                 <Input id="settings-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+971 …" className="mt-2 h-11" />
               </div>
             </div>
-            <Button type="submit" disabled={savingProfile} className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
+            <Button type="submit" disabled={savingProfile} className={GOLD_BUTTON}>
               {savingProfile ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              Save profile
+              {t.user.saveProfile}
             </Button>
           </form>
         </CardContent>
@@ -186,18 +235,24 @@ export default function SettingsPage() {
 
       <Card className="border border-border/70 bg-card/85">
         <CardHeader>
-          <CardTitle>Language</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Globe className="h-5 w-5 text-emerald-500" /> {t.user.language}
+          </CardTitle>
           <CardDescription>English, Arabic and Urdu — Arabic and Urdu use right-to-left layout.</CardDescription>
         </CardHeader>
         <CardContent>
-          <ZamzamLanguageSwitcher />
+          <div className="rounded-2xl bg-[#0B2E26] p-3">
+            <ZamzamLanguageSwitcher />
+          </div>
           <p className="mt-3 text-xs text-muted-foreground">Current language: {lang.toUpperCase()}</p>
         </CardContent>
       </Card>
 
       <Card className="border border-border/70 bg-card/85">
         <CardHeader>
-          <CardTitle>Notifications</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Bell className="h-5 w-5 text-emerald-500" /> {t.user.notifications}
+          </CardTitle>
           <CardDescription>Choose which updates you receive. {savingPrefs ? "Saving…" : ""}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -226,7 +281,7 @@ export default function SettingsPage() {
       <Card className="border border-border/70 bg-card/85">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Lock className="h-5 w-5 text-emerald-500" /> Change password
+            <Lock className="h-5 w-5 text-emerald-500" /> {t.user.changePassword}
           </CardTitle>
           <CardDescription>You will need your current password to set a new one.</CardDescription>
         </CardHeader>
@@ -268,9 +323,9 @@ export default function SettingsPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" disabled={changingPassword} variant="outline">
+              <Button type="submit" disabled={changingPassword} className={GOLD_BUTTON}>
                 {changingPassword ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Change password
+                {t.user.changePassword}
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => setShowPasswords(!showPasswords)}>
                 {showPasswords ? <EyeOff className="mr-2 h-4 w-4" /> : <Eye className="mr-2 h-4 w-4" />}

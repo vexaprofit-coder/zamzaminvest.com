@@ -8,9 +8,40 @@ import { UserOnboardingDialog } from "@/components/user-onboarding-dialog"
 import { UpdateAvailableBanner } from "@/components/update-available-banner"
 import { RoleRouteEnforcer } from "@/components/role-route-enforcer"
 import { ErrorBoundary } from "@/components/error-boundary"
+import { UserTopbar } from "@/components/user-topbar"
+import { UserSidebar } from "@/components/user-sidebar"
+import { useAuth } from "@/contexts/auth-context"
+
+/**
+ * Routes that belong to the signed-in user area. When a user is signed in
+ * and on one of these, they get their own chrome — the dark-green user top
+ * bar (logo, language switcher, bell, user menu) plus the LABELED sidebar
+ * — instead of the public homepage navbar (2026-12-04 fix: the homepage
+ * navbar on user pages confused users, and the old nav was icon-only).
+ * Logged-out visitors on the same routes keep the public chrome.
+ */
+const USER_ROUTES = [
+  "/dashboard",
+  "/wallet",
+  "/deposit",
+  "/deposits",
+  "/withdrawals",
+  "/invest",
+  "/referrals",
+  "/settings",
+  "/notifications",
+  "/market-guides",
+  "/dailytasks",
+  "/tasks",
+  "/packages",
+]
+
+const isUserRoute = (pathname: string) =>
+  USER_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const { user } = useAuth()
   const isAdminChromeRoute = pathname.startsWith("/admin") || pathname === "/admin-login"
 
   if (isAdminChromeRoute) {
@@ -38,6 +69,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <ErrorBoundary>{children}</ErrorBoundary>
         </main>
         <ConditionalFooter />
+        <UpdateAvailableBanner />
+      </div>
+    )
+  }
+
+  // Signed-in user area: own top bar + labeled sidebar, no public navbar.
+  if (user && isUserRoute(pathname)) {
+    return (
+      <div className="min-h-screen">
+        <RoleRouteEnforcer />
+        <UserTopbar />
+        <UserOnboardingDialog />
+        <aside className="fixed bottom-0 start-0 top-16 z-40 hidden w-64 lg:block" aria-label="Account navigation">
+          <UserSidebar />
+        </aside>
+        <main className="flex-1 pb-10 pt-16 lg:ms-64">
+          <div className="container mx-auto space-y-4 px-3 py-4 sm:space-y-6 sm:px-4 sm:py-8">
+            <ErrorBoundary>{children}</ErrorBoundary>
+          </div>
+        </main>
         <UpdateAvailableBanner />
       </div>
     )

@@ -223,47 +223,48 @@ export const getUserReferrals = (userId: string, callback: (referrals: ReferralD
     const db = getDb()
     const referralsQuery = query(collection(db, "referrals"), where("referrerId", "==", userId))
 
-    const unsubscribe = onSnapshot(referralsQuery, async (snapshot) => {
-      const referrals = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as ReferralData[]
+    // NOTE (2026-12-04 fix): do NOT query the `investments` collection here.
+    // A referrer may not read their referrals' investment docs — the rules
+    // only allow reading investments whose userId is the requester — so that
+    // query always fails with permission-denied and the snapshot callback
+    // below never ran, leaving the page on "Loading referrals…" forever.
+    // Referral docs already carry the qualifying fields
+    // (approvedDepositTotal / qualifiedAmount / depositQualified / status /
+    // dailyIncome), maintained server-side, so normalize from them alone.
+    const unsubscribe = onSnapshot(
+      referralsQuery,
+      (snapshot) => {
+        const referrals = snapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as ReferralData[]
 
-      const userIds = referrals.map((r) => r.referredUserId)
-      const investmentsQuery = query(collection(db, "investments"), where("status", "==", "active"))
+        const updatedReferrals = referrals.map((referral) => {
+          const normalized = normalizeReferralStatus(referral, undefined)
 
-      const investmentSnapshot = await getDocs(investmentsQuery)
-      const investmentsByUserId = new Map()
+          return {
+            ...referral,
+            ...normalized,
+            level: referral.level || 1,
+            bonusPaid: referral.bonusPaid || false,
+          } as ReferralData
+        })
 
-      investmentSnapshot.docs.forEach((doc) => {
-        const data = doc.data()
-        if (!userIds.includes(data.userId)) return
-        const current = investmentsByUserId.get(data.userId)
-        if (!current || Number(data.amount || 0) > Number(current.amount || 0)) {
-          investmentsByUserId.set(data.userId, data)
-        }
-      })
+        updatedReferrals.sort((a, b) => {
+          const aTime = a.joinDate?.seconds || 0
+          const bTime = b.joinDate?.seconds || 0
+          return bTime - aTime
+        })
 
-      const updatedReferrals = referrals.map((referral) => {
-        const investment = investmentsByUserId.get(referral.referredUserId)
-        const normalized = normalizeReferralStatus(referral, investment)
-
-        return {
-          ...referral,
-          ...normalized,
-          level: referral.level || 1,
-          bonusPaid: referral.bonusPaid || false,
-        } as ReferralData
-      })
-
-      updatedReferrals.sort((a, b) => {
-        const aTime = a.joinDate?.seconds || 0
-        const bTime = b.joinDate?.seconds || 0
-        return bTime - aTime
-      })
-
-      callback(updatedReferrals)
-    })
+        callback(updatedReferrals)
+      },
+      (error) => {
+        // Never leave the page stuck on loading: report empty and let the
+        // page render its empty state.
+        console.error("Error listening to referrals:", error)
+        callback([])
+      },
+    )
 
     return unsubscribe
   } catch (error) {
@@ -283,24 +284,12 @@ export const getReferralStats = async (userId: string): Promise<ReferralStats> =
     const now = new Date()
     const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1)
 
-    const userIds = referrals.map((r) => r.referredUserId)
-    const investmentsQuery = query(collection(db, "investments"), where("status", "==", "active"))
-
-    const investmentSnapshot = await getDocs(investmentsQuery)
-    const investmentsByUserId = new Map()
-
-    investmentSnapshot.docs.forEach((doc) => {
-      const data = doc.data()
-      if (!userIds.includes(data.userId)) return
-      const current = investmentsByUserId.get(data.userId)
-      if (!current || Number(data.amount || 0) > Number(current.amount || 0)) {
-        investmentsByUserId.set(data.userId, data)
-      }
-    })
-
+    // NOTE (2026-12-04 fix): same as getUserReferrals — the `investments`
+    // query (status == "active", no user filter) is denied by the rules for
+    // a referrer, so it is dropped. Normalization uses the referral doc's
+    // own qualifying fields, maintained server-side.
     const updatedReferrals = referrals.map((referral) => {
-      const investment = investmentsByUserId.get(referral.referredUserId)
-      const normalized = normalizeReferralStatus(referral, investment)
+      const normalized = normalizeReferralStatus(referral, undefined)
 
       return {
         ...referral,

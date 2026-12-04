@@ -23,7 +23,7 @@ import {
   calculateZamzamProfit,
 } from "@/lib/zamzam-investment-data"
 import { cn } from "@/lib/utils"
-import { ZAMZAM_BRAND, ZAMZAM_POOLED_MODEL, ZAMZAM_REFERENCE_SITES } from "@/lib/zamzam-config"
+import { ZAMZAM_BRAND, ZAMZAM_POOLED_MODEL } from "@/lib/zamzam-config"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 
 const GOLD_BUTTON =
@@ -533,7 +533,7 @@ export default function Home() {
           <div className="mb-6 text-center">
             <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">Backed by the Zamzam group</h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-              Zamzam Invest sits inside a family of real, operating Zamzam businesses in Dubai and beyond. Visit them:
+              Zamzam Invest sits inside a family of real, operating Zamzam businesses in Dubai and beyond.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -541,37 +541,30 @@ export default function Home() {
               {
                 name: "Zamzam Properties",
                 sub: "Dubai real estate — Business Bay, Marina, JVC",
-                href: ZAMZAM_REFERENCE_SITES.property,
               },
               {
                 name: "Zamzam Electronics",
                 sub: "Phones & electronics — UAE delivery",
-                href: ZAMZAM_REFERENCE_SITES.electronics,
               },
               {
                 name: "Zamzam Perfumes",
                 sub: "Oriental fragrances — Gazal, Opal & more",
-                href: ZAMZAM_REFERENCE_SITES.perfumes,
               },
               {
                 name: "Zamzam Citizenship",
                 sub: "Second citizenship — Vanuatu, Dominica & more",
-                href: ZAMZAM_REFERENCE_SITES.citizenship,
               },
             ].map((g) => (
-              <a
+              <div
                 key={g.name}
-                href={g.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/85 p-5 transition hover:border-[#C9A227]/60"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/85 p-5"
               >
                 <span>
                   <span className="block font-serif font-semibold">{g.name}</span>
                   <span className="mt-0.5 block text-sm text-muted-foreground">{g.sub}</span>
                 </span>
                 <ArrowRight className="h-5 w-5 shrink-0 text-emerald-500" />
-              </a>
+              </div>
             ))}
           </div>
         </section>

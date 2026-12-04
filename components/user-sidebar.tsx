@@ -1,76 +1,127 @@
 "use client"
 
-import { LayoutDashboard, Settings, User, Users } from "lucide-react"
+/**
+ * Zamzam Invest — logged-in sidebar (labeled nav).
+ * Rebuilt 2026-12-04: the old sidebar was dead code (next-auth `useSession`,
+ * which this Firebase app does not use, and its Dashboard link pointed to
+ * "/"). Every item has an icon AND a text label, with an active state, so a
+ * signed-in user always knows where they are. Used by the user shell in
+ * AppShell (desktop) and inside the mobile drawer in UserTopbar.
+ */
 import Link from "next/link"
-import { ZamzamLogo } from "@/components/zamzam-logo"
-
+import { usePathname, useRouter } from "next/navigation"
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-} from "@/components/ui/sidebar"
-import { useSession } from "next-auth/react"
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  BookOpen,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  TrendingUp,
+  Users,
+  Wallet,
+  Bell,
+  type LucideIcon,
+} from "lucide-react"
 
-export function UserSidebar() {
-  const { data: session } = useSession()
+import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { ZamzamLogo } from "@/components/zamzam-logo"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
-  const isAdmin = () => {
-    const sessionUser = session?.user as { role?: string; email?: string } | undefined
-    return sessionUser?.role === "admin" || sessionUser?.email === "admin@example.com"
+export interface UserNavLink {
+  href: string
+  label: string
+  icon: LucideIcon
+}
+
+export function useUserNavLinks(): UserNavLink[] {
+  const { t } = useZamzamLanguage()
+  return [
+    { href: "/dashboard", label: t.nav.dashboard, icon: LayoutDashboard },
+    { href: "/wallet", label: t.nav.wallet, icon: Wallet },
+    { href: "/deposit", label: t.nav.deposit, icon: ArrowDownToLine },
+    { href: "/withdrawals", label: t.user.withdrawTitle, icon: ArrowUpFromLine },
+    { href: "/invest", label: t.nav.invest, icon: TrendingUp },
+    { href: "/referrals", label: t.nav.referrals, icon: Users },
+    { href: "/notifications", label: t.nav.notifications, icon: Bell },
+    { href: "/market-guides", label: t.nav.guides, icon: BookOpen },
+    { href: "/settings", label: t.nav.settings, icon: Settings },
+  ]
+}
+
+export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const { user, logout } = useAuth()
+  const { t } = useZamzamLanguage()
+  const links = useUserNavLinks()
+
+  const handleLogout = async () => {
+    try {
+      await logout()
+      router.push("/login")
+    } catch (error) {
+      console.error("Logout error:", error)
+    }
   }
 
   return (
-    <Sidebar>
-      <SidebarContent>
-        <SidebarHeader className="px-4 py-3">
-          <ZamzamLogo size="sm" showText={true} variant="colored" />
-        </SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link href="/" className="flex items-center gap-2">
-                <LayoutDashboard className="h-4 w-4" />
-                Dashboard
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link href="/settings" className="flex items-center gap-2">
-                <User className="h-4 w-4" />
-                Profile
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+    <div className="flex h-full flex-col bg-[#0B2E26] text-white">
+      <div className="border-b border-white/10 px-4 py-4">
+        <ZamzamLogo size="sm" showText={true} variant="light" />
+      </div>
 
-          {isAdmin() && (
-            <>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/admin/users" className="flex items-center gap-2">
-                    <Users className="h-4 w-4" />
-                    Users
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </>
-          )}
-        </SidebarMenu>
-      </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenuItem>
-          <SidebarMenuButton asChild>
-            <Link href="/settings" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
-              Settings
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarFooter>
-    </Sidebar>
+      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Account">
+        <ul className="space-y-1">
+          {links.map((link) => {
+            const active = pathname === link.href || pathname.startsWith(`${link.href}/`)
+            const Icon = link.icon
+            return (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                    active
+                      ? "border-s-2 border-[#E8C15A] bg-white/10 text-white"
+                      : "text-white/75 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-5 w-5 shrink-0" />
+                  <span>{link.label}</span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+
+      <div className="border-t border-white/10 p-3">
+        {user ? (
+          <div className="mb-3 flex items-center gap-3 px-2 py-1">
+            <Avatar className="h-9 w-9">
+              <AvatarImage src={user.photoURL || ""} alt={user.displayName || user.email || ""} />
+              <AvatarFallback className="bg-[#E8C15A] text-sm font-bold text-black">
+                {user.displayName?.charAt(0) || user.email?.charAt(0) || "U"}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">{user.displayName || t.user.myAccount}</p>
+              <p className="truncate text-xs text-white/60">{user.email}</p>
+            </div>
+          </div>
+        ) : null}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/75 transition-colors hover:bg-white/5 hover:text-white"
+        >
+          <LogOut className="h-5 w-5 shrink-0" />
+          <span>{t.nav.logout}</span>
+        </button>
+      </div>
+    </div>
   )
 }
