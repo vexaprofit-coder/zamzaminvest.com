@@ -14,6 +14,7 @@ import { Menu, X } from "lucide-react"
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import { ZamzamLanguageSwitcher, useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { NotificationBell } from "@/components/user-notifications"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { UserNav } from "@/components/user-nav"
 import { UserSidebar } from "@/components/user-sidebar"
 import { UserBottomNav } from "@/components/user-bottom-nav"
@@ -35,13 +36,13 @@ export function UserTopbar() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/25 bg-[#0B2E26] text-white">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/40 bg-white text-black dark:border-[#C9A227]/25 dark:bg-[#0B2E26] dark:text-white">
         <div className="flex h-16 items-center gap-2 px-3 sm:px-4">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label={t.user.menu}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full p-0 text-white/90 transition-colors hover:bg-white/10 lg:hidden"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full p-0 text-black/90 transition-colors hover:bg-black/5 lg:hidden dark:text-white/90 dark:hover:bg-white/10"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -49,12 +50,13 @@ export function UserTopbar() {
             {/* Wordmark hidden below 340px: at very small widths the logo
                 mark + bell + avatar already fill the bar, and the text
                 would push them off-screen. */}
-            <ZamzamLogo size="sm" showText={true} variant="light" textClassName="hidden min-[340px]:flex" />
+            <ZamzamLogo size="sm" showText={true} variant="colored" textClassName="hidden min-[340px]:flex" />
           </Link>
           <div className="flex-1" />
           <div className="hidden sm:block">
             <ZamzamLanguageSwitcher />
           </div>
+          <ThemeToggle />
           <NotificationBell />
           <UserNav />
         </div>
@@ -80,7 +82,7 @@ export function UserTopbar() {
               type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label={t.user.closeMenu}
-              className="absolute end-3 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 p-0 text-white hover:bg-white/20"
+              className="absolute end-3 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/5 p-0 text-black hover:bg-black/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
             >
               <X className="h-5 w-5" />
             </button>

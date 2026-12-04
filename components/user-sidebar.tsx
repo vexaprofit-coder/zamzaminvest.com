@@ -27,6 +27,7 @@ import {
 import { useAuth } from "@/contexts/auth-context"
 import { ZamzamLanguageSwitcher, useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { ZamzamLogo } from "@/components/zamzam-logo"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 export interface UserNavLink {
@@ -67,16 +68,20 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   return (
-    <div className="flex h-full flex-col bg-[#0B2E26] text-white">
-      <div className="border-b border-white/10 px-4 py-4">
-        <ZamzamLogo size="sm" showText={true} variant="light" />
+    <div className="flex h-full flex-col bg-white text-black dark:bg-[#0B2E26] dark:text-white">
+      <div className="border-b border-black/10 px-4 py-4 dark:border-white/10">
+        <ZamzamLogo size="sm" showText={true} variant="colored" />
       </div>
 
       {/* Language switcher inside the drawer (2026-12-04): the top-bar
           switcher is hidden below 640px, so without this mobile users had
           no way to switch EN / عربي / اردو except via Settings. */}
-      <div className="border-b border-white/10 px-4 py-3">
+      <div className="border-b border-black/10 px-4 py-3 dark:border-white/10">
         <ZamzamLanguageSwitcher />
+        <div className="mt-3 flex items-center gap-3">
+          <ThemeToggle />
+          <span className="text-xs font-medium text-black/60 dark:text-white/60">{t.user.appearance}</span>
+        </div>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Account">
@@ -92,8 +97,8 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
                     active
-                      ? "border-s-2 border-[#E8C15A] bg-white/10 text-white"
-                      : "text-white/75 hover:bg-white/5 hover:text-white"
+                      ? "border-s-2 border-[#E8C15A] bg-black/5 text-black dark:bg-white/10 dark:text-white"
+                      : "text-black/70 hover:bg-black/5 hover:text-black dark:text-white/75 dark:hover:bg-white/5 dark:hover:text-white"
                   }`}
                 >
                   <Icon className="h-5 w-5 shrink-0" />
@@ -105,7 +110,7 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
         </ul>
       </nav>
 
-      <div className="border-t border-white/10 p-3">
+      <div className="border-t border-black/10 p-3 dark:border-white/10">
         {user ? (
           <div className="mb-3 flex items-center gap-3 px-2 py-1">
             <Avatar className="h-9 w-9">
@@ -116,14 +121,14 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
             </Avatar>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{user.displayName || t.user.myAccount}</p>
-              <p className="truncate text-xs text-white/60">{user.email}</p>
+              <p className="truncate text-xs text-black/60 dark:text-white/60">{user.email}</p>
             </div>
           </div>
         ) : null}
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-white/75 transition-colors hover:bg-white/5 hover:text-white"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/75 dark:hover:bg-white/5 dark:hover:text-white"
         >
           <LogOut className="h-5 w-5 shrink-0" />
           <span>{t.nav.logout}</span>

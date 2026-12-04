@@ -445,7 +445,7 @@ export default function AdminEmailsPage() {
               className={`rounded-3xl border p-5 text-left transition ${
                 isActive
                   ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-950/20"
-                  : "border-slate-800 bg-slate-950/70 hover:border-emerald-400/40 hover:shadow-md"
+                  : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-950/70 hover:border-emerald-400/40 hover:shadow-md"
               }`}
             >
               <div className="flex items-center justify-between">
@@ -636,7 +636,7 @@ export default function AdminEmailsPage() {
                 />
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+              <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 p-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm font-medium">Only users with active investments</p>
@@ -672,22 +672,22 @@ export default function AdminEmailsPage() {
               <CardDescription>Real-time sync of users and email addresses for this campaign.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 p-4">
                 <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Matched audience</p>
                 <p className="mt-2 text-3xl font-bold">{preview?.totalRecipients || 0}</p>
                 <p className="mt-1 text-sm text-muted-foreground">Users currently matched by the selected filters.</p>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 p-4">
                 <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Emails ready</p>
                 <p className="mt-2 text-3xl font-bold">{syncedEmails.length}</p>
                 <p className="mt-1 text-sm text-muted-foreground">Selected user emails plus manual recipients.</p>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 p-4">
                 <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Paid users</p>
                 <p className="mt-2 text-2xl font-bold">{preview?.summary.paidUsers || 0}</p>
                 <p className="mt-1 text-sm text-muted-foreground">Approved deposits of $100 or more.</p>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 p-4">
                 <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Withdrawers</p>
                 <p className="mt-2 text-2xl font-bold">{preview?.summary.completedWithdrawers || 0}</p>
                 <p className="mt-1 text-sm text-muted-foreground">Users who already completed withdrawals.</p>

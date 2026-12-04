@@ -175,26 +175,27 @@ export function InvestmentAssistantChat() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t.chat.title}
-          className="fixed bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+4.75rem))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#0B2E26] text-white shadow-xl transition hover:scale-105 lg:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
+          className="fixed bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+4.75rem))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-14 items-center justify-center gap-2 rounded-full bg-[#0B2E26] px-5 text-sm font-semibold text-white shadow-xl transition hover:scale-105 lg:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
         >
           <MessageCircle className="h-6 w-6" />
+          <span>{t.chat.supportChat}</span>
         </button>
       ) : null}
 
       {open ? (
         <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-[min(540px,calc(100dvh-6rem))] max-h-[calc(100dvh-6rem)] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-2xl">
-          <div className="flex items-center gap-3 border-b border-border/60 bg-[#0B2E26] px-4 py-3 text-white">
+          <div className="flex items-center gap-3 border-b border-border/60 bg-white px-4 py-3 text-black dark:bg-[#0B2E26] dark:text-white">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E8C15A]/20">
               <Bot className="h-5 w-5 text-[#E8C15A]" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold">{t.chat.title}</p>
-              <p className="flex items-center gap-1.5 text-[11px] text-white/70">
+              <p className="flex items-center gap-1.5 text-[11px] text-black/60 dark:text-white/70">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
                 {needsHuman ? t.chat.humanActive : t.chat.online}
               </p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10">
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -208,7 +209,7 @@ export function InvestmentAssistantChat() {
                 <div
                   className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                     m.sender === "user"
-                      ? "bg-[#0f4d38] text-white"
+                      ? "bg-[#E8C15A] text-black dark:bg-[#0f4d38] dark:text-white"
                       : m.sender === "admin"
                         ? "border border-[#C9A227]/50 bg-[#f3e8cf] text-foreground dark:bg-amber-400/10"
                         : "border border-border/70 bg-card text-foreground"

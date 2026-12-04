@@ -155,10 +155,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (loading || checkingAccess) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-100">
+      <div className="flex min-h-screen items-center justify-center bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
         <div className="text-center">
           <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-emerald-400"></div>
-          <p className="text-sm text-slate-400">Checking admin access...</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Checking admin access...</p>
         </div>
       </div>
     )
@@ -166,11 +166,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!user || user.role !== "admin") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-100">
-        <Card className="w-full max-w-md border-slate-800 bg-slate-900">
+      <div className="flex min-h-screen items-center justify-center bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+        <Card className="w-full max-w-md border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
           <CardHeader>
-            <CardTitle className="text-red-400">Access Denied</CardTitle>
-            <CardDescription className="text-slate-400">
+            <CardTitle className="text-red-600 dark:text-red-400">Access Denied</CardTitle>
+            <CardDescription className="text-slate-500 dark:text-slate-400">
               You don't have permission to access the admin panel.
             </CardDescription>
           </CardHeader>
@@ -186,15 +186,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex min-h-screen w-full bg-slate-950 text-slate-100">
-        <Sidebar className="border-r border-slate-800 bg-slate-950/95 backdrop-blur">
+      <div className="flex min-h-screen w-full bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+        <Sidebar className="border-r border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur">
           <SidebarContent>
             <div className="flex h-full flex-col p-4">
               <div className="mb-6 flex items-center space-x-3">
                 <ZamzamLogo size="sm" showText={false} />
                 <div>
-                  <h2 className="text-lg font-semibold text-white">Zamzam Invest</h2>
-                  <Badge variant="secondary" className="border-slate-700 bg-slate-900 text-xs text-slate-300">
+                  <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Zamzam Invest</h2>
+                  <Badge variant="secondary" className="border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-300">
                     {user.email}
                   </Badge>
                 </div>
@@ -214,14 +214,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         href={item.href}
                         className={`flex items-center space-x-3 rounded-2xl px-3 py-3 text-sm transition-colors ${
                           isActive
-                            ? "bg-emerald-500/15 text-emerald-300"
-                            : "text-slate-300 hover:bg-slate-900 hover:text-white"
+                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-white"
                         }`}
                       >
                         <Icon className="w-4 h-4" />
                         <div className="flex-1">
                           <div className="font-medium">{item.title}</div>
-                          <div className="text-xs text-slate-500">{item.description}</div>
+                          <div className="text-xs text-slate-600 dark:text-slate-500">{item.description}</div>
                         </div>
                       </Link>
                     )
@@ -229,11 +229,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </nav>
               </ScrollArea>
 
-              <Separator className="my-4 bg-slate-800" />
+              <Separator className="my-4 bg-slate-200 dark:bg-slate-800" />
 
               <Button
                 variant="ghost"
-                className="mt-auto w-full justify-start text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                className="mt-auto w-full justify-start text-red-600 dark:text-red-400 hover:bg-red-500/10 hover:text-red-300"
                 onClick={handleAdminLogout}
               >
                 <LogOut className="w-4 h-4 mr-2" />
@@ -243,21 +243,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </SidebarContent>
         </Sidebar>
 
-        <main className="flex-1 overflow-auto bg-[radial-gradient(circle_at_top,_rgba(20,184,166,0.08),_transparent_35%),linear-gradient(180deg,#020617,#0f172a)]">
-          <div className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/85 px-4 py-3 backdrop-blur md:px-6">
+        <main className="flex-1 overflow-auto bg-white dark:bg-[radial-gradient(circle_at_top,_rgba(20,184,166,0.08),_transparent_35%),linear-gradient(180deg,#020617,#0f172a)]">
+          <div className="sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-slate-950/85 px-4 py-3 backdrop-blur md:px-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <SidebarTrigger className="h-9 w-9 text-slate-200 hover:bg-slate-900 hover:text-white md:hidden" />
+                <SidebarTrigger className="h-9 w-9 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-white md:hidden" />
                 <div>
-                  <p className="text-xs uppercase tracking-[0.22em] text-emerald-400">zamzaminvest.com</p>
-                  <h1 className="text-base font-semibold text-white md:text-lg">Admin Panel</h1>
+                  <p className="text-xs uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">zamzaminvest.com</p>
+                  <h1 className="text-base font-semibold text-slate-900 dark:text-white md:text-lg">Admin Panel</h1>
                 </div>
               </div>
-              <div className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/80 px-3 py-2">
-                <MoonStar className="h-4 w-4 text-emerald-400" />
+              <div className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/80 px-3 py-2">
+                <MoonStar className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 <div className="hidden sm:block">
-                  <p className="text-xs text-slate-500">Authorized as</p>
-                  <p className="text-sm font-medium text-slate-200">{user.email}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-500">Authorized as</p>
+                  <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{user.email}</p>
                 </div>
               </div>
             </div>

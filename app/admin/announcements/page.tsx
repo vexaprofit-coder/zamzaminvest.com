@@ -180,7 +180,7 @@ export default function AdminAnnouncementsPage() {
               <div className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 to-sky-500/10 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-sm uppercase tracking-[0.2em] text-emerald-400">Live preview</div>
+                    <div className="text-sm uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400">Live preview</div>
                     <div className="mt-2 text-lg font-semibold">{previewTitle}</div>
                   </div>
                   <Badge variant="outline">{deliveryLabel}</Badge>

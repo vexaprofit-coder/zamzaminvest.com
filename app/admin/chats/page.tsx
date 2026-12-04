@@ -217,7 +217,7 @@ export default function AdminChatsPage() {
                       <div
                         className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                           m.sender === "admin"
-                            ? "bg-[#0f4d38] text-white"
+                            ? "bg-[#E8C15A] text-black dark:bg-[#0f4d38] dark:text-white"
                             : m.sender === "assistant"
                               ? "border border-[#C9A227]/40 bg-[#f3e8cf]/60 text-foreground dark:bg-amber-400/10"
                               : "border border-border/70 bg-muted/30 text-foreground"

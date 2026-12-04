@@ -604,31 +604,31 @@ export default function UserManagementPage() {
       </div>
 
       {/* Users Table */}
-      <div className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-950/70 shadow-xl">
+      <div className="overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-950/70 shadow-xl">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-slate-900">
+            <thead className="bg-slate-100 dark:bg-slate-900">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-400">User</th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-400">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">User</th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Role</th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Status
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Balance
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Profit Wallet
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Join Date
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-400">
+                <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800 bg-slate-950/60">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white/60 dark:bg-slate-950/60">
               {filteredUsers.map((user) => {
                 const displayName = safeGetUserDisplayName(user)
                 const userRole = safeGetRole(user)
@@ -636,19 +636,19 @@ export default function UserManagementPage() {
                 const userStatus = getUserStatus(user)
 
                 return (
-                  <tr key={user.id} className="hover:bg-slate-900/70">
+                  <tr key={user.id} className="hover:bg-slate-100/70 dark:hover:bg-slate-900/70">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="flex-shrink-0 h-10 w-10">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800">
-                            <span className="text-sm font-medium text-slate-200">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-200 dark:bg-slate-800">
+                            <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
                               {displayName.charAt(0).toUpperCase()}
                             </span>
                           </div>
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-slate-100">{displayName}</div>
-                          <div className="text-sm text-slate-400">{userEmail}</div>
+                          <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{displayName}</div>
+                          <div className="text-sm text-slate-500 dark:text-slate-400">{userEmail}</div>
                         </div>
                       </div>
                     </td>
@@ -662,16 +662,16 @@ export default function UserManagementPage() {
                         {userStatus.replace("_", " ").charAt(0).toUpperCase() + userStatus.replace("_", " ").slice(1)}
                       </Badge>
                       {user.isBanned && user.bannedReason && (
-                        <div className="mt-1 text-xs text-red-400">Reason: {user.bannedReason}</div>
+                        <div className="mt-1 text-xs text-red-600 dark:text-red-400">Reason: {user.bannedReason}</div>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-100">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-slate-100">
                       ${safeFormatCurrency(user.stats?.balance)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-100">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-slate-100">
                       ${safeFormatCurrency((user.stats as any)?.earning_wallet)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-400">{formatDate(user.createdAt)}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">{formatDate(user.createdAt)}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -807,7 +807,7 @@ export default function UserManagementPage() {
 
       {/* View User Dialog */}
       <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-        <DialogContent className="max-w-4xl border-slate-800 bg-slate-950 text-slate-100">
+        <DialogContent className="max-w-4xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
           <DialogHeader>
             <DialogTitle>User Details</DialogTitle>
           </DialogHeader>
@@ -819,36 +819,36 @@ export default function UserManagementPage() {
                 </CardHeader>
                 <CardContent className="space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Name:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Name:</span>
                     <span className="font-medium">{safeGetUserDisplayName(selectedUser)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Email:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Email:</span>
                     <span className="font-medium">{safeGetEmail(selectedUser)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Phone:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Phone:</span>
                     <span className="font-medium">{selectedUser.phone || "N/A"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Role:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Role:</span>
                     <Badge variant={safeGetRole(selectedUser) === "admin" ? "default" : "secondary"}>
                       {safeGetRole(selectedUser).charAt(0).toUpperCase() + safeGetRole(selectedUser).slice(1)}
                     </Badge>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Status:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Status:</span>
                     <Badge variant={getStatusBadgeColor(getUserStatus(selectedUser))}>
                       {getUserStatus(selectedUser).replace("_", " ").charAt(0).toUpperCase() +
                         getUserStatus(selectedUser).replace("_", " ").slice(1)}
                     </Badge>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Join Date:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Join Date:</span>
                     <span className="font-medium">{formatDate(selectedUser.createdAt)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Last Login:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Last Login:</span>
                     <span className="font-medium">{formatDate(selectedUser.lastLogin)}</span>
                   </div>
                 </CardContent>
@@ -860,23 +860,23 @@ export default function UserManagementPage() {
                 </CardHeader>
                 <CardContent className="space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Balance:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Balance:</span>
                     <span className="font-medium">${safeFormatCurrency(selectedUser.stats?.balance)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Profit Wallet:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Profit Wallet:</span>
                     <span className="font-medium">${safeFormatCurrency((selectedUser.stats as any)?.earning_wallet)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Locked Wallet:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Locked Wallet:</span>
                     <span className="font-medium">${safeFormatCurrency((selectedUser.stats as any)?.locked_wallet)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Total Earned:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Total Earned:</span>
                     <span className="font-medium">${safeFormatCurrency(selectedUser.stats?.totalEarned)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Referrals:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Referrals:</span>
                     <span className="font-medium">{safeFormatNumber(selectedUser.stats?.referralCount)}</span>
                   </div>
                 </CardContent>
@@ -917,7 +917,7 @@ export default function UserManagementPage() {
                       Adjust Profit Wallet
                     </Button>
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600 dark:text-slate-500">
                     Use negative values to reduce balance. Adjustments are logged in transactions.
                   </p>
                 </CardContent>

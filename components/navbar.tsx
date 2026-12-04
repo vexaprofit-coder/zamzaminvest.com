@@ -9,6 +9,7 @@ import { NotificationBell } from "@/components/user-notifications"
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import { UserNav } from "@/components/user-nav"
 import { ZamzamLanguageSwitcher, useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 
 const GOLD_BUTTON =
@@ -65,9 +66,9 @@ export function Navbar() {
 
   if (loading) {
     return (
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/25 bg-[#0B2E26]">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/40 bg-white dark:border-[#C9A227]/25 dark:bg-[#0B2E26]">
         <div className="container mx-auto flex h-16 items-center px-4 sm:h-20">
-          <ZamzamLogo size="sm" showText={true} variant="light" />
+          <ZamzamLogo size="sm" showText={true} variant="colored" />
         </div>
       </header>
     )
@@ -75,19 +76,19 @@ export function Navbar() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/25 bg-[#0B2E26] text-white transition-all ${
-        scrolled ? "shadow-lg shadow-black/30" : ""
+      className={`fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/40 bg-white text-black transition-all dark:border-[#C9A227]/25 dark:bg-[#0B2E26] dark:text-white ${
+        scrolled ? "shadow-lg shadow-black/10 dark:shadow-black/30" : ""
       }`}
     >
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:h-20">
-        <ZamzamLogo size="sm" showText={true} variant="light" />
+        <ZamzamLogo size="sm" showText={true} variant="colored" />
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
           {previewLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-full px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+              className="rounded-full px-3 py-2 text-sm font-medium text-black/80 transition-colors hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
             >
               {link.label}
             </Link>
@@ -96,7 +97,7 @@ export function Navbar() {
             <Link
               href="/dashboard"
               className={`rounded-full px-3 py-2 text-sm font-medium transition-colors ${
-                isActive("/dashboard") ? "bg-white/10 text-white" : "text-white/90 hover:bg-white/10 hover:text-white"
+                isActive("/dashboard") ? "bg-black/5 text-black dark:bg-white/10 dark:text-white" : "text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
               }`}
             >
               {t.nav.dashboard}
@@ -108,6 +109,7 @@ export function Navbar() {
           <div className="hidden md:block">
             <ZamzamLanguageSwitcher />
           </div>
+          <ThemeToggle />
           {user ? (
             <>
               <NotificationBell />
@@ -117,7 +119,7 @@ export function Navbar() {
                 size="sm"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="hidden text-white/90 hover:bg-white/10 hover:text-white lg:inline-flex"
+                className="hidden text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white lg:inline-flex"
               >
                 <LogOut className="mr-2 h-4 w-4" />
                 {t.nav.logout}
@@ -133,7 +135,7 @@ export function Navbar() {
           <Button
             variant="ghost"
             size="icon"
-            className="text-white hover:bg-white/10 hover:text-white lg:hidden"
+            className="text-black hover:bg-black/5 hover:text-black dark:text-white dark:hover:bg-white/10 dark:hover:text-white lg:hidden"
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Menu"
           >
@@ -143,14 +145,14 @@ export function Navbar() {
       </div>
 
       {isOpen ? (
-        <div className="border-t border-white/10 bg-[#0B2E26] px-4 pb-6 pt-3 lg:hidden">
+        <div className="border-t border-black/10 bg-white px-4 pb-6 pt-3 dark:border-white/10 dark:bg-[#0B2E26] lg:hidden">
           <nav className="flex flex-col gap-1" aria-label="Mobile">
             {previewLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={closeMenu}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium text-white/90 hover:bg-white/10 hover:text-white"
+                className="rounded-xl px-3 py-2.5 text-sm font-medium text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {link.label}
               </Link>
@@ -163,7 +165,7 @@ export function Navbar() {
                   href={link.href}
                   onClick={closeMenu}
                   className={`rounded-xl px-3 py-2.5 text-sm font-medium ${
-                    isActive(link.href) ? "bg-white/10 text-white" : "text-white/90 hover:bg-white/10 hover:text-white"
+                    isActive(link.href) ? "bg-black/5 text-black dark:bg-white/10 dark:text-white" : "text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
                   }`}
                 >
                   {link.label}
@@ -176,7 +178,7 @@ export function Navbar() {
                     href={link.href}
                     onClick={closeMenu}
                     className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ${
-                      isActive(link.href) ? "bg-white/10 text-white" : "text-white/90 hover:bg-white/10 hover:text-white"
+                      isActive(link.href) ? "bg-black/5 text-black dark:bg-white/10 dark:text-white" : "text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
                     }`}
                   >
                     <link.icon className="h-4 w-4" />
@@ -186,15 +188,18 @@ export function Navbar() {
               : null}
           </nav>
           <div className="mt-4 flex items-center justify-between gap-2">
-            <ZamzamLanguageSwitcher />
+            <div className="flex items-center gap-2">
+              <ZamzamLanguageSwitcher />
+              <ThemeToggle />
+            </div>
             {user ? (
-              <Button variant="outline" size="sm" onClick={handleLogout} disabled={loggingOut} className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+              <Button variant="outline" size="sm" onClick={handleLogout} disabled={loggingOut} className="border-black/30 bg-transparent text-black hover:bg-black/5 hover:text-black dark:border-white/30 dark:text-white dark:hover:bg-white/10 dark:hover:text-white">
                 <LogOut className="mr-2 h-4 w-4" />
                 {t.nav.logout}
               </Button>
             ) : (
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" asChild className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+                <Button variant="outline" size="sm" asChild className="border-black/30 bg-transparent text-black hover:bg-black/5 hover:text-black dark:border-white/30 dark:text-white dark:hover:bg-white/10 dark:hover:text-white">
                   <Link href="/login">{t.nav.login}</Link>
                 </Button>
                 <Button size="sm" asChild className={GOLD_BUTTON}>

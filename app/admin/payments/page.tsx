@@ -272,7 +272,7 @@ export default function AdminPaymentsPage() {
             value={form.address}
             onChange={(event) => setForm({ ...form, address: event.target.value })}
           />
-          <p className="-mt-2 text-xs text-slate-500">
+          <p className="-mt-2 text-xs text-slate-600 dark:text-slate-500">
             The live deposit wallet is {ZAMZAM_TRC20_WALLET}. Only change this if Gamca provides a different wallet.
           </p>
           <Textarea

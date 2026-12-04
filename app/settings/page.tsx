@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useToast } from "@/components/ui/use-toast"
-import { Bell, Eye, EyeOff, Globe, Loader2, Lock, Save, User } from "lucide-react"
+import { Bell, Eye, EyeOff, Globe, Loader2, Lock, Save, Sun, User } from "lucide-react"
 import {
   changePassword,
   saveUserProfile,
@@ -20,6 +20,7 @@ import {
 } from "@/lib/user-settings-service"
 import { getFirebaseAuth } from "@/lib/firebase"
 import { useZamzamLanguage, ZamzamLanguageSwitcher } from "@/components/zamzam-language-provider"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { PageShell } from "@/components/ui/page-shell"
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import EmailActivationManager from "@/components/email-activation-manager"
@@ -183,7 +184,7 @@ export default function SettingsPage() {
   return (
     <PageShell eyebrow="Account" title={t.user.settingsTitle} description={t.user.settingsSubtitle} className="max-w-4xl">
       {/* Zamzam identity header */}
-      <Card className="overflow-hidden border border-[#C9A227]/30 bg-[#0B2E26] text-white">
+      <Card className="overflow-hidden border border-[#C9A227]/30 bg-white text-black dark:bg-[#0B2E26] dark:text-white">
         <CardContent className="flex flex-wrap items-center gap-4 p-5 sm:p-6">
           <Avatar className="h-16 w-16 border-2 border-[#E8C15A]/60">
             <AvatarImage src={user?.photoURL || ""} alt={user?.displayName || user?.email || ""} />
@@ -193,14 +194,14 @@ export default function SettingsPage() {
           </Avatar>
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold">{user?.displayName || "Investor"}</p>
-            <p className="truncate text-sm text-white/70">{user?.email}</p>
+            <p className="truncate text-sm text-black/70 dark:text-white/70">{user?.email}</p>
             {user?.referralCode ? (
-              <p className="mt-1 text-xs text-white/60">
-                Referral code: <span className="font-mono font-semibold text-[#E8C15A]">{user.referralCode}</span>
+              <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+                Referral code: <span className="font-mono font-semibold text-[#b98a2f] dark:text-[#E8C15A]">{user.referralCode}</span>
               </p>
             ) : null}
           </div>
-          <span className="rounded-full bg-emerald-400/15 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+          <span className="rounded-full bg-emerald-400/15 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
             Verified &amp; Active
           </span>
         </CardContent>
@@ -241,10 +242,25 @@ export default function SettingsPage() {
           <CardDescription>English, Arabic and Urdu — Arabic and Urdu use right-to-left layout.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-2xl bg-[#0B2E26] p-3">
+          <div className="rounded-2xl bg-[#E8C15A]/15 p-3 dark:bg-[#0B2E26]">
             <ZamzamLanguageSwitcher />
           </div>
           <p className="mt-3 text-xs text-muted-foreground">Current language: {lang.toUpperCase()}</p>
+        </CardContent>
+      </Card>
+
+      <Card className="border border-border/70 bg-card/85">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sun className="h-5 w-5 text-emerald-500" /> {t.user.appearance}
+          </CardTitle>
+          <CardDescription>{t.user.appearanceHint}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <p className="text-sm text-muted-foreground">{t.user.appearance}</p>
+          </div>
         </CardContent>
       </Card>
 

@@ -108,8 +108,8 @@ export default function AdminReferralsPage() {
   }, [referrals, searchTerm, statusFilter])
 
   const getStatusBadge = (status?: string) => {
-    if (status === "active") return <Badge className="bg-emerald-500/15 text-emerald-300">Active</Badge>
-    if (status === "pending") return <Badge className="bg-emerald-500/15 text-emerald-300">Pending</Badge>
+    if (status === "active") return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Active</Badge>
+    if (status === "pending") return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Pending</Badge>
     if (status === "inactive") return <Badge variant="outline">Inactive</Badge>
     return <Badge variant="outline">Unknown</Badge>
   }
@@ -121,10 +121,10 @@ export default function AdminReferralsPage() {
       description="Watch direct signups, package conversion, and bonus payouts in real time. Referral rates LOCKED 2026-12-01: % of the referred user's PROFIT, credited daily — Level 1 = 5%, Level 2 = 2%, Level 3 = 1%. The old first-deposit bonus and monthly salaries stay disabled."
       actions={
         <>
-          <Badge variant="outline" className="border-emerald-500/40 text-emerald-300">
+          <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300">
             {summary.active} active
           </Badge>
-          <Badge variant="outline" className="border-emerald-500/40 text-emerald-300">
+          <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300">
             {summary.pending} pending
           </Badge>
         </>
@@ -149,7 +149,7 @@ export default function AdminReferralsPage() {
             <Card key={item.label} className="border-border/70 bg-card/80">
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                  <Icon className="h-4 w-4 text-emerald-400" />
+                  <Icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   {item.label}
                 </CardTitle>
               </CardHeader>
@@ -239,7 +239,7 @@ export default function AdminReferralsPage() {
                     <TableCell>
                       {ref.bonusPaid ? (
                         <div>
-                          <div className="font-medium text-emerald-400">{formatCurrency(toNumber(ref.bonusAmount))}</div>
+                          <div className="font-medium text-emerald-600 dark:text-emerald-400">{formatCurrency(toNumber(ref.bonusAmount))}</div>
                           <div className="text-xs text-muted-foreground">Paid</div>
                         </div>
                       ) : (

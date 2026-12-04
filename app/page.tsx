@@ -201,34 +201,34 @@ export default function Home() {
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">{t.calculator.lockedNote}</p>
             </CardContent>
-            <div className="bg-[#0B2E26] p-5 text-[#f2ecd9] sm:p-7" aria-live="polite">
-              <div className="flex items-center justify-between gap-3 border-b border-dashed border-white/20 pb-3">
-                <span className="text-sm font-semibold text-[#d8d2bd]">{t.tiers.title}</span>
+            <div className="bg-white p-5 text-black dark:bg-[#0B2E26] dark:text-[#f2ecd9] sm:p-7" aria-live="polite">
+              <div className="flex items-center justify-between gap-3 border-b border-dashed border-black/15 pb-3 dark:border-white/20">
+                <span className="text-sm font-semibold text-black/70 dark:text-[#d8d2bd]">{t.tiers.title}</span>
                 <span className="rounded-full bg-[#E8C15A] px-3 py-1 text-xs font-extrabold text-[#0B2E26]">
                   {calcValid ? `${calcTierName} — ${calcTierPct}%` : "—"}
                 </span>
               </div>
-              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-white/20 py-3">
-                <span className="text-sm font-semibold text-[#d8d2bd]">{t.calculator.dailyProfit}</span>
-                <span className="font-serif text-2xl font-bold text-white">{calcValid ? formatUsdt(calc.dailyProfit) : "—"}</span>
+              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-black/15 py-3 dark:border-white/20">
+                <span className="text-sm font-semibold text-black/70 dark:text-[#d8d2bd]">{t.calculator.dailyProfit}</span>
+                <span className="font-serif text-2xl font-bold text-black dark:text-white">{calcValid ? formatUsdt(calc.dailyProfit) : "—"}</span>
               </div>
-              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-white/20 py-3">
-                <span className="text-sm font-semibold text-[#d8d2bd]">{t.calculator.day30Profit}</span>
-                <span className="font-serif text-2xl font-bold text-white">{calcValid ? formatUsdt(calc.dailyProfit * 30) : "—"}</span>
+              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-black/15 py-3 dark:border-white/20">
+                <span className="text-sm font-semibold text-black/70 dark:text-[#d8d2bd]">{t.calculator.day30Profit}</span>
+                <span className="font-serif text-2xl font-bold text-black dark:text-white">{calcValid ? formatUsdt(calc.dailyProfit * 30) : "—"}</span>
               </div>
-              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-white/20 py-3">
-                <span className="text-sm font-semibold text-[#d8d2bd]">{t.calculator.totalProfit}</span>
+              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-black/15 py-3 dark:border-white/20">
+                <span className="text-sm font-semibold text-black/70 dark:text-[#d8d2bd]">{t.calculator.totalProfit}</span>
                 <span className="font-serif text-3xl font-bold text-[#E8C15A]">{calcValid ? formatUsdt(calc.totalProfit) : "—"}</span>
               </div>
-              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-white/20 py-3">
-                <span className="text-sm font-semibold text-[#d8d2bd]">{t.calculator.totalReturn}</span>
-                <span className="font-serif text-2xl font-bold text-white">{calcValid ? formatUsdt(calc.totalReturn) : "—"}</span>
+              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-black/15 py-3 dark:border-white/20">
+                <span className="text-sm font-semibold text-black/70 dark:text-[#d8d2bd]">{t.calculator.totalReturn}</span>
+                <span className="font-serif text-2xl font-bold text-black dark:text-white">{calcValid ? formatUsdt(calc.totalReturn) : "—"}</span>
               </div>
-              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-white/20 py-3">
-                <span className="text-sm font-semibold text-[#d8d2bd]">{t.calculator.allocLabel}</span>
+              <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-black/15 py-3 dark:border-white/20">
+                <span className="text-sm font-semibold text-black/70 dark:text-[#d8d2bd]">{t.calculator.allocLabel}</span>
                 <span className="text-right text-sm font-bold text-[#E8C15A]">{t.calculator.allocValue}</span>
               </div>
-              <p className="pt-3 text-xs leading-relaxed text-white/60">
+              <p className="pt-3 text-xs leading-relaxed text-black/60 dark:text-white/60">
                 {t.calculator.riskShort}{" "}
                 <Link href="/risk-disclosure" className="font-semibold text-[#E8C15A] hover:underline">
                   {t.risk.readMore}
@@ -449,42 +449,42 @@ export default function Home() {
         </section>
 
         {/* ---------- Clients already earning — dark green band, preview layout ---------- */}
-        <section id="earnings" className="-mx-4 scroll-mt-28 bg-[#0B2E26] px-4 py-10 text-[#f2ecd9] sm:-mx-6 sm:px-6 sm:py-14">
+        <section id="earnings" className="-mx-4 scroll-mt-28 bg-white px-4 py-10 text-black dark:bg-[#0B2E26] dark:text-[#f2ecd9] sm:-mx-6 sm:px-6 sm:py-14">
           <div className="mx-auto max-w-7xl">
             <div className="mb-6 text-center">
-              <h2 className="font-serif text-2xl font-bold tracking-tight text-white sm:text-3xl">{t.earning.title}</h2>
-              <p className="mx-auto mt-2 max-w-2xl text-sm text-white/70 sm:text-base">{t.earning.subtitle}</p>
+              <h2 className="font-serif text-2xl font-bold tracking-tight text-black dark:text-white sm:text-3xl">{t.earning.title}</h2>
+              <p className="mx-auto mt-2 max-w-2xl text-sm text-black/70 dark:text-white/70 sm:text-base">{t.earning.subtitle}</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {t.earning.investors.map((inv) => {
                 const daily = calculateZamzamProfit(inv.invested).dailyProfit
                 const pct = Math.min(100, Math.round((inv.day / 60) * 100))
                 return (
-                  <div key={inv.location} className="rounded-2xl border border-white/10 bg-black/30 p-5">
-                    <h3 className="font-serif text-lg font-bold text-white">{inv.location}</h3>
+                  <div key={inv.location} className="rounded-2xl border border-black/10 bg-black/5 p-5 dark:border-white/10 dark:bg-black/30">
+                    <h3 className="font-serif text-lg font-bold text-black dark:text-white">{inv.location}</h3>
                     <dl className="mt-3 space-y-2 text-sm">
                       <div className="flex justify-between gap-2">
-                        <dt className="text-white/60">{t.earning.investedLabel}</dt>
-                        <dd className="font-bold text-white">{formatUsdt(inv.invested)}</dd>
+                        <dt className="text-black/60 dark:text-white/60">{t.earning.investedLabel}</dt>
+                        <dd className="font-bold text-black dark:text-white">{formatUsdt(inv.invested)}</dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-white/60">{t.earning.dailyLabel}</dt>
+                        <dt className="text-black/60 dark:text-white/60">{t.earning.dailyLabel}</dt>
                         <dd className="font-bold text-[#E8C15A]">{formatUsdt(daily)}</dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-white/60">{t.earning.earnedLabel}</dt>
+                        <dt className="text-black/60 dark:text-white/60">{t.earning.earnedLabel}</dt>
                         <dd className="font-bold text-[#E8C15A]">{formatUsdt(inv.earned, 2, 2)}</dd>
                       </div>
                     </dl>
                     <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15">
                       <div className="h-full rounded-full bg-[#E8C15A]" style={{ width: `${pct}%` }} />
                     </div>
-                    <p className="mt-2 text-xs text-white/70">{inv.progress}</p>
+                    <p className="mt-2 text-xs text-black/70 dark:text-white/70">{inv.progress}</p>
                   </div>
                 )
               })}
             </div>
-            <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-white/60">{t.earning.note}</p>
+            <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-black/60 dark:text-white/60">{t.earning.note}</p>
           </div>
         </section>
 

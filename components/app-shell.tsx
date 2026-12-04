@@ -46,7 +46,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isAdminChromeRoute) {
     return (
-      <div className="dark min-h-screen bg-background text-foreground">
+      <div className="min-h-screen bg-background text-foreground">
         <RoleRouteEnforcer />
         <UserOnboardingDialog />
         <ErrorBoundary>{children}</ErrorBoundary>

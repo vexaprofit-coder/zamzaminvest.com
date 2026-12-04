@@ -161,21 +161,21 @@ export function UserOnboardingDialog() {
       }}
     >
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto border border-[#C9A227]/40 bg-card p-0">
-        <div className="bg-[#0B2E26] px-5 pb-5 pt-5 text-white">
+        <div className="bg-white px-5 pb-5 pt-5 text-black dark:bg-[#0B2E26] dark:text-white">
           <div className="flex items-start justify-between gap-3">
-            <ZamzamLogo size="sm" showText={true} variant="light" />
+            <ZamzamLogo size="sm" showText={true} variant="colored" />
             <button
               type="button"
               onClick={dismiss}
               aria-label={t.user.dismiss}
-              className="rounded-full p-1.5 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+              className="rounded-full p-1.5 text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
           <DialogHeader className="mt-4 space-y-2 text-start">
             <DialogTitle className="text-2xl font-bold">{t.user.onboardingTitle}</DialogTitle>
-            <DialogDescription className="text-sm leading-6 text-white/75">{t.user.onboardingShort}</DialogDescription>
+            <DialogDescription className="text-sm leading-6 text-black/70 dark:text-white/75">{t.user.onboardingShort}</DialogDescription>
           </DialogHeader>
         </div>
 

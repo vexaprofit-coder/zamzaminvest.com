@@ -200,12 +200,12 @@ export default function AdminInvestmentsPage() {
           return (
             <Card key={item.label} className={statCardStyles[index] || statCardStyles[0]}>
               <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-200">
+                <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
                   <Icon className="h-4 w-4" />
                   {item.label}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-2xl font-semibold text-slate-50">{item.value}</CardContent>
+              <CardContent className="text-2xl font-semibold text-slate-900 dark:text-slate-50">{item.value}</CardContent>
             </Card>
           )
         })}

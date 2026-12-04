@@ -40,7 +40,7 @@ export function UserBottomNav({ onMenuClick }: { onMenuClick: () => void }) {
   return (
     <nav
       aria-label={t.user.menu}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#C9A227]/25 bg-[#0B2E26] pb-[env(safe-area-inset-bottom)] text-white lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#C9A227]/40 bg-white pb-[env(safe-area-inset-bottom)] text-black dark:border-[#C9A227]/25 dark:bg-[#0B2E26] dark:text-white lg:hidden"
     >
       <div className="grid grid-cols-5">
         {tabs.map((tab) => {
@@ -52,10 +52,10 @@ export function UserBottomNav({ onMenuClick }: { onMenuClick: () => void }) {
               href={tab.href}
               aria-current={active ? "page" : undefined}
               className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-2 transition-colors ${
-                active ? "text-[#E8C15A]" : "text-white/70 hover:text-white"
+                active ? "text-[#b98a2f] dark:text-[#E8C15A]" : "text-black/60 hover:text-black dark:text-white/70 dark:hover:text-white"
               }`}
             >
-              {active ? <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-[#E8C15A]" /> : null}
+              {active ? <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-[#C9A227]" /> : null}
               <Icon className="h-5 w-5 shrink-0" />
               <span className="max-w-full truncate text-[10px] font-medium leading-tight">{tab.label}</span>
             </Link>
@@ -65,7 +65,7 @@ export function UserBottomNav({ onMenuClick }: { onMenuClick: () => void }) {
           type="button"
           onClick={onMenuClick}
           aria-label={t.user.menu}
-          className="relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-2 text-white/70 transition-colors hover:text-white"
+          className="relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-2 text-black/60 transition-colors hover:text-black dark:text-white/70 dark:hover:text-white"
         >
           <Menu className="h-5 w-5 shrink-0" />
           <span className="max-w-full truncate text-[10px] font-medium leading-tight">{t.user.menu}</span>

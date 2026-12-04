@@ -203,7 +203,7 @@ export default function WalletPage() {
                   aria-pressed={txFilter === f.key}
                   className={`min-h-11 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors ${
                     txFilter === f.key
-                      ? "bg-[#0B2E26] text-[#E8C15A]"
+                      ? "bg-[#E8C15A] text-black dark:bg-[#0B2E26] dark:text-[#E8C15A]"
                       : "border border-border bg-muted/40 text-muted-foreground hover:text-foreground"
                   }`}
                 >

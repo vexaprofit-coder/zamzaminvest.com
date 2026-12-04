@@ -72,7 +72,7 @@ export const useZamzamLanguage = () => useContext(ZamzamLanguageContext)
 export function ZamzamLanguageSwitcher() {
   const { lang, setLang } = useZamzamLanguage()
   return (
-    <div className="flex items-center gap-1 rounded-full border border-white/25 bg-white/10 p-1" role="group" aria-label="Language">
+    <div className="flex items-center gap-1 rounded-full border border-black/15 bg-black/5 p-1 dark:border-white/25 dark:bg-white/10" role="group" aria-label="Language">
       {ZAMZAM_LANGUAGES.map((l) => (
         <button
           key={l.code}
@@ -83,7 +83,7 @@ export function ZamzamLanguageSwitcher() {
           className={`min-h-11 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
             lang === l.code
               ? "bg-[#E8C15A] text-black shadow-sm"
-              : "text-white/80 hover:text-white"
+              : "text-black/70 hover:text-black dark:text-white/80 dark:hover:text-white"
           }`}
         >
           {l.nativeLabel}
