@@ -38,7 +38,7 @@ import {
  */
 export default function AdminLoginPage() {
   const router = useRouter()
-  const { user, loading } = useAuth()
+  const { user, loading, refreshUser } = useAuth()
   const { t } = useZamzamLanguage()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -168,6 +168,11 @@ export default function AdminLoginPage() {
         // admin to Settings > Security to set a PIN.
         setAdminPinVerified(userId)
         setOtpGateActive(false)
+        // The auth listener already fired while the login gate was raised,
+        // so the user is still unpublished in context — re-publish it here
+        // (same pattern as the user OTP login) or the admin layout sees no
+        // user and bounces straight back to this page (login blink loop).
+        await refreshUser()
         const auth = getFirebaseAuth()
         const firebaseUser = auth?.currentUser
         if (!firebaseUser) throw new Error("Login failed. Please try again.")
@@ -224,6 +229,10 @@ export default function AdminLoginPage() {
     setPinLoading(true)
     try {
       await verifyAdminPin(pin.trim(), pendingUid)
+      // Gate lowered by verifyAdminPin, but the auth listener already fired
+      // while gated — re-publish the signed-in admin (see above) or the
+      // admin layout bounces back to this page.
+      await refreshUser()
       const auth = getFirebaseAuth()
       const firebaseUser = auth?.currentUser
       if (!firebaseUser) throw new Error("Login failed. Please try again.")

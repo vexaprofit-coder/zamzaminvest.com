@@ -307,11 +307,15 @@ export const login = async (email: string, password: string): Promise<{ user: Us
  * bcrypt hash of the PIN is stored, server-side in Firestore
  * (`admins/{uid}.pinHash`, written by POST /api/admin/pin/set) — the PIN
  * value itself is never written anywhere. The login gate (setOtpGateActive)
- * is raised after the password is accepted so the auth listener cannot
- * publish the user (and redirect to /admin) before the PIN step passes;
- * verifyAdminPin() lowers it on success. If no PIN hash exists yet
- * (bootstrap), the password-only login is allowed once and the admin is
- * redirected to Admin Settings > Security to set a PIN.
+ * is raised before sign-in so the auth listener cannot publish the user
+ * (and redirect to /admin) before the PIN step passes; verifyAdminPin()
+ * lowers it on success. If no PIN hash exists yet (bootstrap), the
+ * password-only login is allowed once and the admin is redirected to
+ * Admin Settings > Security to set a PIN. After the gate lowers, the
+ * login page must re-publish the user via the auth context's refreshUser()
+ * — the listener already fired while gated and will not fire again, so
+ * without it the admin layout sees no user and bounces to /admin-login
+ * (the login blink loop).
  * The /api/admin/login custom-token fallback is kept: it repairs admin
  * accounts whose Auth password drifted out of sync.
  */
@@ -331,6 +335,12 @@ export const initiateAdminLogin = async (
     if (!email || !password) {
       throw new Error("Email and password are required.")
     }
+
+    // Raise the login gate BEFORE signing in: the auth listener can fire
+    // the moment sign-in resolves, and raising it after (old position)
+    // left a race where the user was published before the PIN step.
+    // The catch below lowers it again on any failure.
+    setOtpGateActive(true)
 
     // Password sign-in, with the server repair fallback for accounts whose
     // Auth password drifted out of sync.
@@ -357,12 +367,6 @@ export const initiateAdminLogin = async (
       const session = await signInWithCustomToken(auth, fallbackResult.token)
       firebaseUser = session.user
     }
-
-    // Password accepted — raise the login gate FIRST so the auth listener
-    // cannot publish the user (and redirect to /admin) before the PIN
-    // step passes. verifyAdminPin() lowers it on success; the no-PIN
-    // bootstrap path lowers it in the caller.
-    setOtpGateActive(true)
 
     // Must be an admin account (and not suspended). A read failure is
     // treated as "not found" rather than leaking rule internals.
