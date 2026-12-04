@@ -8,12 +8,13 @@
  * for signed-in users (the dashboard is auth-gated).
  */
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Bot, MessageCircle, Send, X } from "lucide-react"
+import { Bot, Headset, MessageCircle, Send, X } from "lucide-react"
 
 import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import {
   buildGreeting,
+  detectChatIntent,
   type ChatSnapshot,
 } from "@/lib/chat-assistant"
 import {
@@ -21,9 +22,13 @@ import {
   loadChatSnapshot,
   markChatReadByUser,
   postAssistantMessage,
+  postUserMessageWithAssistantReply,
+  requestHumanHandover,
   sendUserChatMessage,
   subscribeToChatMessages,
+  subscribeToChatThread,
   type ChatMessage,
+  type ChatThread,
 } from "@/lib/chat-service"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,15 +40,26 @@ export function InvestmentAssistantChat() {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [snapshot, setSnapshot] = useState<ChatSnapshot | null>(null)
+  const [thread, setThread] = useState<ChatThread | null>(null)
   const [input, setInput] = useState("")
   const [sending, setSending] = useState(false)
   const [snapshotError, setSnapshotError] = useState(false)
   const [chatError, setChatError] = useState(false)
+  const [requestingHuman, setRequestingHuman] = useState(false)
+  const [showHandoverOffer, setShowHandoverOffer] = useState(false)
   const greetedRef = useRef(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const { toast } = useToast()
 
   const uid = user?.uid || (user as any)?.id || ""
+  // Human handover active — auto-replies are paused, the admin answers live.
+  const needsHuman = thread?.needsHuman === true
+
+  useEffect(() => {
+    if (!uid || !open) return
+    const unsubThread = subscribeToChatThread(uid, setThread)
+    return () => unsubThread()
+  }, [uid, open])
 
   useEffect(() => {
     if (!uid || !open) return
@@ -74,9 +90,10 @@ export function InvestmentAssistantChat() {
     }
   }, [uid, open])
 
-  // First open on an empty thread: post the live greeting once.
+  // First open on an empty thread: post the live greeting once. Never
+  // greet into a thread the admin is currently handling (needsHuman).
   useEffect(() => {
-    if (!open || !snapshot || greetedRef.current || messages.length > 0) return
+    if (!open || !snapshot || greetedRef.current || messages.length > 0 || needsHuman) return
     greetedRef.current = true
     const greeting = buildGreeting(t.chat, snapshot)
     void ensureChatDoc(
@@ -86,7 +103,7 @@ export function InvestmentAssistantChat() {
       lang,
     ).catch(() => undefined)
     void postAssistantMessage(uid, greeting).catch(() => undefined)
-  }, [open, snapshot, messages.length, t.chat, uid, user, lang])
+  }, [open, snapshot, messages.length, t.chat, uid, user, lang, needsHuman])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -100,12 +117,50 @@ export function InvestmentAssistantChat() {
     try {
       const snap = snapshot ?? (await loadChatSnapshot(uid))
       if (!snapshot) setSnapshot(snap)
+      // Human handover active: the message goes to the admin only.
+      if (needsHuman) {
+        await sendUserChatMessage(uid, clean, snap, t.chat, true)
+        return
+      }
+      // Typed request for a real person: offer the handover instead of a
+      // generic auto-reply, and highlight the button.
+      if (detectChatIntent(clean) === "human") {
+        await postUserMessageWithAssistantReply(uid, clean, t.chat.humanReply)
+        setShowHandoverOffer(true)
+        return
+      }
       await sendUserChatMessage(uid, clean, snap, t.chat)
     } catch (error) {
       console.error("Chat send failed:", error)
       toast({ title: "Message not sent", description: "Please try again in a moment.", variant: "destructive" })
     } finally {
       setSending(false)
+    }
+  }
+
+  // "Talk to a live person": flag the thread, post the request + the
+  // assistant's connecting message. Auto-replies stop until the admin
+  // hands the thread back.
+  const requestHuman = async () => {
+    if (!uid || requestingHuman || needsHuman) return
+    setRequestingHuman(true)
+    try {
+      const snap = snapshot ?? (await loadChatSnapshot(uid))
+      if (!snapshot) setSnapshot(snap)
+      await requestHumanHandover(
+        uid,
+        snap.displayName,
+        (user as any)?.email || "",
+        lang,
+        t.chat.humanRequest,
+        t.chat.humanConnecting,
+      )
+      setShowHandoverOffer(false)
+    } catch (error) {
+      console.error("Human handover request failed:", error)
+      toast({ title: "Request failed", description: "Please try again in a moment.", variant: "destructive" })
+    } finally {
+      setRequestingHuman(false)
     }
   }
 
@@ -120,14 +175,14 @@ export function InvestmentAssistantChat() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t.chat.title}
-          className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] text-black shadow-xl transition hover:scale-105"
+          className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] text-black shadow-xl transition hover:scale-105"
         >
           <MessageCircle className="h-6 w-6" />
         </button>
       ) : null}
 
       {open ? (
-        <div className="fixed bottom-5 right-5 z-50 flex h-[540px] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-2xl">
+        <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-[min(540px,calc(100dvh-6rem))] max-h-[calc(100dvh-6rem)] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-2xl">
           <div className="flex items-center gap-3 border-b border-border/60 bg-[#0B2E26] px-4 py-3 text-white">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E8C15A]/20">
               <Bot className="h-5 w-5 text-[#E8C15A]" />
@@ -136,10 +191,10 @@ export function InvestmentAssistantChat() {
               <p className="truncate text-sm font-bold">{t.chat.title}</p>
               <p className="flex items-center gap-1.5 text-[11px] text-white/70">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                {t.chat.online}
+                {needsHuman ? t.chat.humanActive : t.chat.online}
               </p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="rounded-full p-1.5 hover:bg-white/10">
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -168,13 +223,33 @@ export function InvestmentAssistantChat() {
           </div>
 
           <div className="border-t border-border/60 bg-card p-3">
+            {needsHuman ? (
+              <p className="mb-2 flex items-start gap-2 rounded-xl border border-[#C9A227]/50 bg-[#f3e8cf]/60 px-3 py-2.5 text-xs leading-relaxed text-foreground dark:bg-amber-400/10">
+                <Headset className="mt-0.5 h-4 w-4 shrink-0 text-[#b98a2f]" />
+                {t.chat.humanActive}
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void requestHuman()}
+                disabled={requestingHuman}
+                className={`mb-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition ${
+                  showHandoverOffer
+                    ? "animate-pulse border-[#C9A227] bg-[#E8C15A]/20 text-[#b98a2f]"
+                    : "border-[#C9A227]/60 bg-transparent text-[#b98a2f] hover:bg-[#E8C15A]/10"
+                }`}
+              >
+                <Headset className="h-4 w-4 shrink-0" />
+                {requestingHuman ? t.common.loading : t.chat.talkToPerson}
+              </button>
+            )}
             <div className="mb-2 flex flex-wrap gap-1.5">
               {suggestions.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium hover:border-[#C9A227] hover:text-[#C9A227]"
+                  className="flex min-h-[44px] items-center rounded-full border border-border bg-muted/40 px-3.5 py-2 text-xs font-medium hover:border-[#C9A227] hover:text-[#C9A227]"
                 >
                   {s}
                 </button>

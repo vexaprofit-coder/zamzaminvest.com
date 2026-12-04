@@ -259,6 +259,15 @@ export const en = {
     upsellReply:
       "Congratulations {name}! Your {amount} investment is now active in {tier} ({rate}% target — {daily} per day). {nextTierLine} Daily profit is credited every day and can be withdrawn as it lands. Targets are not guaranteed — actual results vary.",
     suggestions: ["My profit", "My tier", "Days left", "Withdraw", "Referrals"],
+    talkToPerson: "Talk to a live person",
+    humanRequest: "I'd like to talk to a live person.",
+    humanConnecting:
+      "Connecting you to our team — a real person will reply here shortly. Feel free to type your question while you wait.",
+    humanActive: "You're talking to our team — a real person will reply here shortly.",
+    humanReply:
+      "It sounds like you'd like a real person — tap “Talk to a live person” below and our team will reply here. Or keep asking me about your profit, tiers or withdrawals.",
+    humanResolved:
+      "Thanks — you're back with the assistant. Ask me about your profit, tiers, withdrawals or deposits.",
   },
 
   common: {
@@ -580,6 +589,15 @@ export const ar: ZamzamDict = {
     upsellReply:
       "تهانينا {name}! استثمارك {amount} أصبح نشطًا في فئة {tier} (هدف {rate}٪ — {daily} يوميًا). {nextTierLine} الربح اليومي يُضاف كل يوم ويمكن سحبه عند وصوله. الأهداف ليست مضمونة — النتائج الفعلية قد تختلف.",
     suggestions: ["ربحي", "فئتي", "الأيام المتبقية", "السحب", "الإحالات"],
+    talkToPerson: "تحدث مع شخص حقيقي",
+    humanRequest: "أريد التحدث مع شخص حقيقي.",
+    humanConnecting:
+      "جارٍ تحويلك إلى فريقنا — سيرد عليك شخص حقيقي هنا قريبًا. يمكنك كتابة سؤالك أثناء الانتظار.",
+    humanActive: "أنت تتحدث مع فريقنا الآن — سيرد عليك شخص حقيقي هنا قريبًا.",
+    humanReply:
+      "يبدو أنك تريد شخصًا حقيقيًا — اضغط «تحدث مع شخص حقيقي» بالأسفل وسيرد عليك فريقنا هنا. أو واصل سؤالي عن ربحك أو فئاتك أو سحوباتك.",
+    humanResolved:
+      "شكرًا — عدت إلى المساعد. اسألني عن ربحك أو فئاتك أو سحوباتك أو إيداعاتك.",
   },
 
   common: {
@@ -901,6 +919,15 @@ export const ur: ZamzamDict = {
     upsellReply:
       "مبارک ہو {name}! آپ کی {amount} سرمایہ کاری اب {tier} میں فعال ہے ({rate}٪ ہدف — روزانہ {daily})۔ {nextTierLine} روزانہ منافع ہر دن جمع ہوتا ہے اور آتے ہی نکالا جا سکتا ہے۔ اہداف کی ضمانت نہیں — اصل نتائج مختلف ہو سکتے ہیں۔",
     suggestions: ["میرا منافع", "میرا ٹیئر", "باقی دن", "نکاسی", "ریفرلز"],
+    talkToPerson: "لائیو شخص سے بات کریں",
+    humanRequest: "میں لائیو شخص سے بات کرنا چاہتا ہوں۔",
+    humanConnecting:
+      "آپ کو ہماری ٹیم سے جوڑا جا رہا ہے — ایک لائیو شخص جلد یہیں جواب دے گا۔ انتظار کے دوران اپنا سوال لکھ سکتے ہیں۔",
+    humanActive: "آپ ہماری ٹیم سے بات کر رہے ہیں — ایک لائیو شخص جلد یہیں جواب دے گا۔",
+    humanReply:
+      "لگتا ہے آپ کسی اصلی شخص سے بات کرنا چاہتے ہیں — نیچے «لائیو شخص سے بات کریں» دبائیں، ہماری ٹیم یہیں جواب دے گی۔ یا منافع، ٹیئر یا نکاسی کے بارے میں مجھ سے پوچھتے رہیں۔",
+    humanResolved:
+      "شکریہ — آپ واپس اسسٹنٹ کے ساتھ ہیں۔ اپنے منافع، ٹیئر، نکاسی یا جمع کے بارے میں پوچھیں۔",
   },
 
   common: {

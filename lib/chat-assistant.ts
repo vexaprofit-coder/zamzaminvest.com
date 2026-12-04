@@ -57,6 +57,8 @@ export type ChatTemplates = {
   referralReply: string
   helpReply: string
   upsellReply: string
+  humanReply: string
+  humanResolved: string
 }
 
 export type ChatIntent =
@@ -70,8 +72,21 @@ export type ChatIntent =
   | "days"
   | "referral"
   | "help"
+  | "human"
 
 const KEYWORDS: Record<ChatIntent, string[]> = {
+  // "human" is checked FIRST in detectChatIntent so "I want a human about
+  // my profit" offers the handover instead of answering profit. NOTE: bare
+  // "live" is deliberately NOT a keyword — "my live profit" must still
+  // answer profit; only "live person / live agent / live chat" count.
+  human: [
+    "human", "real person", "live person", "live agent", "live chat", "talk to someone",
+    "speak to someone", "speak to a", "talk to a", "agent", "representative",
+    "customer service", "support team", "contact support", "someone real", "person",
+    "support", "شخص حقيقي", "انسان", "موظف", "وكيل", "الدعم", "تحدث مع", "أريد التحدث",
+    "ممثل", "خدمة العملاء", "لائیو شخص", "اصلی شخص", "ایجنٹ", "سپورٹ", "نمائندہ",
+    "کسی سے بات", "شخص سے بات",
+  ],
   greeting: ["hello", "hi", "hey", "salam", "aoa", "assalam", "السلام", "سلام", "مرحبا", "ہیلو", "سلام"],
   profit: ["profit", "earn", "earning", "earned", "income", "ربح", "أرباح", "منافع", "منافع", "کمایا", "کمائی", "منافع"],
   tier: ["tier", "level", "upgrade", "فئة", "الفئة", "ترقية", "ٹیئر", "لیول", "اپ گریڈ"],
@@ -86,9 +101,9 @@ const KEYWORDS: Record<ChatIntent, string[]> = {
 
 export const detectChatIntent = (text: string): ChatIntent => {
   const hay = ` ${text.toLowerCase()} `
-  // Check specific intents before the generic ones; greeting last-ish so a
-  // "hello, what is my profit?" still answers profit.
-  const order: ChatIntent[] = ["profit", "tier", "withdraw", "deposit", "capital", "days", "referral", "invest", "help", "greeting"]
+  // Human handover first — a request for a real person beats every other
+  // intent. Greeting last-ish so "hello, what is my profit?" still answers profit.
+  const order: ChatIntent[] = ["human", "profit", "tier", "withdraw", "deposit", "capital", "days", "referral", "invest", "help", "greeting"]
   for (const intent of order) {
     if (KEYWORDS[intent].some((k) => hay.includes(k.toLowerCase()))) return intent
   }
@@ -165,6 +180,8 @@ export const generateAssistantReply = (
   const daysLeft = first ? first.daysLeft : 0
 
   switch (intent) {
+    case "human":
+      return t.humanReply
     case "greeting":
       return buildGreeting(t, snapshot)
     case "profit":

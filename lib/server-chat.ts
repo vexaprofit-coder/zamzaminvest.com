@@ -71,6 +71,9 @@ export const sendInvestmentActivatedChatMessage = async (input: {
 }) => {
   const db = getDb()
   const chatSnap = await db.collection("chats").doc(input.userId).get().catch(() => null)
+  // Human handover active — the admin is handling this thread; the
+  // assistant stays silent until the admin hands it back.
+  if (chatSnap?.data?.()?.needsHuman === true) return null
   const language = String(chatSnap?.data?.()?.language || "en")
   const t = templatesFor(language)
 
@@ -105,6 +108,9 @@ export const sendCycleEndingReminder = async (input: {
 }) => {
   const db = getDb()
   const chatSnap = await db.collection("chats").doc(input.userId).get().catch(() => null)
+  // Human handover active — the admin is handling this thread; the
+  // assistant stays silent until the admin hands it back.
+  if (chatSnap?.data?.()?.needsHuman === true) return null
   const language = String(chatSnap?.data?.()?.language || "en")
   const t = templatesFor(language)
   void t

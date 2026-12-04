@@ -7,7 +7,7 @@
  * (POST /api/chat/admin-reply verifies the admin role and notifies the user).
  */
 import { useEffect, useMemo, useState } from "react"
-import { MessageCircle, RefreshCw, Send } from "lucide-react"
+import { Headset, MessageCircle, RefreshCw, RotateCcw, Send } from "lucide-react"
 
 import { PageShell } from "@/components/ui/page-shell"
 import { Badge } from "@/components/ui/badge"
@@ -18,6 +18,7 @@ import { useToast } from "@/components/ui/use-toast"
 import {
   loadChatSnapshot,
   markChatReadByAdmin,
+  resolveHumanHandover,
   sendAdminChatReply,
   subscribeToAllChats,
   subscribeToChatMessages,
@@ -36,6 +37,7 @@ export default function AdminChatsPage() {
   const [reply, setReply] = useState("")
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [resolving, setResolving] = useState(false)
 
   useEffect(() => {
     const unsub = subscribeToAllChats((rows) => {
@@ -57,6 +59,13 @@ export default function AdminChatsPage() {
 
   const selected = useMemo(() => threads.find((t) => t.userId === selectedId) || null, [threads, selectedId])
 
+  // Threads asking for a human sort first (stable sort keeps the
+  // newest-first order inside each group).
+  const sortedThreads = useMemo(
+    () => [...threads].sort((a, b) => Number(b.needsHuman || false) - Number(a.needsHuman || false)),
+    [threads],
+  )
+
   const sendReply = async () => {
     const clean = reply.trim()
     if (!clean || !selectedId || sending) return
@@ -68,6 +77,21 @@ export default function AdminChatsPage() {
       toast({ title: "Reply failed", description: error?.message || "Could not send the reply.", variant: "destructive" })
     } finally {
       setSending(false)
+    }
+  }
+
+  // Hand the thread back to auto-replies: clears needsHuman and posts the
+  // assistant's hand-back message in the user's language (server-side).
+  const resolveHandover = async () => {
+    if (!selectedId || resolving) return
+    setResolving(true)
+    try {
+      await resolveHumanHandover(selectedId)
+      toast({ title: "Handed back to auto-replies", description: "The assistant will answer this thread again." })
+    } catch (error: any) {
+      toast({ title: "Could not hand back", description: error?.message || "Please try again.", variant: "destructive" })
+    } finally {
+      setResolving(false)
     }
   }
 
@@ -93,7 +117,7 @@ export default function AdminChatsPage() {
             ) : threads.length === 0 ? (
               <p className="text-sm text-muted-foreground">No chats yet. Threads appear when a user opens the assistant.</p>
             ) : (
-              threads.map((t) => (
+              sortedThreads.map((t) => (
                 <button
                   key={t.userId}
                   type="button"
@@ -104,7 +128,14 @@ export default function AdminChatsPage() {
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-semibold">{t.userName || t.userEmail || t.userId}</span>
-                    {t.unreadAdmin ? <Badge className="bg-[#C9A227] text-black">{t.unreadAdmin} new</Badge> : null}
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      {t.needsHuman ? (
+                        <Badge className="bg-red-600 text-white hover:bg-red-600">
+                          <Headset className="mr-1 h-3 w-3" /> Needs human
+                        </Badge>
+                      ) : null}
+                      {t.unreadAdmin ? <Badge className="bg-[#C9A227] text-black">{t.unreadAdmin} new</Badge> : null}
+                    </span>
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-muted-foreground">{t.userEmail}</span>
                   <span className="mt-1 block truncate text-xs text-muted-foreground">{t.lastMessage || "—"}</span>
@@ -122,8 +153,30 @@ export default function AdminChatsPage() {
           ) : (
             <>
               <CardHeader className="border-b border-border/60">
-                <CardTitle className="text-base">{selected.userName || selected.userEmail}</CardTitle>
+                <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                  {selected.userName || selected.userEmail}
+                  {selected.needsHuman ? (
+                    <Badge className="bg-red-600 text-white hover:bg-red-600">
+                      <Headset className="mr-1 h-3 w-3" /> Needs human — auto-replies paused
+                    </Badge>
+                  ) : null}
+                </CardTitle>
                 <p className="text-xs text-muted-foreground">{selected.userEmail}</p>
+                {selected.needsHuman ? (
+                  <div className="mt-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void resolveHandover()}
+                      disabled={resolving}
+                      className="gap-2 border-[#C9A227]/60 text-[#b98a2f] hover:bg-[#E8C15A]/10"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      {resolving ? "Handing back…" : "Resolve — hand back to auto-replies"}
+                    </Button>
+                  </div>
+                ) : null}
                 {snapshot ? (
                   <div className="mt-3 grid gap-2 text-xs sm:grid-cols-4">
                     <div className="rounded-lg bg-muted/30 p-2.5">

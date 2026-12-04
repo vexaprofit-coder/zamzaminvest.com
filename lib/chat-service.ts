@@ -20,6 +20,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   limit,
   onSnapshot,
   orderBy,
@@ -59,6 +60,10 @@ export interface ChatThread {
   unreadAdmin?: number
   unreadUser?: number
   language?: string
+  // Human handover (2026-12-04): true while the user asked for a live
+  // person — auto-replies are paused until the admin resolves it.
+  needsHuman?: boolean
+  humanRequestedAt?: any
 }
 
 const getDb = () => {
@@ -152,6 +157,34 @@ export const ensureChatDoc = async (userId: string, userName: string, userEmail:
   )
 }
 
+/** Live subscription to one thread doc (needsHuman flag, unread counts). */
+export const subscribeToChatThread = (userId: string, cb: (thread: ChatThread | null) => void) => {
+  const db = getDb()
+  return onSnapshot(
+    doc(db, "chats", userId),
+    (snap) => {
+      if (!snap.exists()) {
+        cb(null)
+        return
+      }
+      const data = snap.data() || {}
+      cb({
+        userId: snap.id,
+        userName: String(data.userName || ""),
+        userEmail: String(data.userEmail || ""),
+        lastMessage: String(data.lastMessage || ""),
+        lastMessageAt: data.lastMessageAt || null,
+        unreadAdmin: Number(data.unreadAdmin || 0),
+        unreadUser: Number(data.unreadUser || 0),
+        language: String(data.language || "en"),
+        needsHuman: data.needsHuman === true,
+        humanRequestedAt: data.humanRequestedAt || null,
+      })
+    },
+    () => cb(null),
+  )
+}
+
 /** Live subscription to one user's messages (sorted client-side, no composite index needed). */
 export const subscribeToChatMessages = (
   userId: string,
@@ -222,11 +255,127 @@ export const postAssistantMessage = async (userId: string, text: string) => {
   )
 }
 
+/**
+ * Post a user message plus a fixed assistant reply (no rule-based answer).
+ * Used for the human-handover offer: the assistant offers the handover
+ * instead of answering the question itself.
+ */
+export const postUserMessageWithAssistantReply = async (
+  userId: string,
+  userText: string,
+  replyText: string,
+) => {
+  const db = getDb()
+  const clean = userText.trim()
+  if (!clean) return
+  await addDoc(collection(db, "chatMessages"), {
+    chatId: userId,
+    userId,
+    sender: "user",
+    text: clean,
+    createdAt: serverTimestamp(),
+    readByUser: true,
+    readByAdmin: false,
+  })
+  await addDoc(collection(db, "chatMessages"), {
+    chatId: userId,
+    userId,
+    sender: "assistant",
+    text: replyText,
+    createdAt: serverTimestamp(),
+    readByUser: false,
+    readByAdmin: true,
+  })
+  await setDoc(
+    doc(db, "chats", userId),
+    {
+      userId,
+      lastMessage: replyText.slice(0, 200),
+      lastMessageAt: serverTimestamp(),
+      unreadAdmin: increment(1),
+      unreadUser: 1,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  )
+}
+
+/**
+ * Human handover (2026-12-04): the user asked for a live person. Posts
+ * their request + the assistant's connecting message, flags the thread
+ * (needsHuman) so the admin inbox shows it first, and pauses auto-replies
+ * until the admin resolves it. Works under the live rules — the owner may
+ * update their own chats doc, no rule change needed.
+ */
+export const requestHumanHandover = async (
+  userId: string,
+  userName: string,
+  userEmail: string,
+  language: string,
+  requestText: string,
+  connectingText: string,
+) => {
+  const db = getDb()
+  await addDoc(collection(db, "chatMessages"), {
+    chatId: userId,
+    userId,
+    sender: "user",
+    text: requestText,
+    createdAt: serverTimestamp(),
+    readByUser: true,
+    readByAdmin: false,
+  })
+  await addDoc(collection(db, "chatMessages"), {
+    chatId: userId,
+    userId,
+    sender: "assistant",
+    text: connectingText,
+    createdAt: serverTimestamp(),
+    readByUser: false,
+    readByAdmin: true,
+  })
+  await setDoc(
+    doc(db, "chats", userId),
+    {
+      userId,
+      userName,
+      userEmail,
+      language,
+      needsHuman: true,
+      humanRequestedAt: serverTimestamp(),
+      lastMessage: connectingText.slice(0, 200),
+      lastMessageAt: serverTimestamp(),
+      unreadAdmin: increment(1),
+      unreadUser: 1,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  )
+}
+
+/** Admin hands the thread back to auto-replies (via the API route — the
+ * server verifies the admin role, clears needsHuman and posts the
+ * assistant's hand-back message). */
+export const resolveHumanHandover = async (userId: string) => {
+  const auth = getFirebaseAuth()
+  const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+  if (!token) throw new Error("Admin sign-in required")
+  const res = await fetch("/api/chat/resolve-human", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ userId }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data?.error || "Failed to hand back to auto-replies")
+  return data
+}
+
 export const sendUserChatMessage = async (
   userId: string,
   text: string,
   snapshot: ChatSnapshot,
   templates: ChatTemplates,
+  paused = false,
 ) => {
   const db = getDb()
   const clean = text.trim()
@@ -241,6 +390,22 @@ export const sendUserChatMessage = async (
     readByUser: true,
     readByAdmin: false,
   })
+  // While a human handover is active the message goes to the admin only —
+  // no auto-reply. The admin answers in the same thread.
+  if (paused) {
+    await setDoc(
+      doc(db, "chats", userId),
+      {
+        userId,
+        lastMessage: clean.slice(0, 200),
+        lastMessageAt: serverTimestamp(),
+        unreadAdmin: increment(1),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true },
+    )
+    return
+  }
   const reply = generateAssistantReply(templates, clean, snapshot)
   await addDoc(collection(db, "chatMessages"), {
     chatId: userId,
@@ -282,6 +447,8 @@ export const subscribeToAllChats = (cb: (threads: ChatThread[]) => void) => {
           unreadAdmin: Number(data.unreadAdmin || 0),
           unreadUser: Number(data.unreadUser || 0),
           language: String(data.language || "en"),
+          needsHuman: data.needsHuman === true,
+          humanRequestedAt: data.humanRequestedAt || null,
         }
       }),
     )
