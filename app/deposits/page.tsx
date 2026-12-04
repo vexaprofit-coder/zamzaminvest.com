@@ -10,6 +10,7 @@ import { formatDateTime } from "@/lib/formatting"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { PageShell } from "@/components/ui/page-shell"
+import { RowsSkeleton } from "@/components/ui/page-skeletons"
 
 interface Deposit {
   id: string
@@ -100,7 +101,7 @@ export default function DepositsPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading deposits…</p>
+            <RowsSkeleton count={3} />
           ) : deposits.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center">
               <p className="text-sm text-muted-foreground">No deposits yet.</p>

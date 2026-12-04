@@ -18,10 +18,18 @@ import {
   saveUserProfile,
   type UserSettings,
 } from "@/lib/user-settings-service"
-import { getFirebaseAuth } from "@/lib/firebase"
+import { getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase"
+import { doc, getDoc } from "firebase/firestore"
+import { getUserInvestments } from "@/lib/investment-service"
+import { levelTotalInvested } from "@/lib/levels"
+import { resolveAvatarSrc } from "@/lib/avatar"
+import { AvatarPicker } from "@/components/avatar-picker"
+import { LevelCard } from "@/components/level-card"
 import { useZamzamLanguage, ZamzamLanguageSwitcher } from "@/components/zamzam-language-provider"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { PageShell } from "@/components/ui/page-shell"
+import { RowsSkeleton } from "@/components/ui/page-skeletons"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import EmailActivationManager from "@/components/email-activation-manager"
 
@@ -77,6 +85,10 @@ export default function SettingsPage() {
   const [displayName, setDisplayName] = useState("")
   const [phone, setPhone] = useState("")
   const [settings, setSettings] = useState<UserSettings | null>(null)
+  // Profile photo / preset avatar + level (2026-12-04, Task F).
+  const [avatar, setAvatar] = useState<string | null>(null)
+  const [levelTotal, setLevelTotal] = useState(0)
+  const [extrasLoading, setExtrasLoading] = useState(true)
 
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
@@ -89,6 +101,10 @@ export default function SettingsPage() {
       router.push("/login")
       return
     }
+    // (E) The settings fetch and the avatar/level fetch used to run
+    // SEQUENTIALLY (avatar waited for settings) — now they run in
+    // parallel, and neither blocks first paint: the shell renders
+    // immediately with skeletons (see below).
     const load = async () => {
       try {
         const s = await fetchSettings()
@@ -102,7 +118,26 @@ export default function SettingsPage() {
         setLoading(false)
       }
     }
+    const loadExtras = async () => {
+      // Avatar preset + level total load independently of settings prefs.
+      try {
+        const uid = user.uid || user.id
+        const db = getFirebaseFirestore()
+        if (db && uid) {
+          const snap = await getDoc(doc(db, "users", uid))
+          const a = snap.data()?.avatar
+          if (typeof a === "string") setAvatar(a)
+        }
+        const inv = await getUserInvestments(uid)
+        setLevelTotal(levelTotalInvested(inv as { amount?: unknown; status?: string }[]))
+      } catch (error) {
+        console.error("Failed to load avatar/level:", error)
+      } finally {
+        setExtrasLoading(false)
+      }
+    }
     load()
+    loadExtras()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading, router])
 
@@ -169,25 +204,31 @@ export default function SettingsPage() {
     }
   }
 
-  if (authLoading || loading) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t.common.loading}</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
-    )
-  }
+  // (E) Shell-first: header + static cards (language, appearance,
+  // password, email) render immediately. Data-driven areas show skeletons
+  // until their fetch lands; the profile inputs stay skeleton until the
+  // settings fetch fills them, so typed text is never clobbered by a
+  // late fetch.
+  const isLoading = authLoading || loading
 
   return (
     <PageShell eyebrow="Account" title={t.user.settingsTitle} description={t.user.settingsSubtitle} className="max-w-4xl">
       {/* Zamzam identity header */}
+      {authLoading || !user ? (
+        <Card className="overflow-hidden border border-[#C9A227]/30 bg-white dark:bg-[#0B2E26]">
+          <CardContent className="flex flex-wrap items-center gap-4 p-5 sm:p-6">
+            <Skeleton className="h-16 w-16 rounded-full" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-4 w-56" />
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
       <Card className="overflow-hidden border border-[#C9A227]/30 bg-white text-black dark:bg-[#0B2E26] dark:text-white">
         <CardContent className="flex flex-wrap items-center gap-4 p-5 sm:p-6">
           <Avatar className="h-16 w-16 border-2 border-[#E8C15A]/60">
-            <AvatarImage src={user?.photoURL || ""} alt={user?.displayName || user?.email || ""} />
+            <AvatarImage src={resolveAvatarSrc(user?.photoURL, avatar)} alt={user?.displayName || user?.email || ""} />
             <AvatarFallback className="bg-[#E8C15A] text-xl font-bold text-black">
               {user?.displayName?.charAt(0) || user?.email?.charAt(0) || "U"}
             </AvatarFallback>
@@ -206,6 +247,34 @@ export default function SettingsPage() {
           </span>
         </CardContent>
       </Card>
+      )}
+
+      {/* Profile photo + preset avatars (2026-12-04, Task F). */}
+      <Card className="border border-border/70 bg-card/85">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <User className="h-5 w-5 text-emerald-500" /> {t.user.profilePhoto}
+          </CardTitle>
+          <CardDescription>{t.user.photoHint}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {user ? (
+            <AvatarPicker
+              userId={user.uid || user.id}
+              photoURL={user.photoURL ?? null}
+              avatar={avatar}
+              displayName={user.displayName || user.email || ""}
+              onPhotoChange={() => refreshUser()}
+              onAvatarChange={(id) => setAvatar(id)}
+            />
+          ) : (
+            <RowsSkeleton count={2} />
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Investor level (2026-12-04, Task F). */}
+      {extrasLoading ? <Skeleton className="h-[76px] w-full rounded-2xl" /> : <LevelCard totalInvested={levelTotal} />}
 
       <Card className="border border-border/70 bg-card/85">
         <CardHeader>
@@ -215,6 +284,15 @@ export default function SettingsPage() {
           <CardDescription>Your name and phone number as shown on your account.</CardDescription>
         </CardHeader>
         <CardContent>
+          {isLoading ? (
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-11 w-full" />
+              </div>
+              <Skeleton className="h-11 w-36" />
+            </div>
+          ) : (
           <form onSubmit={handleSaveProfile} className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -231,6 +309,7 @@ export default function SettingsPage() {
               {t.user.saveProfile}
             </Button>
           </form>
+          )}
         </CardContent>
       </Card>
 
@@ -272,7 +351,9 @@ export default function SettingsPage() {
           <CardDescription>Choose which updates you receive. {savingPrefs ? "Saving…" : ""}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {(
+          {isLoading ? (
+            <RowsSkeleton count={3} />
+          ) : (
             [
               { key: "emailNotifications", label: "Email notifications", hint: "Deposit, withdrawal and profit updates by email." },
               { key: "withdrawalNotifications", label: "Withdrawal notifications", hint: "Status changes on your withdrawal requests." },

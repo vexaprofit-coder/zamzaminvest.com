@@ -14,6 +14,12 @@ import { ensureAdminInitialized } from "@/lib/firebase-admin"
 
 export const runtime = "nodejs"
 
+const parseAllowlist = (value?: string) =>
+  (value || "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+
 const SAMPLE_USER = {
   userId: "preview",
   email: "preview@zamzaminvest.com",
@@ -46,6 +52,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
+    // ADMIN_EMAILS allowlist — same pattern as /api/admin/process-withdrawal
+    // and /api/admin/authorize. No-op when the env var is unset.
+    const allowlist = parseAllowlist(process.env.ADMIN_EMAILS)
+    const email = (decoded.email || "").toLowerCase()
+    if (allowlist.length > 0 && !allowlist.includes(email)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
     const body = await request.json().catch(() => ({}))
     const templateKey = String(body?.templateKey || "reactivation") as EmailTemplateKey
     const subject = String(body?.subject || "")
@@ -55,6 +69,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, subject: built.subject, html: built.html })
   } catch (error: any) {
     console.error("[ADMIN_EMAIL_PREVIEW]", error)
-    return NextResponse.json({ error: error?.message || "Failed to build preview" }, { status: 500 })
+    return NextResponse.json({ error: "Failed to build preview" }, { status: 500 })
   }
 }

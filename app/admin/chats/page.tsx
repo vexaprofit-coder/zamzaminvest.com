@@ -7,7 +7,7 @@
  * (POST /api/chat/admin-reply verifies the admin role and notifies the user).
  */
 import { useEffect, useMemo, useState } from "react"
-import { Headset, MessageCircle, RefreshCw, RotateCcw, Send } from "lucide-react"
+import { Headset, MessageCircle, RefreshCw, RotateCcw, Send, Star, XCircle } from "lucide-react"
 
 import { PageShell } from "@/components/ui/page-shell"
 import { Badge } from "@/components/ui/badge"
@@ -16,6 +16,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/components/ui/use-toast"
 import {
+  closeChatByAdmin,
+  isChatThreadClosed,
   loadChatSnapshot,
   markChatReadByAdmin,
   resolveHumanHandover,
@@ -23,10 +25,10 @@ import {
   subscribeToAllChats,
   subscribeToChatMessages,
   type ChatMessage,
-  type ChatSnapshot,
   type ChatThread,
 } from "@/lib/chat-service"
 import { formatCurrency, formatDate } from "@/lib/formatting"
+import type { ChatSnapshot } from "@/lib/chat-assistant"
 
 export default function AdminChatsPage() {
   const { toast } = useToast()
@@ -38,6 +40,7 @@ export default function AdminChatsPage() {
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(true)
   const [resolving, setResolving] = useState(false)
+  const [closing, setClosing] = useState(false)
 
   useEffect(() => {
     const unsub = subscribeToAllChats((rows) => {
@@ -60,9 +63,14 @@ export default function AdminChatsPage() {
   const selected = useMemo(() => threads.find((t) => t.userId === selectedId) || null, [threads, selectedId])
 
   // Threads asking for a human sort first (stable sort keeps the
-  // newest-first order inside each group).
+  // newest-first order inside each group); closed threads sort last.
   const sortedThreads = useMemo(
-    () => [...threads].sort((a, b) => Number(b.needsHuman || false) - Number(a.needsHuman || false)),
+    () =>
+      [...threads].sort(
+        (a, b) =>
+          Number(b.needsHuman || false) - Number(a.needsHuman || false) ||
+          Number(isChatThreadClosed(a)) - Number(isChatThreadClosed(b)),
+      ),
     [threads],
   )
 
@@ -92,6 +100,22 @@ export default function AdminChatsPage() {
       toast({ title: "Could not hand back", description: error?.message || "Please try again.", variant: "destructive" })
     } finally {
       setResolving(false)
+    }
+  }
+
+  // Close the thread (SEPARATE from resolve): posts the closing reply
+  // from support and ends the thread — the user sees "This chat is
+  // closed" + the 5-star rating prompt and can start a new chat.
+  const closeChat = async () => {
+    if (!selectedId || closing) return
+    setClosing(true)
+    try {
+      await closeChatByAdmin(selectedId)
+      toast({ title: "Chat closed", description: "The closing reply was posted and the thread is closed." })
+    } catch (error: any) {
+      toast({ title: "Could not close the chat", description: error?.message || "Please try again.", variant: "destructive" })
+    } finally {
+      setClosing(false)
     }
   }
 
@@ -134,6 +158,16 @@ export default function AdminChatsPage() {
                           <Headset className="mr-1 h-3 w-3" /> Needs human
                         </Badge>
                       ) : null}
+                      {isChatThreadClosed(t) ? (
+                        <Badge variant="outline" className="text-muted-foreground">
+                          <XCircle className="mr-1 h-3 w-3" /> Closed
+                        </Badge>
+                      ) : null}
+                      {typeof t.rating === "number" ? (
+                        <Badge className="bg-[#C9A227] text-black hover:bg-[#C9A227]">
+                          <Star className="mr-1 h-3 w-3 fill-black" /> {t.rating}/5
+                        </Badge>
+                      ) : null}
                       {t.unreadAdmin ? <Badge className="bg-[#C9A227] text-black">{t.unreadAdmin} new</Badge> : null}
                     </span>
                   </span>
@@ -160,10 +194,21 @@ export default function AdminChatsPage() {
                       <Headset className="mr-1 h-3 w-3" /> Needs human — auto-replies paused
                     </Badge>
                   ) : null}
+                  {isChatThreadClosed(selected) ? (
+                    <Badge variant="outline" className="text-muted-foreground">
+                      <XCircle className="mr-1 h-3 w-3" /> Closed
+                      {selected.closedReason ? ` (${selected.closedReason === "admin" ? "by admin" : "24h inactivity"})` : ""}
+                    </Badge>
+                  ) : null}
+                  {typeof selected.rating === "number" ? (
+                    <Badge className="bg-[#C9A227] text-black hover:bg-[#C9A227]">
+                      <Star className="mr-1 h-3 w-3 fill-black" /> Rated {selected.rating}/5
+                    </Badge>
+                  ) : null}
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">{selected.userEmail}</p>
-                {selected.needsHuman ? (
-                  <div className="mt-3">
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {selected.needsHuman ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -175,8 +220,21 @@ export default function AdminChatsPage() {
                       <RotateCcw className="h-4 w-4" />
                       {resolving ? "Handing back…" : "Resolve — hand back to auto-replies"}
                     </Button>
-                  </div>
-                ) : null}
+                  ) : null}
+                  {!isChatThreadClosed(selected) ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void closeChat()}
+                      disabled={closing}
+                      className="gap-2 border-red-500/60 text-red-600 hover:bg-red-500/10 dark:text-red-400"
+                    >
+                      <XCircle className="h-4 w-4" />
+                      {closing ? "Closing…" : "Close chat"}
+                    </Button>
+                  ) : null}
+                </div>
                 {snapshot ? (
                   <div className="mt-3 grid gap-2 text-xs sm:grid-cols-4">
                     <div className="rounded-lg bg-muted/30 p-2.5">
@@ -231,24 +289,30 @@ export default function AdminChatsPage() {
                     </div>
                   ))}
                 </div>
-                <form
-                  className="flex gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    void sendReply()
-                  }}
-                >
-                  <Input
-                    value={reply}
-                    onChange={(e) => setReply(e.target.value)}
-                    placeholder="Reply in this thread…"
-                    className="h-11 flex-1"
-                  />
-                  <Button type="submit" disabled={sending || !reply.trim()} className="h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
-                    <Send className="h-4 w-4" />
-                    Send
-                  </Button>
-                </form>
+                {isChatThreadClosed(selected) ? (
+                  <p className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5 text-center text-sm text-muted-foreground">
+                    This chat is closed — the user can start a new chat from their panel.
+                  </p>
+                ) : (
+                  <form
+                    className="flex gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      void sendReply()
+                    }}
+                  >
+                    <Input
+                      value={reply}
+                      onChange={(e) => setReply(e.target.value)}
+                      placeholder="Reply in this thread…"
+                      className="h-11 flex-1"
+                    />
+                    <Button type="submit" disabled={sending || !reply.trim()} className="h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
+                      <Send className="h-4 w-4" />
+                      Send
+                    </Button>
+                  </form>
+                )}
               </CardContent>
             </>
           )}

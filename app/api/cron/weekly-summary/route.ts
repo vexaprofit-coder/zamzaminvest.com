@@ -150,7 +150,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, sent, referralDigests, failed, timestamp: new Date().toISOString() })
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: error?.message || "Failed to send weekly summaries" },
+      { success: false, error: "Failed to send weekly summaries" },
       { status: 500 },
     )
   }

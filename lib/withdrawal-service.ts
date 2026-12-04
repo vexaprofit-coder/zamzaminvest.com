@@ -1,5 +1,5 @@
-import { collection, query, where, getDocs, serverTimestamp, writeBatch, doc, limit } from "firebase/firestore"
-import { getFirebaseFirestore } from "@/lib/firebase"
+import { collection, query, where, getDocs, doc, limit } from "firebase/firestore"
+import { getFirebaseFirestore, getFirebaseAuth } from "@/lib/firebase"
 import { getUserStats } from "@/lib/firestore-service"
 
 // Get Firestore instance safely
@@ -149,7 +149,14 @@ export const validateWithdrawalEligibility = async (
   }
 }
 
-// Create withdrawal request
+// Create withdrawal request — SECURITY AUDIT 2026-12-04: the balance
+// check + wallet debit now run SERVER-SIDE (POST /api/withdrawals/create,
+// one Firestore transaction). The old version did both in the browser
+// with a client batch: two concurrent requests could double-spend, and
+// the debit wrote `userStats` from the client although the rules only
+// allow admins to update it. This function keeps its signature (the
+// withdrawals page calls it) and only forwards the request with the
+// caller's ID token — the server derives the user from the token.
 export const createWithdrawalRequest = async (
   userId: string,
   amount: number,
@@ -165,97 +172,33 @@ export const createWithdrawalRequest = async (
       }
     }
 
-    // First validate eligibility, which now includes balance check
-    const eligibilityResult = await validateWithdrawalEligibility(userId, amount)
+    const auth = getFirebaseAuth()
+    const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+    if (!token) {
+      return { success: false, message: "Please log in again and try." }
+    }
 
-    if (!eligibilityResult.eligible) {
+    const response = await fetch("/api/withdrawals/create", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ userId, amount, method, details: { address: normalizedAddress } }),
+    })
+
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok || !result?.success) {
       return {
         success: false,
-        message: eligibilityResult.message,
+        message: result?.error || "Failed to create withdrawal request",
       }
     }
 
-    const db = getDb()
-    const batch = writeBatch(db)
-
-    const networkFee = eligibilityResult.networkFee || 1.0
-    const finalAmount = Math.max(0, amount - networkFee)
-
-    // Create withdrawal request document
-    const withdrawalRef = doc(collection(db, "withdrawals"))
-    const withdrawalData = {
-      userId,
-      amount,
-      finalAmount,
-      networkFee,
-      method,
-      details: { ...details, address: normalizedAddress },
-      status: "pending",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    }
-    batch.set(withdrawalRef, withdrawalData)
-
-    // Deduct from user's balance
-    const userStats = await getUserStats(userId) // Re-fetch to be safe
-    if (!userStats) throw new Error("User stats not found.")
-    const earningWallet = Number((userStats as any)?.earning_wallet ?? 0)
-    const mainWallet = Number((userStats as any)?.balance ?? 0)
-    const availableBalance = earningWallet + mainWallet
-    if (availableBalance < amount) throw new Error("Insufficient available balance.")
-
-    const remainingFromMain = Math.max(0, amount - earningWallet)
-    const nextEarningWallet = Math.max(0, earningWallet - amount)
-    const nextMainWallet = Math.max(0, mainWallet - remainingFromMain)
-    const userStatsRef = doc(db, "userStats", userId)
-    batch.update(userStatsRef, {
-      earning_wallet: nextEarningWallet,
-      balance: nextMainWallet,
-    })
-
-    // Create a corresponding transaction record
-    const transactionRef = doc(collection(db, "transactions"))
-    batch.set(transactionRef, {
-      userId,
-      type: "withdrawal",
-      amount: amount, // Keep positive for consistency
-      status: "pending",
-      method,
-      details: {
-        ...details,
-        address: normalizedAddress,
-        withdrawalId: withdrawalRef.id,
-        networkFee,
-        finalAmount,
-      },
-      date: serverTimestamp(),
-      createdAt: serverTimestamp(),
-    })
-
-    const notificationRef = doc(collection(db, "userNotifications"))
-    batch.set(notificationRef, {
-      notificationId: "",
-      userId,
-      title: "Withdrawal Requested",
-      message: `Your withdrawal request of $${amount.toFixed(2)} has been submitted for review.`,
-      type: "info",
-      priority: "normal",
-      createdAt: serverTimestamp(),
-      read: false,
-      clicked: false,
-      metadata: {
-        withdrawalId: withdrawalRef.id,
-        amount,
-        method,
-      },
-    })
-
-    await batch.commit()
-
     return {
       success: true,
-      message: `Withdrawal request for $${amount.toFixed(2)} created successfully.`,
-      withdrawalId: withdrawalRef.id,
+      message: result.message || `Withdrawal request for $${amount.toFixed(2)} created successfully.`,
+      withdrawalId: result.withdrawalId,
     }
   } catch (error: any) {
     console.error("❌ Error creating withdrawal request:", error)

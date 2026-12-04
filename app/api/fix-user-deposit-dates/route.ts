@@ -1,24 +1,49 @@
+/**
+ * POST /api/fix-user-deposit-dates — backfill missing deposit dates (SECURITY AUDIT 2026-12-04).
+ *
+ * Was unauthenticated AND used the client Firestore SDK with no auth, so
+ * it could write any user's deposits and (under the tightened rules) fails
+ * outright. Now: admin only (Bearer ID token + role "admin", same check as
+ * the other admin routes) and Admin SDK throughout.
+ *
+ * NOTE (follow-up for the admin-pages owner):
+ * components/admin/fix-deposit-dates-button.tsx calls this route without
+ * an Authorization header, so it now 401s. Add the admin's ID token as
+ * `Authorization: Bearer <token>` there to restore the button.
+ */
 import { type NextRequest, NextResponse } from "next/server"
-import { collection, query, where, getDocs, doc, updateDoc, serverTimestamp } from "firebase/firestore"
-import { getFirebaseFirestore } from "@/lib/firebase"
+import { FieldValue } from "firebase-admin/firestore"
+
+import { ensureAdminInitialized } from "@/lib/firebase-admin"
+
+export const runtime = "nodejs"
 
 export async function POST(req: NextRequest) {
   try {
-    // Get Firestore instance
-    const db = getFirebaseFirestore()
-    if (!db) {
-      return NextResponse.json({ error: "Database not available" }, { status: 500 })
+    const authHeader = req.headers.get("authorization")
+    const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { userId } = await req.json()
+    const { auth, db } = ensureAdminInitialized()
+    const decoded = await auth.verifyIdToken(token)
+    if (!decoded.uid) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+    const adminSnap = await db.collection("users").doc(decoded.uid).get()
+    if (!adminSnap.exists || adminSnap.data()?.role !== "admin") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 })
+    }
 
-    if (!userId) {
+    const { userId } = await req.json().catch(() => ({}))
+
+    if (!userId || typeof userId !== "string") {
       return NextResponse.json({ error: "User ID is required" }, { status: 400 })
     }
 
     // Get all deposits for this user
-    const depositsQuery = query(collection(db, "deposits"), where("userId", "==", userId))
-    const depositsSnapshot = await getDocs(depositsQuery)
+    const depositsSnapshot = await db.collection("deposits").where("userId", "==", userId).get()
 
     if (depositsSnapshot.empty) {
       return NextResponse.json({ message: "No deposits found for this user", fixed: 0 }, { status: 200 })
@@ -32,8 +57,7 @@ export async function POST(req: NextRequest) {
     for (const depositDoc of depositsSnapshot.docs) {
       try {
         const deposit = depositDoc.data()
-        const depositRef = doc(db, "deposits", depositDoc.id)
-        const updates: Record<string, any> = {}
+        const updates: Record<string, unknown> = {}
         let needsUpdate = false
 
         // Check if date is missing or invalid
@@ -54,26 +78,26 @@ export async function POST(req: NextRequest) {
 
         // Fix date if needed
         if (!hasValidDate) {
-          updates.date = deposit.submittedAt || serverTimestamp()
+          updates.date = deposit.submittedAt || FieldValue.serverTimestamp()
           needsUpdate = true
         }
 
         // Fix submittedAt if needed
         if (!hasValidSubmittedAt) {
-          updates.submittedAt = deposit.date || serverTimestamp()
+          updates.submittedAt = deposit.date || FieldValue.serverTimestamp()
           needsUpdate = true
         }
 
         // If both are missing, set both to current timestamp
         if (!hasValidDate && !hasValidSubmittedAt) {
-          const now = serverTimestamp()
+          const now = FieldValue.serverTimestamp()
           updates.date = now
           updates.submittedAt = now
           needsUpdate = true
         }
 
         if (needsUpdate) {
-          await updateDoc(depositRef, updates)
+          await depositDoc.ref.update(updates)
           fixed++
         } else {
           alreadyOk++
@@ -91,8 +115,8 @@ export async function POST(req: NextRequest) {
       failed,
       total: depositsSnapshot.size,
     })
-  } catch (error) {
-    console.error("Error fixing deposit dates:", error)
+  } catch (error: any) {
+    console.error("[FIX_USER_DEPOSIT_DATES]", error?.message || error)
     return NextResponse.json({ error: "Failed to fix deposit dates" }, { status: 500 })
   }
 }

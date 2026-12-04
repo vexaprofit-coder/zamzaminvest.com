@@ -8,7 +8,7 @@ import { ZAMZAM_BRAND, ZAMZAM_CONTACT, ZAMZAM_REFERENCE_SITES } from "@/lib/zamz
 export const metadata: Metadata = {
   title: "About Zamzam Invest — Pooled Investing by Zamzam Brothers, Dubai",
   description:
-    "Zamzam Invest is the pooled investment platform of Zamzam Brothers, Dubai. Invest once — the company allocates across Property, Mobile & Electronics Trading, Trading and Perfumes, and pays an expected target return of 15% to 30% over 60 days depending on your tier.",
+    "Zamzam Invest is the pooled investment platform of Zamzam Brothers, Dubai. Invest once — the company allocates across Property, Mobile & Electronics Trading, Trading and Perfumes, and pays an expected target return of 60% to 120% over 60 days depending on your tier.",
   keywords: "about zamzam invest, zamzam brothers dubai, pooled investment dubai, usdt investment",
   openGraph: {
     title: "About Zamzam Invest — Zamzam Brothers, Dubai",
@@ -62,9 +62,9 @@ export default function AboutPage() {
         <Card className="border border-border/70 bg-card/85">
           <CardContent className="p-5">
             <TrendingUp className="h-6 w-6 text-emerald-500" />
-            <p className="mt-3 font-semibold">15–30% target in 60 days</p>
+            <p className="mt-3 font-semibold">60–120% target in 60 days</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Expected / target return of 15–30% in total over 60 days depending on your tier — about 0.25% to 0.50%
+              Expected / target return of 60–120% in total over 60 days depending on your tier — about 1.00% to 2.00%
               per day. A target, never a guarantee.
             </p>
           </CardContent>

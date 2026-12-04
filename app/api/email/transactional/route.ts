@@ -34,7 +34,9 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}))
     const template = String(body?.template || "")
     const amount = Number(body?.amount || 0)
-    if (!["deposit_received", "withdrawal_requested"].includes(template) || !(amount > 0)) {
+    // SECURITY AUDIT 2026-12-04: cap the amount — an unbounded value was
+    // rendered straight into the mail ("your deposit of $999999999").
+    if (!["deposit_received", "withdrawal_requested"].includes(template) || !(amount > 0) || amount > 1000000) {
       return NextResponse.json({ error: "Invalid template or amount" }, { status: 400 })
     }
 
@@ -56,6 +58,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: result.ok, queued: result.queued || false })
   } catch (error: any) {
     console.error("[email/transactional] failed:", error?.message || error)
-    return NextResponse.json({ success: false, error: error?.message || "Failed to send email" }, { status: 500 })
+    return NextResponse.json({ success: false, error: "Failed to send email" }, { status: 500 })
   }
 }

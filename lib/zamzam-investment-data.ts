@@ -21,13 +21,16 @@
  *   TIERED PROFIT (approved 2026-12-01 22:14, Zamzam bhai's ask — bigger
  *   capital = bigger target return). All tiers: 60 days, capital locked
  *   60 days, daily profit credited daily.
- *     Starter  100–999 USDT       → 15% total, 0.25%/day
- *     Growth   1,000–9,999 USDT   → 20% total, 0.3333%/day
- *     Premium  10,000–99,999 USDT → 25% total, 0.4167%/day
- *     Elite    100,000–1M USDT    → 30% total, 0.50%/day
- *   Daily profit = amount × tierRate / 60. The tier is fixed by the
- *   amount AT INVESTMENT TIME and stored on the investment doc, so a
- *   later tier change never alters an existing investment.
+ *   RATES CHANGED 2026-12-04 (Gamca — BIG INCREASE, old 15–30% over 60d
+ *   superseded). Rates are now PER MONTH; total over 60 days = monthly × 2.
+ *     Starter  100–999 USDT       → 30%/month, 60% total, 1.00%/day
+ *     Growth   1,000–9,999 USDT   → 40%/month, 80% total, 1.3333%/day
+ *     Premium  10,000–99,999 USDT → 50%/month, 100% total, 1.6667%/day
+ *     Elite    100,000–1M USDT    → 60%/month, 120% total, 2.00%/day
+ *   Daily profit = amount × tierRate / 60 = amount × monthlyRate / 30. The
+ *   tier is fixed by the amount AT INVESTMENT TIME and stored on the
+ *   investment doc, so a later tier change never alters an existing
+ *   investment — existing investments keep their OLD stored rate.
  *   Capital locked 60 days, daily profit credited daily, capital back day 60.
  *   Currency: USDT (TRC20).
  *
@@ -64,10 +67,10 @@ export type ZamzamTier = {
  * the invested amount, at investment time, and stored on the investment doc.
  */
 export const ZAMZAM_TIERS: ZamzamTier[] = [
-  { id: "starter", name: "Starter", minAmount: 100, maxAmount: 999, totalProfitRate: 0.15, dailyProfitRate: 0.15 / 60 },
-  { id: "growth", name: "Growth", minAmount: 1000, maxAmount: 9999, totalProfitRate: 0.2, dailyProfitRate: 0.2 / 60, popular: true },
-  { id: "premium", name: "Premium", minAmount: 10000, maxAmount: 99999, totalProfitRate: 0.25, dailyProfitRate: 0.25 / 60, popular: true },
-  { id: "elite", name: "Elite", minAmount: 100000, maxAmount: 1000000, totalProfitRate: 0.3, dailyProfitRate: 0.3 / 60 },
+  { id: "starter", name: "Starter", minAmount: 100, maxAmount: 999, totalProfitRate: 0.6, dailyProfitRate: 0.6 / 60 },
+  { id: "growth", name: "Growth", minAmount: 1000, maxAmount: 9999, totalProfitRate: 0.8, dailyProfitRate: 0.8 / 60, popular: true },
+  { id: "premium", name: "Premium", minAmount: 10000, maxAmount: 99999, totalProfitRate: 1.0, dailyProfitRate: 1.0 / 60, popular: true },
+  { id: "elite", name: "Elite", minAmount: 100000, maxAmount: 1000000, totalProfitRate: 1.2, dailyProfitRate: 1.2 / 60 },
 ]
 
 /** Tier for an amount. Amounts below the minimum fall back to Starter. */
@@ -116,7 +119,7 @@ export const ZAMZAM_HOW_IT_WORKS = [
   {
     step: 3,
     title: "Daily profit credited",
-    detail: "Expected / target profit of 15% to 30% over 60 days depending on your tier is credited daily — 0.25% to 0.50% per day. Daily profit is withdrawable; capital stays locked.",
+    detail: "Expected / target profit of 60% to 120% over 60 days depending on your tier is credited daily — 1.00% to 2.00% per day. Daily profit is withdrawable; capital stays locked.",
   },
   {
     step: 4,
@@ -126,7 +129,7 @@ export const ZAMZAM_HOW_IT_WORKS = [
   {
     step: 5,
     title: "Day 60 — capital back",
-    detail: "On day 60 your full capital is returned to your wallet, plus the daily profit already credited — a total target return of amount × 1.20.",
+    detail: "On day 60 your full capital is returned to your wallet, plus the daily profit already credited — a total target return of amount × 1.80.",
   },
 ] as const
 
@@ -141,7 +144,7 @@ export const ZAMZAM_POOLED_SEED = {
   nameAr: ZAMZAM_POOLED_PLAN.nameAr,
   nameUr: ZAMZAM_POOLED_PLAN.nameUr,
   description:
-    "One pooled investment in Zamzam Invest overall. The company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes. Expected / target return 15–30% over 60 days depending on the tier, credited daily; capital locked 60 days and returned on day 60. Returns are not guaranteed.",
+    "One pooled investment in Zamzam Invest overall. The company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes. Expected / target return 60–120% over 60 days depending on the tier, credited daily; capital locked 60 days and returned on day 60. Returns are not guaranteed.",
   category: "pooled",
   investmentModel: "pool" as const,
   minAmount: ZAMZAM_MIN_INVEST,
@@ -165,12 +168,12 @@ export type ZamzamCategoryId =
 export type ZamzamInvestmentModel = "pool" | "service"
 
 /**
- * "pool"    — invest USDT into the project pool, 20% target over 60 days.
+ * "pool"    — invest USDT into the project pool, 80% target over 60 days.
  * "service" — a real service / long programme, NOT a 60-day profit pool.
  *             Citizenship is "service": its card must show Consult / Apply
  *             as well as Invest, and its programme prices ($130k / $170k)
  *             are separate from the 100 USDT pool minimum. Do NOT present
- *             citizenship as "invest 100 USDT, get 20% in 60 days" unless
+ *             citizenship as "invest 100 USDT, get 80% in 60 days" unless
  *             Zamzam confirms that in writing — see ZAMZAM-REBUILD.md.
  */
 export type ZamzamInvestmentProduct = {
@@ -238,7 +241,7 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
       "RERA-registered, per zamzam-properties.com",
       "Developers: Emaar, Damac, Danube, Sobha, Meraas, Binghatti",
       "Areas: Dubai Marina, Downtown, Business Bay, Palm Jumeirah, JVC",
-      "Dubai rental yields typically 7–9% a year (published by Zamzam Properties) — that is an annual rental yield, separate from this platform's 15% to 30% / 60-day target (by tier)",
+      "Dubai rental yields typically 7–9% a year (published by Zamzam Properties) — that is an annual rental yield, separate from this platform's 60% to 120% / 60-day target (by tier)",
       "Office: Office 212, Building A2, Business Park, Dubai South",
     ],
     iconGradient: "linear-gradient(135deg, #047857, #059669, #14b8a6)",
@@ -292,7 +295,7 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
     nameAr: "التداول",
     nameUr: "ٹریڈنگ",
     description:
-      "General trading pool managed by the Zamzam team — diversified trading activity across the group's trading lines. Expected target return 15% to 30% over 60 days depending on your tier; returns are not guaranteed.",
+      "General trading pool managed by the Zamzam team — diversified trading activity across the group's trading lines. Expected target return 60% to 120% over 60 days depending on your tier; returns are not guaranteed.",
     category: "trading",
     investmentModel: "pool",
     minAmount: 100,
@@ -360,7 +363,7 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
     category: "citizenship",
     investmentModel: "service",
     // SERVICE ONLY — not a pooled product. Pool maths deliberately zeroed
-    // so no code path can credit it 20% / 60 days by accident. Programme
+    // so no code path can credit it 80% / 60 days by accident. Programme
     // prices live in programmePriceNote / highlights instead.
     minAmount: 0,
     maxAmount: 0,
@@ -377,7 +380,7 @@ export const ZAMZAM_INVESTMENT_PRODUCTS: ZamzamInvestmentProduct[] = [
       "Staged payments: $5,000 FIU clearance, then 25%, then 75% after approval (per their site)",
     ],
     programmePriceNote:
-      "Programme price from $130,000 (Vanuatu, single) — separate from the 100 USDT pool minimum. Consult / Apply first; do not present this card as a 60-day 20% profit pool unless Zamzam confirms it in writing.",
+      "Programme price from $130,000 (Vanuatu, single) — separate from the 100 USDT pool minimum. Consult / Apply first; do not present this card as a 60-day 80% profit pool unless Zamzam confirms it in writing.",
     ctaInvest: "Invest",
     ctaConsult: "Consult / Apply",
     iconGradient: "linear-gradient(135deg, #0f766e, #0891b2, #0ea5e9)",
@@ -416,15 +419,18 @@ export type ZamzamProfit = {
 
 /**
  * Tiered profit maths. The tier is decided ONLY by the amount:
- *   Starter 100–999 → 15% total, daily = amount × 0.15 / 60
- *   Growth 1,000–9,999 → 20% total, daily = amount × 0.20 / 60 = amount / 300
- *   Premium 10,000–99,999 → 25% total, daily = amount × 0.25 / 60
- *   Elite 100,000–1M → 30% total, daily = amount × 0.30 / 60
+ *   Starter 100–999 → 60% total (30%/month), daily = amount × 0.60 / 60
+ *   Growth 1,000–9,999 → 80% total (40%/month), daily = amount × 0.80 / 60 = amount × 0.013333…
+ *   Premium 10,000–99,999 → 100% total (50%/month), daily = amount × 1.00 / 60
+ *   Elite 100,000–1M → 120% total (60%/month), daily = amount × 1.20 / 60
+ * Examples (2026-12-04 rates): $100 → $1.00/day, $60 total, $160 back;
+ *   $1,000 → $13.33/day, $800 total; $10,000 → $166.67/day, $10,000 total;
+ *   $100,000 → $2,000/day, $120,000 total.
  * total profit = amount × tierRate
  * total return = amount × (1 + tierRate) (capital + profit, day 60)
  *
  * Rounding: credit the unrounded daily value in the cron; round only when
- * displaying ($0.25/day for $100 Starter). If you round per day and sum, the
+ * displaying ($1.00/day for $100 Starter). If you round per day and sum, the
  * total will drift from exactly the tier % — adjust the final day's credit
  * if needed. The tier + rates are STORED on the investment doc at creation
  * (lib/server-investments.ts) so the cron never recomputes them.

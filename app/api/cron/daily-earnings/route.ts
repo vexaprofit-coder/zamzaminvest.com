@@ -5,7 +5,7 @@
  *
  * What it does (lib/server-investments.ts processDailyInvestmentProfits):
  *   Pooled plan only: daily credit = the STORED dailyProfit on each
- *   investment doc (amount × tier rate / 60, unrounded; tiers 15–30%
+ *   investment doc (amount × tier rate / 60, unrounded; tiers 60–120%
  *   expected/target total over 60 days by tier). The 60th (final) credit
  *   is topped up to exactly totalProfit − profitEarnedSoFar so the sum of
  *   all daily credits is exactly the tier %. On day 60 the final credit
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: error?.message || "Failed to credit daily earnings",
+        error: "Failed to credit daily earnings",
       },
       { status: 500 },
     )

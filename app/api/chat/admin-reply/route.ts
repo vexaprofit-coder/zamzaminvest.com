@@ -120,6 +120,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, messageId: messageRef.id })
   } catch (error: any) {
     console.error("Admin chat reply failed:", error)
-    return NextResponse.json({ error: error?.message || "Failed to send reply" }, { status: 500 })
+    return NextResponse.json({ error: "Failed to send reply" }, { status: 500 })
   }
 }

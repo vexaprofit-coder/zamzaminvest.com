@@ -8,7 +8,7 @@
  * for signed-in users (the dashboard is auth-gated).
  */
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Bot, Headset, MessageCircle, Send, X } from "lucide-react"
+import { Bot, Headset, MessageCircle, MessageSquarePlus, Send, Star, X } from "lucide-react"
 
 import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
@@ -18,13 +18,19 @@ import {
   type ChatSnapshot,
 } from "@/lib/chat-assistant"
 import {
+  CHAT_AUTO_CLOSE_AFTER_MS,
   ensureChatDoc,
+  getThreadLastActivityMs,
+  isChatThreadClosed,
   loadChatSnapshot,
   markChatReadByUser,
+  maybeAutoCloseChat,
   postAssistantMessage,
   postUserMessageWithAssistantReply,
   requestHumanHandover,
   sendUserChatMessage,
+  startNewChat,
+  submitChatRating,
   subscribeToChatMessages,
   subscribeToChatThread,
   type ChatMessage,
@@ -47,19 +53,45 @@ export function InvestmentAssistantChat() {
   const [chatError, setChatError] = useState(false)
   const [requestingHuman, setRequestingHuman] = useState(false)
   const [showHandoverOffer, setShowHandoverOffer] = useState(false)
+  const [rating, setRating] = useState<number | null>(null)
+  const [hoverRating, setHoverRating] = useState(0)
+  const [submittingRating, setSubmittingRating] = useState(false)
+  const [startingNewChat, setStartingNewChat] = useState(false)
   const greetedRef = useRef(false)
+  const autoCloseKeyRef = useRef("")
   const bottomRef = useRef<HTMLDivElement>(null)
   const { toast } = useToast()
 
   const uid = user?.uid || (user as any)?.id || ""
   // Human handover active — auto-replies are paused, the admin answers live.
   const needsHuman = thread?.needsHuman === true
+  // Closed thread (24h auto-close or admin close) — read-only + rating.
+  const isClosed = isChatThreadClosed(thread)
+  const alreadyRated = typeof thread?.rating === "number"
+  const showRatingPrompt = isClosed && !alreadyRated && rating === null
 
   useEffect(() => {
     if (!uid || !open) return
     const unsubThread = subscribeToChatThread(uid, setThread)
     return () => unsubThread()
   }, [uid, open])
+
+  // Auto-close on thread load: if the thread is open and the last message
+  // (either side) is older than 24h, close it. Checked against the
+  // thread's lastMessageAt — no cron, no server call needed. Runs once
+  // per last-message value (guarded by ref); the live subscription then
+  // flips the panel to the closed state.
+  useEffect(() => {
+    if (!uid || !open || !thread || isClosed) return
+    const lastActivity = getThreadLastActivityMs(thread)
+    if (lastActivity === null) return
+    const key = `${uid}:${lastActivity}`
+    if (autoCloseKeyRef.current === key) return
+    autoCloseKeyRef.current = key
+    if (Date.now() - lastActivity > CHAT_AUTO_CLOSE_AFTER_MS) {
+      void maybeAutoCloseChat(uid, thread).catch(() => undefined)
+    }
+  }, [uid, open, thread, isClosed])
 
   useEffect(() => {
     if (!uid || !open) return
@@ -91,9 +123,10 @@ export function InvestmentAssistantChat() {
   }, [uid, open])
 
   // First open on an empty thread: post the live greeting once. Never
-  // greet into a thread the admin is currently handling (needsHuman).
+  // greet into a thread the admin is currently handling (needsHuman) or
+  // a closed thread.
   useEffect(() => {
-    if (!open || !snapshot || greetedRef.current || messages.length > 0 || needsHuman) return
+    if (!open || !snapshot || greetedRef.current || messages.length > 0 || needsHuman || isClosed) return
     greetedRef.current = true
     const greeting = buildGreeting(t.chat, snapshot)
     void ensureChatDoc(
@@ -103,7 +136,7 @@ export function InvestmentAssistantChat() {
       lang,
     ).catch(() => undefined)
     void postAssistantMessage(uid, greeting).catch(() => undefined)
-  }, [open, snapshot, messages.length, t.chat, uid, user, lang, needsHuman])
+  }, [open, snapshot, messages.length, t.chat, uid, user, lang, needsHuman, isClosed])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -111,7 +144,7 @@ export function InvestmentAssistantChat() {
 
   const send = async (text: string) => {
     const clean = text.trim()
-    if (!clean || !uid || sending) return
+    if (!clean || !uid || sending || isClosed) return
     setSending(true)
     setInput("")
     try {
@@ -166,6 +199,41 @@ export function InvestmentAssistantChat() {
 
   const suggestions = useMemo(() => t.chat.suggestions, [t.chat])
 
+  // 5-star rating for a closed chat — stored on the thread doc
+  // (chats/{userId}.rating + ratedAt).
+  const submitRating = async (stars: number) => {
+    if (!uid || submittingRating || !isClosed) return
+    setSubmittingRating(true)
+    try {
+      await submitChatRating(uid, stars)
+      setRating(stars)
+    } catch (error) {
+      console.error("Chat rating failed:", error)
+      toast({ title: "Rating not saved", description: "Please try again in a moment.", variant: "destructive" })
+    } finally {
+      setSubmittingRating(false)
+    }
+  }
+
+  // Start a new chat from a closed thread: reopens the thread (old
+  // messages stay visible as history) and clears the previous close +
+  // rating so the next close prompts for a fresh rating.
+  const handleStartNewChat = async () => {
+    if (!uid || startingNewChat || !isClosed) return
+    setStartingNewChat(true)
+    try {
+      await startNewChat(uid)
+      setRating(null)
+      setHoverRating(0)
+      greetedRef.current = false
+    } catch (error) {
+      console.error("Start new chat failed:", error)
+      toast({ title: "Could not start a new chat", description: "Please try again in a moment.", variant: "destructive" })
+    } finally {
+      setStartingNewChat(false)
+    }
+  }
+
   if (!uid) return null
 
   return (
@@ -191,8 +259,8 @@ export function InvestmentAssistantChat() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold">{t.chat.title}</p>
               <p className="flex items-center gap-1.5 text-[11px] text-black/60 dark:text-white/70">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                {needsHuman ? t.chat.humanActive : t.chat.online}
+                <span className={`h-2 w-2 rounded-full ${isClosed ? "bg-zinc-400" : "bg-emerald-400"}`} />
+                {isClosed ? t.chat.chatClosedNotice : needsHuman ? t.chat.humanActive : t.chat.online}
               </p>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10">
@@ -203,6 +271,11 @@ export function InvestmentAssistantChat() {
           <div className="flex-1 space-y-3 overflow-y-auto bg-muted/20 p-4">
             {snapshotError || chatError ? (
               <p className="rounded-xl bg-card p-3 text-sm text-muted-foreground">{t.chat.helpReply}</p>
+            ) : null}
+            {isClosed ? (
+              <p className="rounded-xl border border-border/70 bg-card p-3 text-center text-sm font-semibold text-muted-foreground">
+                {t.chat.chatClosedNotice}
+              </p>
             ) : null}
             {messages.map((m) => (
               <div key={m.id} className={`flex ${m.sender === "user" ? "justify-end" : "justify-start"}`}>
@@ -224,6 +297,52 @@ export function InvestmentAssistantChat() {
           </div>
 
           <div className="border-t border-border/60 bg-card p-3">
+            {isClosed ? (
+              <>
+                {showRatingPrompt ? (
+                  <div className="mb-2 rounded-xl border border-[#C9A227]/50 bg-[#f3e8cf]/60 px-3 py-3 text-center dark:bg-amber-400/10">
+                    <p className="text-sm font-semibold">{t.chat.rateChat}</p>
+                    <div className="mt-2 flex items-center justify-center gap-1" onMouseLeave={() => setHoverRating(0)}>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          disabled={submittingRating}
+                          onClick={() => void submitRating(n)}
+                          onMouseEnter={() => setHoverRating(n)}
+                          onFocus={() => setHoverRating(n)}
+                          aria-label={`Rate ${n} star${n > 1 ? "s" : ""}`}
+                          className="flex h-11 w-11 items-center justify-center rounded-full transition hover:scale-110 disabled:opacity-60"
+                        >
+                          <Star
+                            className={`h-7 w-7 ${
+                              n <= (hoverRating || rating || 0)
+                                ? "fill-[#C9A227] text-[#C9A227]"
+                                : "fill-transparent text-[#C9A227]/50"
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mb-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5 text-center text-sm text-muted-foreground">
+                    {t.chat.ratingThanks}
+                    {alreadyRated && thread?.rating ? ` ★ ${thread.rating}/5` : rating ? ` ★ ${rating}/5` : ""}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleStartNewChat()}
+                  disabled={startingNewChat}
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B2E26] px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90 dark:bg-[#E8C15A] dark:text-black"
+                >
+                  <MessageSquarePlus className="h-4 w-4 shrink-0" />
+                  {startingNewChat ? t.common.loading : t.chat.startNewChat}
+                </button>
+              </>
+            ) : (
+              <>
             {needsHuman ? (
               <p className="mb-2 flex items-start gap-2 rounded-xl border border-[#C9A227]/50 bg-[#f3e8cf]/60 px-3 py-2.5 text-xs leading-relaxed text-foreground dark:bg-amber-400/10">
                 <Headset className="mt-0.5 h-4 w-4 shrink-0 text-[#b98a2f]" />
@@ -275,6 +394,8 @@ export function InvestmentAssistantChat() {
                 <span className="sr-only">{t.chat.send}</span>
               </Button>
             </form>
+              </>
+            )}
           </div>
         </div>
       ) : null}

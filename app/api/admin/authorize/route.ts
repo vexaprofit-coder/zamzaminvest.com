@@ -44,6 +44,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ authorized: true })
   } catch (error: any) {
-    return NextResponse.json({ error: error?.message || "Unauthorized" }, { status: 403 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 })
   }
 }

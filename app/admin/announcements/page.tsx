@@ -33,6 +33,7 @@ export default function AdminAnnouncementsPage() {
   const [sendAsNotification, setSendAsNotification] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [history, setHistory] = useState<AnnouncementHistoryItem[]>([])
+  const [historyBusyId, setHistoryBusyId] = useState<string | null>(null)
   const { toast } = useToast()
   const router = useRouter()
   const { user } = useAuth()
@@ -65,6 +66,65 @@ export default function AdminAnnouncementsPage() {
 
   const previewTitle = title.trim() || "Announcement title"
   const previewMessage = message.trim() || "Your message preview will appear here."
+
+  const getAdminToken = async () => {
+    const auth = getFirebaseAuth()
+    const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+    if (!token) throw new Error("Missing admin auth token")
+    return token
+  }
+
+  // Activate / deactivate: deactivated announcements stop showing on user
+  // dashboards (user feed filters active == true). No page reload needed —
+  // the live history listener updates the list.
+  const handleToggleActive = async (item: AnnouncementHistoryItem) => {
+    setHistoryBusyId(item.id)
+    try {
+      const res = await fetch("/api/admin/announcements", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${await getAdminToken()}`,
+        },
+        body: JSON.stringify({ id: item.id, active: item.active === false }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Failed to update announcement")
+      toast({
+        title: item.active === false ? "Announcement activated" : "Announcement deactivated",
+        description:
+          item.active === false
+            ? "Users will see it on their dashboard again."
+            : "It no longer shows on user dashboards.",
+      })
+    } catch (error: any) {
+      toast({ title: "Update failed", description: error?.message || "Try again.", variant: "destructive" })
+    } finally {
+      setHistoryBusyId(null)
+    }
+  }
+
+  const handleDelete = async (item: AnnouncementHistoryItem) => {
+    if (!confirm(`Delete this announcement permanently?\n\n"${item.title || "Untitled announcement"}"`)) return
+    setHistoryBusyId(item.id)
+    try {
+      const res = await fetch("/api/admin/announcements", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${await getAdminToken()}`,
+        },
+        body: JSON.stringify({ id: item.id }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Failed to delete announcement")
+      toast({ title: "Announcement deleted" })
+    } catch (error: any) {
+      toast({ title: "Delete failed", description: error?.message || "Try again.", variant: "destructive" })
+    } finally {
+      setHistoryBusyId(null)
+    }
+  }
 
   const deliveryLabel = useMemo(
     () => (sendAsNotification ? "Dashboard + notifications inbox" : "Dashboard only"),
@@ -206,11 +266,35 @@ export default function AdminAnnouncementsPage() {
                         <div className="font-medium">{item.title || "Untitled announcement"}</div>
                         <div className="mt-1 text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</div>
                       </div>
-                      <Badge variant="outline">
-                        {item.sendAsNotification ? "notification + inbox" : "dashboard only"}
-                      </Badge>
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <Badge variant="outline">
+                          {item.sendAsNotification ? "notification + inbox" : "dashboard only"}
+                        </Badge>
+                        <Badge variant={item.active === false ? "outline" : "secondary"}>
+                          {item.active === false ? "Inactive" : "Active"}
+                        </Badge>
+                      </div>
                     </div>
                     <p className="mt-3 line-clamp-4 text-sm text-muted-foreground">{item.message || ""}</p>
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleToggleActive(item)}
+                        disabled={historyBusyId === item.id}
+                      >
+                        {item.active === false ? "Activate" : "Deactivate"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-600 hover:text-red-700 dark:text-red-400"
+                        onClick={() => handleDelete(item)}
+                        disabled={historyBusyId === item.id}
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </div>
                 ))
               )}

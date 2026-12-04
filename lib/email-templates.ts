@@ -202,40 +202,68 @@ export const passwordResetEmail = (input: { name: string; resetUrl: string; expi
 // ---------------------------------------------------------------------------
 // (b2) Login code (OTP) — TRILINGUAL
 // ---------------------------------------------------------------------------
-export const loginCodeEmail = (input: { name: string; code: string; lang?: EmailLang }): BuiltEmail => {
+export const loginCodeEmail = (input: {
+  name: string
+  code: string
+  verifyUrl?: string
+  lang?: EmailLang
+}): BuiltEmail => {
   const lang = input.lang || "en"
-  const copy: Record<EmailLang, { subject: string; heading: string; line1: string; warn: string }> = {
+  // UNIQUE subject per send: Gmail threads mails with identical subjects
+  // together, so the send date/time breaks threading — every OTP mail
+  // stands alone in the inbox. Format: "10:51 AM, 4 Dec".
+  const now = new Date()
+  const sentAt = `${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })}, ${now.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
+  const copy: Record<
+    EmailLang,
+    { subject: string; heading: string; line1: string; warn: string; copyHint: string; autoCta: string; autoNote: string }
+  > = {
     en: {
-      subject: "Your Zamzam Invest login code",
+      subject: `Your Zamzam Invest login code — ${sentAt}`,
       heading: "Your login code",
       line1:
         "Someone is trying to sign in to your Zamzam Invest account. If this was you, use the code below — it expires in 10 minutes.",
       warn: "Never share this code with anyone. Zamzam Invest will never ask for it by phone. If this was not you, ignore this email and consider changing your password.",
+      copyHint: "Tip: tap the code once to select it, then copy.",
+      autoCta: "Verify automatically — log me in",
+      autoNote:
+        "Or tap the button below to log in without typing the code. The link works for 10 minutes, same as the code.",
     },
     ar: {
-      subject: "رمز تسجيل الدخول إلى زمزم إنفست",
+      subject: `رمز تسجيل الدخول إلى زمزم إنفست — ${sentAt}`,
       heading: "رمز تسجيل الدخول",
       line1:
         "يحاول شخص ما تسجيل الدخول إلى حسابك في زمزم إنفست. إذا كان هذا أنت، استخدم الرمز أدناه — ينتهي خلال 10 دقائق.",
       warn: "لا تشارك هذا الرمز مع أي شخص أبدًا. لن تطلب منك زمزم إنفست هذا الرمز عبر الهاتف. إذا لم يكن هذا أنت، تجاهل هذه الرسالة وفكّر في تغيير كلمة المرور.",
+      copyHint: "تلميح: انقر على الرمز مرة واحدة لتحديده، ثم انسخه.",
+      autoCta: "تحقق تلقائيًا — سجّل دخولي",
+      autoNote: "أو انقر على الزر أدناه لتسجيل الدخول دون كتابة الرمز. يعمل الرابط لمدة 10 دقائق، مثل الرمز تمامًا.",
     },
     ur: {
-      subject: "آپ کا زمزم انویسٹ لاگ ان کوڈ",
+      subject: `آپ کا زمزم انویسٹ لاگ ان کوڈ — ${sentAt}`,
       heading: "آپ کا لاگ ان کوڈ",
       line1:
         "کوئی آپ کے زمزم انویسٹ اکاؤنٹ میں لاگ ان کرنے کی کوشش کر رہا ہے۔ اگر یہ آپ ہیں تو نیچے دیا گیا کوڈ استعمال کریں — یہ 10 منٹ میں ختم ہو جائے گا۔",
       warn: "یہ کوڈ کسی سے شیئر نہ کریں۔ زمزم انویسٹ فون پر یہ کوڈ کبھی نہیں مانگے گی۔ اگر یہ آپ نہیں تھے تو اس ای میل کو نظر انداز کریں اور پاس ورڈ بدلنے پر غور کریں۔",
+      copyHint: "مشورہ: کوڈ کو سلیکٹ کرنے کے لیے اس پر ایک بار ٹیپ کریں، پھر کاپی کریں۔",
+      autoCta: "خودکار تصدیق کریں — مجھے لاگ ان کریں",
+      autoNote: "یا کوڈ ٹائپ کیے بغیر لاگ ان کرنے کے لیے نیچے دیا گیا بٹن دبائیں۔ لنک بھی کوڈ کی طرح 10 منٹ تک کارآمد ہے۔",
     },
   }
   const c = copy[lang]
-  const codeBlock = `<p style="text-align:center;margin:20px 0;"><span style="display:inline-block;font-size:34px;font-weight:700;letter-spacing:10px;color:#0B2E26;background:#f7f5f0;border:2px dashed #C9A227;border-radius:12px;padding:16px 24px;">${input.code}</span></p>`
+  // Large, high-contrast code block; user-select:all lets one tap select the
+  // whole code in clients that support it (best effort — email has no JS).
+  const codeBlock = `<p style="text-align:center;margin:20px 0 8px;"><span style="display:inline-block;font-size:34px;font-weight:700;letter-spacing:10px;color:#0B2E26;background:#f7f5f0;border:2px dashed #C9A227;border-radius:12px;padding:16px 24px;user-select:all;-webkit-user-select:all;">${input.code}</span></p><p style="text-align:center;margin:0 0 16px;font-size:13px;color:#6b7280;font-family:Arial,Helvetica,sans-serif;">${c.copyHint}</p>`
+  const autoVerifyBlock = input.verifyUrl
+    ? `<p style="text-align:center;margin:8px 0 4px;">${button(input.verifyUrl, c.autoCta)}</p>${p(c.autoNote)}`
+    : ""
   return baseLayout({
     lang,
     title: c.subject,
     preheader: c.line1,
     heading: c.heading,
-    bodyHtml: `${p(GREETINGS[lang](input.name))}${p(c.line1)}${codeBlock}${p(c.warn)}${signoff(lang)}`,
-    bodyText: `${GREETINGS[lang](input.name)}\n\n${c.line1}\n\nYour code: ${input.code}\n\n${c.warn}\n\n${SIGNOFFS[lang]}`,
+    bodyHtml: `${p(GREETINGS[lang](input.name))}${p(c.line1)}${codeBlock}${autoVerifyBlock}${p(c.warn)}${signoff(lang)}`,
+    bodyText: `${GREETINGS[lang](input.name)}\n\n${c.line1}\n\nYour code: ${input.code}\n\n${input.verifyUrl ? `Or log in automatically (valid 10 minutes): ${input.verifyUrl}\n\n` : ""}${c.warn}\n\n${SIGNOFFS[lang]}`,
   })
 }
 
@@ -422,6 +450,12 @@ export const depositRejectedEmail = (input: { name: string; amount: number; reas
 
 // ---------------------------------------------------------------------------
 // (f) Investment activated — TRILINGUAL
+// NOTE on `rate`: it is the 60-day TOTAL target rate (callers pass
+// Math.round(totalProfitRate * 100)). New tiers (2026-12-04): Starter 30%/mo
+// = 60% over 60 days, Growth 40%/mo = 80%, Premium 50%/mo = 100%, Elite
+// 60%/mo = 120%. Daily profit = monthly rate / 30. The copy below shows
+// both the 60-day total and the monthly rate. Returns are EXPECTED / TARGET,
+// never guaranteed.
 // ---------------------------------------------------------------------------
 export const investmentActivatedEmail = (input: {
   name: string
@@ -438,19 +472,19 @@ export const investmentActivatedEmail = (input: {
     en: {
       subject: `Investment activated — ${money(input.amount)} in ${input.tierName}`,
       heading: "Your investment is active",
-      line1: `Your investment of ${money(input.amount)} is now active in the ${input.tierName} tier (${input.rate}% target over 60 days). Daily profit is credited every day.`,
+      line1: `Your investment of ${money(input.amount)} is now active in the ${input.tierName} tier (${input.rate}% target over 60 days — ${input.rate / 2}% per month). Daily profit is credited every day.`,
       line2: "Your capital stays locked for 60 days and returns to your wallet on the unlock date below. Daily profit can be withdrawn as it lands.",
     },
     ar: {
       subject: `تم تفعيل الاستثمار — ${money(input.amount)} في فئة ${input.tierName}`,
       heading: "استثمارك نشط الآن",
-      line1: `استثمارك بمبلغ ${money(input.amount)} أصبح نشطًا في فئة ${input.tierName} (هدف ${input.rate}٪ خلال 60 يومًا). الربح اليومي يُضاف كل يوم.`,
+      line1: `استثمارك بمبلغ ${money(input.amount)} أصبح نشطًا في فئة ${input.tierName} (هدف ${input.rate}٪ خلال 60 يومًا — ${input.rate / 2}٪ شهريًا). الربح اليومي يُضاف كل يوم.`,
       line2: "يبقى رأس مالك مقفلًا لمدة 60 يومًا ويعود إلى محفظتك في تاريخ التحرير أدناه. ويمكن سحب الربح اليومي عند وصوله.",
     },
     ur: {
       subject: `سرمایہ کاری فعال — ${money(input.amount)}، ${input.tierName} ٹیئر`,
       heading: "آپ کی سرمایہ کاری فعال ہے",
-      line1: `آپ کی ${money(input.amount)} سرمایہ کاری اب ${input.tierName} ٹیئر میں فعال ہے (${input.rate}٪ ہدف 60 دن میں)۔ روزانہ منافع ہر دن جمع ہوتا ہے۔`,
+      line1: `آپ کی ${money(input.amount)} سرمایہ کاری اب ${input.tierName} ٹیئر میں فعال ہے (${input.rate}٪ ہدف 60 دن میں — ${input.rate / 2}٪ ماہانہ)۔ روزانہ منافع ہر دن جمع ہوتا ہے۔`,
       line2: "آپ کا سرمایہ 60 دن کے لیے بند رہتا ہے اور نیچے دی گئی تاریخ کو آپ کے والیٹ میں واپس آ جائے گا۔ روزانہ منافع آتے ہی نکالا جا سکتا ہے۔",
     },
   }
@@ -476,13 +510,14 @@ export const investmentActivatedEmail = (input: {
 // (g) Tier upgrade — EN
 // ---------------------------------------------------------------------------
 export const tierUpgradeEmail = (input: { name: string; newTier: string; rate: number; amount: number; dailyProfit: number }): BuiltEmail => {
+  // `rate` is the 60-day TOTAL target rate (see note on investmentActivatedEmail).
   return baseLayout({
     lang: "en",
-    title: `You reached ${input.newTier} — ${input.rate}% target`,
+    title: `You reached ${input.newTier} — ${input.rate}% target over 60 days`,
     preheader: `Your new investment moved you up to the ${input.newTier} tier.`,
     heading: `You reached ${input.newTier}`,
-    bodyHtml: `${p(GREETINGS.en(input.name))}${p(`Your latest investment of ${money(input.amount)} moved you up to the <strong>${input.newTier}</strong> tier — a ${input.rate}% target over 60 days, ${money(input.dailyProfit)} per day on this investment.`)}${detailsTable([["New tier", `${input.newTier} — ${input.rate}%`], ["This investment", money(input.amount)], ["Daily profit", money(input.dailyProfit)]])}${p("Bigger capital means a bigger target return. The next tier up is always one investment away — targets are not guaranteed.")}${signoff("en")}`,
-    bodyText: `${GREETINGS.en(input.name)}\n\nYour latest investment of ${money(input.amount)} moved you up to the ${input.newTier} tier — a ${input.rate}% target over 60 days, ${money(input.dailyProfit)} per day on this investment.\n\nBigger capital means a bigger target return. Targets are not guaranteed.\n\n${SIGNOFFS.en}`,
+    bodyHtml: `${p(GREETINGS.en(input.name))}${p(`Your latest investment of ${money(input.amount)} moved you up to the <strong>${input.newTier}</strong> tier — a ${input.rate}% target over 60 days (${input.rate / 2}% per month), ${money(input.dailyProfit)} per day on this investment.`)}${detailsTable([["New tier", `${input.newTier} — ${input.rate}%`], ["This investment", money(input.amount)], ["Daily profit", money(input.dailyProfit)]])}${p("Bigger capital means a bigger target return. The next tier up is always one investment away — targets are not guaranteed.")}${signoff("en")}`,
+    bodyText: `${GREETINGS.en(input.name)}\n\nYour latest investment of ${money(input.amount)} moved you up to the ${input.newTier} tier — a ${input.rate}% target over 60 days (${input.rate / 2}% per month), ${money(input.dailyProfit)} per day on this investment.\n\nBigger capital means a bigger target return. Targets are not guaranteed.\n\n${SIGNOFFS.en}`,
   })
 }
 
@@ -601,10 +636,10 @@ export const weeklySummaryEmail = (input: {
           ? `استثمر ${money(input.nextTierGap)} إضافية لتصل إلى ${input.nextTierName}.`
           : `${input.nextTierName} تک پہنچنے کے لیے ${money(input.nextTierGap)} مزید لگائیں۔`
       : lang === "en"
-        ? "You are already in the top tier — Elite 30%."
+        ? "You are already in the top tier — Elite (60% per month)."
         : lang === "ar"
-          ? "أنت في أعلى فئة بالفعل — النخبة 30٪."
-          : "آپ پہلے ہی سب سے اوپر والے ٹیئر میں ہیں — ایلیٹ 30٪۔"
+          ? "أنت في أعلى فئة بالفعل — النخبة (60٪ شهريًا)."
+          : "آپ پہلے ہی سب سے اوپر والے ٹیئر میں ہیں — ایلیٹ (60٪ ماہانہ)۔"
   const copy: Record<EmailLang, { subject: string; heading: string; line1: string }> = {
     en: {
       subject: `Your week at Zamzam Invest — ${money(input.earnedWeek)} earned`,
@@ -648,7 +683,7 @@ export const capitalUnlockedEmail = (input: { name: string; amount: number; tota
     title: `Cycle complete — ${money(input.amount)} capital unlocked`,
     preheader: "Your 60-day cycle is complete. Your capital is back in your wallet.",
     heading: "Cycle complete — capital unlocked",
-    bodyHtml: `${p(GREETINGS.en(input.name))}${p(`Your 60-day cycle is complete. Your capital of ${money(input.amount)} is back in your wallet, plus ${money(input.totalProfit)} profit — ${money(input.totalReturn)} in total.`)}${detailsTable([["Capital returned", money(input.amount)], ["Profit earned", money(input.totalProfit)], ["Total received", money(input.totalReturn)]])}${p("Ready for the next cycle? Reinvest any amount from 100 to 1,000,000 USDT — and remember, bigger capital means a bigger target return, up to 30%. Targets are not guaranteed.")}<p style="text-align:center;">${button(`${ZAMZAM_SITE_URL}/invest`, "Reinvest now")}</p>${signoff("en")}`,
+    bodyHtml: `${p(GREETINGS.en(input.name))}${p(`Your 60-day cycle is complete. Your capital of ${money(input.amount)} is back in your wallet, plus ${money(input.totalProfit)} profit — ${money(input.totalReturn)} in total.`)}${detailsTable([["Capital returned", money(input.amount)], ["Profit earned", money(input.totalProfit)], ["Total received", money(input.totalReturn)]])}${p("Ready for the next cycle? Reinvest any amount from 100 to 1,000,000 USDT — and remember, bigger capital means a bigger target return, up to 60% per month (120% over 60 days). Targets are not guaranteed.")}<p style="text-align:center;">${button(`${ZAMZAM_SITE_URL}/invest`, "Reinvest now")}</p>${signoff("en")}`,
     bodyText: `${GREETINGS.en(input.name)}\n\nYour 60-day cycle is complete. Your capital of ${money(input.amount)} is back in your wallet, plus ${money(input.totalProfit)} profit — ${money(input.totalReturn)} in total.\n\nReady for the next cycle? Reinvest any amount from 100 to 1,000,000 USDT.\n\n${SIGNOFFS.en}`,
   })
 }

@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { createContext, useState, useEffect, useContext, type ReactNode, useRef } from "react"
-import { login, initiateLogin, completeLogin, register, logout, activateAccount } from "@/lib/auth"
+import { login, initiateLogin, completeLogin, register, logout, activateAccount, isOtpGateActive } from "@/lib/auth"
 import type { User } from "@/lib/auth"
 import { useRouter } from "next/navigation"
 import { useFirebase } from "@/components/firebase-provider"
@@ -148,24 +148,30 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           if (!isMounted.current) return
 
           if (firebaseUser) {
+            // OTP GATE: the password was accepted but the OTP step has not
+            // passed yet (login() raises the gate). Do NOT publish the user
+            // — the login page would redirect to /dashboard and flash it
+            // before the code is entered. Loading still ends so the OTP
+            // form on the login page can render.
+            if (isOtpGateActive()) {
+              console.log("⏳ OTP pending — holding user unpublished until the code is verified")
+              if (isMounted.current) setLoading(false)
+              return
+            }
+
             try {
               const userDoc = await getDoc(doc(db, "users", firebaseUser.uid))
               if (userDoc.exists()) {
                 const userData = userDoc.data()
 
-                // Auto-activate if email is verified
+                // Auto-activate if email is verified — LOCAL state only.
+                // The Firestore flags are set server-side by
+                // /api/auth/verify-email; the client must NOT write them
+                // (security audit 2026-12-04: owner updates are allowlisted
+                // and this write is denied by the rules, which threw here
+                // and blocked login). Keep the local sync so the session
+                // reflects Firebase's verified flag.
                 if (firebaseUser.emailVerified && !userData.emailVerified) {
-                  console.log("🔄 Auto-activating account after email verification...")
-                  await updateDoc(doc(db, "users", firebaseUser.uid), {
-                    emailVerified: true,
-                    emailVerifiedAt: serverTimestamp(),
-                    isActive: true,
-                    accountStatus: "active",
-                    activatedAt: serverTimestamp(),
-                    twoFactorRequired: true,
-                    updatedAt: serverTimestamp(),
-                  })
-
                   userData.emailVerified = true
                   userData.isActive = true
                   userData.accountStatus = "active"

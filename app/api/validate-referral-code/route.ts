@@ -49,19 +49,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ valid: false, error: "Invalid referral code" }, { status: 404 })
     }
 
+    // SECURITY AUDIT 2026-12-04: this route is unauthenticated by design
+    // (signup needs it before an account exists), so it must not hand out
+    // the referrer's email to anyone who guesses a code. The signup flow
+    // only uses id + name — email was unused. Name is shown because the
+    // code is meant to be shared ("referred by X").
     return NextResponse.json({
       valid: true,
       referrer: {
         id: referrer.id,
         name: `${referrer.firstName || ""} ${referrer.lastName || ""}`.trim(),
-        email: referrer.email || "",
       },
     })
   } catch (error: any) {
-    console.error("🔥 Error validating referral code:", error)
-    return NextResponse.json(
-      { valid: false, error: error.message || "Server error validating referral code" },
-      { status: 500 },
-    )
+    console.error("🔥 Error validating referral code:", error?.message || error)
+    return NextResponse.json({ valid: false, error: "Server error validating referral code" }, { status: 500 })
   }
 }

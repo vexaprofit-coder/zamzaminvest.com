@@ -1,5 +1,9 @@
 "use client"
 
+import { useEffect, useState } from "react"
+import { doc, onSnapshot } from "firebase/firestore"
+import { getFirebaseFirestore } from "@/lib/firebase"
+import { resolveAvatarSrc } from "@/lib/avatar"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,6 +21,26 @@ import Link from "next/link"
 
 export function UserNav() {
   const { user, logout } = useAuth()
+  // Preset avatar id lives on users/{uid} (`avatar` field) and is not part
+  // of the auth-context user object, so subscribe to the doc here (2026-12-04,
+  // Task F). The topbar updates live when the user picks a new avatar.
+  const [avatar, setAvatar] = useState<string | null>(null)
+  const uid = user?.uid || user?.id
+
+  useEffect(() => {
+    if (!uid) return
+    const db = getFirebaseFirestore()
+    if (!db) return
+    const unsub = onSnapshot(
+      doc(db, "users", uid),
+      (snap) => {
+        const a = snap.data()?.avatar
+        setAvatar(typeof a === "string" ? a : null)
+      },
+      () => {},
+    )
+    return unsub
+  }, [uid])
 
   if (!user) return null
 
@@ -25,7 +49,7 @@ export function UserNav() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-11 w-11 rounded-full p-0">
           <Avatar className="h-11 w-11">
-            <AvatarImage src={user.photoURL || ""} alt={user.displayName || user.email || ""} />
+            <AvatarImage src={resolveAvatarSrc(user.photoURL, avatar)} alt={user.displayName || user.email || ""} />
             <AvatarFallback>{user.displayName?.charAt(0) || user.email?.charAt(0) || "U"}</AvatarFallback>
           </Avatar>
         </Button>

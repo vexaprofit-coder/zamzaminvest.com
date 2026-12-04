@@ -8,6 +8,63 @@ import {
 import { deleteDoc, doc, setDoc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore"
 import { generateAndSendEmailOtp } from "./otp-service"
 
+// ---------------------------------------------------------------------------
+// OTP gate + 24h OTP window
+// ---------------------------------------------------------------------------
+// After a password login Firebase is briefly signed in while the OTP step is
+// still pending. The auth listener (contexts/auth-context.tsx) must NOT
+// publish the user during that window, or the login page would flash the
+// dashboard before the OTP is entered. login() raises this gate the moment
+// the password is accepted; verifyEmailOtpAndCompleteLogin() lowers it right
+// before signing in with the custom token. The 24h-skip path and every
+// failure path lower it too, so a stale gate can never strand a later
+// sign-in (register / logout also clear it).
+let otpGateActive = false
+export const isOtpGateActive = () => otpGateActive
+export const setOtpGateActive = (value: boolean) => {
+  otpGateActive = value
+}
+
+/** OTP is required at most once per 24 hours after a successful verification. */
+export const OTP_VERIFIED_WINDOW_MS = 24 * 60 * 60 * 1000
+/** Client-side mirror of the server-recorded window (display only — the
+ *  Firestore users/{uid}.otpVerifiedUntil field is the source of truth and
+ *  is what login() checks before skipping the OTP). */
+export const OTP_VERIFIED_UNTIL_STORAGE_KEY = "zamzam:otp-verified-until"
+
+const toMillis = (value: unknown): number | null => {
+  if (value === null || value === undefined) return null
+  if (typeof value === "number") return value
+  if (value instanceof Date) return value.getTime()
+  const maybeTimestamp = value as { toDate?: unknown; seconds?: unknown }
+  if (typeof maybeTimestamp.toDate === "function") {
+    try {
+      return (maybeTimestamp.toDate as () => Date)().getTime()
+    } catch {
+      return null
+    }
+  }
+  if (typeof maybeTimestamp.seconds === "number") {
+    return maybeTimestamp.seconds * 1000
+  }
+  return null
+}
+
+/**
+ * Server-recorded OTP validity: users/{uid}.otpVerifiedUntil is written by
+ * POST /api/verify-otp-server after a successful OTP (now + 24h). Older
+ * docs that only carry lastOtpVerifiedAt are treated as valid for 24h from
+ * that stamp. Returns null when no verification has ever been recorded.
+ */
+const otpVerifiedUntilMillis = (userData: Record<string, unknown> | null): number | null => {
+  if (!userData) return null
+  const until = toMillis(userData.otpVerifiedUntil)
+  if (until !== null) return until
+  const last = toMillis(userData.lastOtpVerifiedAt)
+  if (last !== null) return last + OTP_VERIFIED_WINDOW_MS
+  return null
+}
+
 const validateReferralCodeForRegistration = async (referralCode?: string) => {
   if (!referralCode) {
     return null
@@ -30,7 +87,6 @@ const validateReferralCodeForRegistration = async (referralCode?: string) => {
   return {
     id: String(result.referrer.id),
     name: String(result.referrer.name || ""),
-    email: String(result.referrer.email || ""),
     referralCode: normalizedCode,
   }
 }
@@ -131,6 +187,11 @@ export const login = async (email: string, password: string): Promise<{ user: Us
     const userCredential = await firebaseLogin(email, password)
     const firebaseUser = userCredential.user
 
+    // Password accepted — Firebase is now signed in and the auth listener is
+    // about to fire. Raise the OTP gate FIRST so it does not publish the
+    // user (and flash /dashboard) before the OTP step passes.
+    setOtpGateActive(true)
+
     console.log("✅ Firebase authentication successful for:", firebaseUser.uid)
 
     // Get user data from Firestore
@@ -160,21 +221,8 @@ export const login = async (email: string, password: string): Promise<{ user: Us
       throw new Error("Unable to verify account status. Please try again later.")
     }
 
-    // Generate and send OTP
-    console.log("📧 Generating and sending OTP...")
-    try {
-      await generateAndSendEmailOtp(firebaseUser.uid, firebaseUser.email || "")
-      console.log("✅ OTP sent successfully")
-    } catch (otpError) {
-      console.error("⚠️ OTP sending had issues, but continuing with flow:", otpError)
-      // Continue with OTP flow even if email sending has issues
-      // The OTP is still stored in Firestore and user might have received it
-    }
-
-    // Always sign out user and require OTP verification
-    await signOutUser()
-
-    // Return user data and indicate OTP is required
+    // Build the user object once — both the 24h-skip path and the OTP path
+    // return it (the OTP path with requiresOTP: true).
     const user: User = {
       id: firebaseUser.uid,
       uid: firebaseUser.uid,
@@ -194,10 +242,40 @@ export const login = async (email: string, password: string): Promise<{ user: Us
       accountStatus: userData?.accountStatus || "active", // Default to active
     }
 
+    // OTP ONLY ONCE PER 24 HOURS: the verify route records otpVerifiedUntil
+    // (server-side) on users/{uid} after a successful OTP. Inside that
+    // window the password alone is enough — skip the OTP entirely, stay
+    // signed in, and lower the gate so the listener can publish the user.
+    const verifiedUntil = otpVerifiedUntilMillis(userData)
+    if (verifiedUntil !== null && verifiedUntil > Date.now()) {
+      console.log("✅ OTP verified within the last 24h (until", new Date(verifiedUntil).toISOString(), ") — skipping OTP")
+      setOtpGateActive(false)
+      return { user, requiresOTP: false }
+    }
+
+    // Generate and send OTP
+    console.log("📧 Generating and sending OTP...")
+    try {
+      await generateAndSendEmailOtp(firebaseUser.uid, firebaseUser.email || "")
+      console.log("✅ OTP sent successfully")
+    } catch (otpError) {
+      console.error("⚠️ OTP sending had issues, but continuing with flow:", otpError)
+      // Continue with OTP flow even if email sending has issues
+      // The OTP is still stored in Firestore and user might have received it
+    }
+
+    // Always sign out user and require OTP verification.
+    // The OTP gate stays raised: the listener must keep the user unpublished
+    // until the code is entered on the login page (no dashboard flash).
+    await signOutUser()
+
     console.log("Login function returning:", { userId: user.id, requiresOTP: true })
     return { user, requiresOTP: true }
   } catch (error: any) {
     console.error("❌ Error logging in:", error)
+    // Any failure after the password was accepted must lower the gate, or a
+    // later sign-in in this session could be wrongly held back.
+    setOtpGateActive(false)
 
     // Handle Firebase auth errors
     if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password") {
@@ -240,6 +318,10 @@ export const verifyEmailOtpAndCompleteLogin = async (userId: string, otp: string
     const { token, user: userData } = await response.json()
     console.log("✅ Server-side OTP verification successful")
 
+    // OTP passed — lower the gate BEFORE signing in, so the auth listener
+    // can publish the user and the login page can go to /dashboard.
+    setOtpGateActive(false)
+
     // Sign in with custom token
     const { auth } = await import("./firebase")
     if (!auth) {
@@ -248,6 +330,20 @@ export const verifyEmailOtpAndCompleteLogin = async (userId: string, otp: string
     await signInWithCustomToken(auth, token)
 
     console.log("✅ Sign in with custom token successful")
+
+    // Client-side mirror of the 24h window (display only — the Firestore
+    // users/{uid}.otpVerifiedUntil written by the verify route is the source
+    // of truth for the next login's OTP skip).
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(
+          OTP_VERIFIED_UNTIL_STORAGE_KEY,
+          String(Date.now() + OTP_VERIFIED_WINDOW_MS),
+        )
+      } catch {
+        // ignore
+      }
+    }
 
     const user: User = {
       id: userData.id,
@@ -299,6 +395,9 @@ export const register = async (
   countryCode?: string,
   detectedCountryInfo?: any,
 ): Promise<User> => {
+  // A previous login attempt may have left the OTP gate raised (user closed
+  // the tab mid-OTP). A fresh registration must not be held back by it.
+  setOtpGateActive(false)
   try {
     console.log("🚀 Starting registration process...")
     console.log("📝 Registration data:", { email, firstName, lastName, referralCode, countryCode, detectedCountryInfo })
@@ -429,6 +528,7 @@ export const register = async (
 }
 
 export const logout = async (): Promise<void> => {
+  setOtpGateActive(false)
   try {
     const { auth } = await import("./firebase")
     if (auth) {

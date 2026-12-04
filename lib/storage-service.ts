@@ -10,6 +10,23 @@ const getErrorMessage = (error: unknown) => (error instanceof Error ? error.mess
 const getErrorCode = (error: unknown) =>
   typeof error === "object" && error !== null && "code" in error ? String((error as { code?: unknown }).code || "") : ""
 
+// SECURITY AUDIT 2026-12-04: uploadFile/uploadMultipleFiles are the image
+// paths (deposit screenshots, profile pictures). The Storage rules enforce
+// image content-type + size server-side, but reject bad files here too so
+// the user gets a clear error instead of a rules denial — and so a
+// non-image (HTML/JS/SVG with script, executable) can never be staged as
+// an "image" upload.
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+const assertImageFile = (file: File) => {
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    throw new Error("Invalid file type. Please upload a JPEG, PNG, WebP, or GIF image.")
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error("File size too large. Please upload an image smaller than 10MB.")
+  }
+}
+
 // Get Firebase Storage instance
 export const getFirebaseStorage = () => {
   const app = getFirebaseApp()
@@ -44,6 +61,8 @@ const checkAuthAndPermissions = async (): Promise<void> => {
  */
 export const uploadFile = async (file: File, path: string): Promise<string> => {
   try {
+    assertImageFile(file)
+
     const user = auth.currentUser
     if (!user) {
       throw new Error("User not authenticated. Please log in first.")
@@ -182,6 +201,8 @@ export const uploadPromotionalVideo = async (
  */
 export const uploadMultipleFiles = async (files: File[], path: string): Promise<string[]> => {
   try {
+    files.forEach(assertImageFile)
+
     const user = auth.currentUser
     if (!user) {
       throw new Error("User not authenticated. Please log in first.")

@@ -6,9 +6,14 @@
  * clearly-marked TODO placeholder. Nothing in this file is a live wallet,
  * phone number or email address.
  *
- * Risk language (locked): the 15% to 30% return (by tier) is an EXPECTED / TARGET return,
+ * Risk language (locked): the 60% to 120% return (by tier) is an EXPECTED / TARGET return,
  * never a guarantee. Never write "guaranteed profit" / "99% guaranteed".
  * Capital is at risk and can be lost.
+ *
+ * TIER RATES (Gamca, 2026-12-04 — BIG INCREASE, supersedes 15–30% over 60 days):
+ *   Starter 30%/month (60% over 60d), Growth 40%/mo (80%), Premium 50%/mo (100%),
+ *   Elite 60%/mo (120%). Daily credit = monthly rate / 30.
+ *   Existing investments keep their OLD stored rate (see lib/server-investments.ts).
  */
 
 export const ZAMZAM_BRAND = {
@@ -34,7 +39,7 @@ export const ZAMZAM_POOLED_MODEL = {
     "Zamzam allocates across its Dubai businesses",
     "Daily profit credited every day",
     "Day 30 — half the profit earned",
-    "Day 60 — capital + full target return back (15% to 30% by tier)",
+    "Day 60 — capital + full target return back (60% to 120% by tier)",
   ],
 } as const
 
@@ -45,10 +50,11 @@ export const ZAMZAM_PROGRAMME = {
   maxInvestUsdt: 1_000_000,
   durationDays: 60,
   capitalLockedDays: 60,
-  /** Total expected/target return over the full 60 days. NOT per month. */
-  totalProfitRate: 0.2, // 20%
-  /** Daily rate = 20% / 60 = 0.3333…% per day. */
-  dailyProfitRate: 0.2 / 60, // 0.003333…
+  /** Total expected/target return over the full 60 days. NOT per month.
+   *  Growth-tier reference (40%/month × 2 months = 80%). See ZAMZAM_TIERS. */
+  totalProfitRate: 0.8, // 80%
+  /** Daily rate = 80% / 60 = 1.3333…% per day. */
+  dailyProfitRate: 0.8 / 60, // 0.013333…
   /** Daily profit is credited daily; capital returns at day 60. */
   profitCredited: "daily" as const,
   capitalReturned: "day 60" as const,
@@ -123,7 +129,7 @@ export const ZAMZAM_REFERENCE_SITES = {
 } as const
 
 export const ZAMZAM_RISK_WARNING = {
-  en: "Risk warning: investing involves risk. The 15% to 30% return is an expected / target return over 60 days depending on your tier, not a guarantee. Returns may be lower, or you may lose some or all of your capital. Capital is locked for 60 days. Only invest money you can afford to lose.",
-  ar: "تحذير من المخاطر: الاستثمار ينطوي على مخاطر. نسبة 15٪ إلى 30٪ هي عائد متوقع / مستهدف خلال 60 يومًا حسب فئتك، وليست مضمونة. قد تكون العوائد أقل، أو قد تخسر جزءًا من رأس مالك أو كله. رأس المال مقفل لمدة 60 يومًا. استثمر فقط المال الذي يمكنك تحمل خسارته.",
-  ur: "خطر کی وارننگ: سرمایہ کاری میں خطرہ ہوتا ہے۔ 15٪ سے 30٪ ایک متوقع / ہدف منافع ہے 60 دن میں، آپ کے ٹیئر پر منحصر ہے، یہ گارنٹی نہیں ہے۔ منافع کم بھی ہو سکتا ہے، یا آپ اپنا کچھ یا سارا سرمایہ کھو سکتے ہیں۔ سرمایہ 60 دن کے لیے لاک رہے گا۔ صرف وہ رقم لگائیں جس کا نقصان آپ برداشت کر سکیں۔",
+  en: "Risk warning: investing involves risk. The 60% to 120% return is an expected / target return over 60 days depending on your tier, not a guarantee. Returns may be lower, or you may lose some or all of your capital. Capital is locked for 60 days. Only invest money you can afford to lose.",
+  ar: "تحذير من المخاطر: الاستثمار ينطوي على مخاطر. نسبة 60٪ إلى 120٪ هي عائد متوقع / مستهدف خلال 60 يومًا حسب فئتك، وليست مضمونة. قد تكون العوائد أقل، أو قد تخسر جزءًا من رأس مالك أو كله. رأس المال مقفل لمدة 60 يومًا. استثمر فقط المال الذي يمكنك تحمل خسارته.",
+  ur: "خطر کی وارننگ: سرمایہ کاری میں خطرہ ہوتا ہے۔ 60٪ سے 120٪ ایک متوقع / ہدف منافع ہے 60 دن میں، آپ کے ٹیئر پر منحصر ہے، یہ گارنٹی نہیں ہے۔ منافع کم بھی ہو سکتا ہے، یا آپ اپنا کچھ یا سارا سرمایہ کھو سکتے ہیں۔ سرمایہ 60 دن کے لیے لاک رہے گا۔ صرف وہ رقم لگائیں جس کا نقصان آپ برداشت کر سکیں۔",
 } as const

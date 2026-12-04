@@ -1,28 +1,31 @@
-import { NextResponse } from "next/server"
-import { headers } from "next/headers"
-import { collection, getDocs, doc, updateDoc } from "firebase/firestore"
-import { getFirebaseFirestore } from "@/lib/firebase"
+/**
+ * GET /api/cron/fix-deposit-dates — backfill missing deposit dates (SECURITY AUDIT 2026-12-04).
+ *
+ * Was using the client Firestore SDK with no auth (reads/writes would be
+ * denied by the tightened rules) and a non-standard `x-cron-secret`
+ * header. Now: Admin SDK + the standard `Authorization: Bearer
+ * <CRON_SECRET>` check used by the other cron routes.
+ */
+import { NextResponse, type NextRequest } from "next/server"
+import { ensureAdminInitialized } from "@/lib/firebase-admin"
 import { ensureValidDepositDates } from "@/lib/deposit-date-middleware"
 
 export const dynamic = "force-dynamic"
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    // Verify this is a legitimate cron job request
-    const headersList = await headers()
-    const cronSecret = headersList.get("x-cron-secret")
-
-    if (cronSecret !== process.env.CRON_SECRET) {
-      return new NextResponse("Unauthorized", { status: 401 })
+    if (!process.env.CRON_SECRET) {
+      return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 500 })
+    }
+    const authHeader = request.headers.get("authorization")
+    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const db = getFirebaseFirestore()
-    if (!db) {
-      return NextResponse.json({ error: "Firebase not initialized" }, { status: 500 })
-    }
+    const { db } = ensureAdminInitialized()
 
     // Get all deposits
-    const depositsSnapshot = await getDocs(collection(db, "deposits"))
+    const depositsSnapshot = await db.collection("deposits").get()
 
     if (depositsSnapshot.empty) {
       return NextResponse.json({ message: "No deposits found", fixed: 0 })
@@ -36,14 +39,13 @@ export async function GET() {
     for (const depositDoc of depositsSnapshot.docs) {
       try {
         const deposit = depositDoc.data()
-        const depositRef = doc(db, "deposits", depositDoc.id)
 
         // Check if dates need fixing
         const updatedData = ensureValidDepositDates(deposit)
 
         // If the data changed, update the document
         if (JSON.stringify(updatedData) !== JSON.stringify(deposit)) {
-          await updateDoc(depositRef, updatedData)
+          await depositDoc.ref.update(updatedData)
           fixed++
         } else {
           alreadyOk++
@@ -61,8 +63,8 @@ export async function GET() {
       failed,
       total: depositsSnapshot.size,
     })
-  } catch (error) {
-    console.error("Error fixing deposit dates:", error)
+  } catch (error: any) {
+    console.error("[CRON_FIX_DEPOSIT_DATES]", error?.message || error)
     return NextResponse.json({ error: "Failed to fix deposit dates" }, { status: 500 })
   }
 }

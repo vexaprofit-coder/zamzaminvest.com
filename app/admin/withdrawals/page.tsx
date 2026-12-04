@@ -139,17 +139,33 @@ export default function WithdrawalsPage() {
   })
 
   // Fetch user info helper with enhanced data
-  const fetchUserInfo = async (userId: string, directory: Record<string, UserDirectoryEntry>) => {
+  const fetchUserInfo = async (
+    userId: string,
+    directory: Record<string, UserDirectoryEntry>,
+    allWithdrawals: any[],
+  ) => {
     try {
       const userStats = await getUserStats(userId)
       const user = directory[userId]
 
-      // Get user's withdrawal history
-      const userWithdrawals = withdrawals.filter((w) => w.userId === userId && w.status === "completed")
-      const totalWithdrawn = userWithdrawals.reduce((sum, w) => sum + w.amount, 0)
+      // Get user's withdrawal history (from the just-fetched list, not the
+      // still-empty component state — the old code read stale state here).
+      const userWithdrawals = allWithdrawals.filter((w) => w.userId === userId && w.status === "completed")
+      const totalWithdrawn = userWithdrawals.reduce((sum, w) => sum + (Number(w.amount) || 0), 0)
 
-      // Calculate account age
-      const accountAge = 0
+      // Real account age in days, from the user's stats doc (falls back to
+      // the directory join date when stats have no timestamp). The old code
+      // hard-coded 0 here, which made `accountAge < 3` always true — every
+      // withdrawal was labelled HIGH risk.
+      const createdRaw = (userStats as any)?.createdAt
+      const createdMs = createdRaw?.toDate
+        ? createdRaw.toDate().getTime()
+        : createdRaw?.seconds
+          ? createdRaw.seconds * 1000
+          : createdRaw
+            ? new Date(createdRaw).getTime()
+            : NaN
+      const accountAge = Number.isNaN(createdMs) ? 0 : Math.max(0, Math.floor((Date.now() - createdMs) / 86400000))
 
       // Determine risk level
       let riskLevel: "low" | "medium" | "high" = "low"
@@ -190,7 +206,7 @@ export default function WithdrawalsPage() {
       // Fetch user info for each withdrawal
       const withdrawalsWithUserInfo = (await Promise.all(
         withdrawalsData.map(async (withdrawal: any) => {
-          const userInfo = await fetchUserInfo(withdrawal.userId, directory)
+          const userInfo = await fetchUserInfo(withdrawal.userId, directory, withdrawalsData)
           return {
             ...withdrawal,
             userInfo,

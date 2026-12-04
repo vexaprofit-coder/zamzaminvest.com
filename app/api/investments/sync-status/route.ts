@@ -25,6 +25,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, ...result })
   } catch (error: any) {
     console.error("[INVESTMENT_SYNC_STATUS]", error)
-    return NextResponse.json({ error: error?.message || "Failed to sync investment status" }, { status: 500 })
+    return NextResponse.json({ error: "Failed to sync investment status" }, { status: 500 })
   }
 }

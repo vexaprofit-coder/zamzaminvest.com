@@ -11,11 +11,28 @@ interface OtpInputProps {
   disabled?: boolean
   className?: string
   autoFocus?: boolean
+  /** Controlled value (digits only). When provided, the boxes follow it —
+   *  used by the login page for paste-from-clipboard and email-link autofill. */
+  value?: string
+  onChange?: (value: string) => void
 }
 
-export function OtpInput({ length = 6, onComplete, disabled = false, className, autoFocus = true }: OtpInputProps) {
+export function OtpInput({ length = 6, onComplete, disabled = false, className, autoFocus = true, value, onChange }: OtpInputProps) {
   const [otp, setOtp] = useState<string[]>(new Array(length).fill(""))
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
+
+  // Controlled mode: mirror the parent value into the boxes.
+  useEffect(() => {
+    if (value === undefined) return
+    const digits = value.replace(/\D/g, "").slice(0, length).split("")
+    const next = Array.from({ length }, (_, i) => digits[i] ?? "")
+    setOtp((prev) => (prev.join("") === next.join("") ? prev : next))
+  }, [value, length])
+
+  const emit = (next: string[]) => {
+    setOtp(next)
+    onChange?.(next.join(""))
+  }
 
   useEffect(() => {
     if (autoFocus && inputRefs.current[0]) {
@@ -26,7 +43,7 @@ export function OtpInput({ length = 6, onComplete, disabled = false, className, 
   const handleChange = (element: HTMLInputElement, index: number) => {
     if (isNaN(Number(element.value))) return false
 
-    setOtp([...otp.map((d, idx) => (idx === index ? element.value : d))])
+    emit([...otp.map((d, idx) => (idx === index ? element.value : d))])
 
     // Focus next input
     if (element.value !== "" && index < length - 1) {
@@ -41,7 +58,7 @@ export function OtpInput({ length = 6, onComplete, disabled = false, className, 
         inputRefs.current[index - 1]?.focus()
       } else {
         // Clear current input
-        setOtp([...otp.map((d, idx) => (idx === index ? "" : d))])
+        emit([...otp.map((d, idx) => (idx === index ? "" : d))])
       }
     } else if (e.key === "ArrowLeft" && index > 0) {
       inputRefs.current[index - 1]?.focus()
@@ -53,16 +70,17 @@ export function OtpInput({ length = 6, onComplete, disabled = false, className, 
   const handlePaste = (e: React.ClipboardEvent) => {
     e.preventDefault()
     const pasteData = e.clipboardData.getData("text/plain")
-    const pasteArray = pasteData.slice(0, length).split("")
+    // Pasting 6 digits fills all boxes at once (also tolerates spaces/dashes).
+    const pasteArray = pasteData.replace(/\D/g, "").slice(0, length).split("")
 
-    if (pasteArray.every((char) => !isNaN(Number(char)))) {
+    if (pasteArray.length > 0 && pasteArray.every((char) => !isNaN(Number(char)))) {
       const newOtp = [...otp]
       pasteArray.forEach((char, index) => {
         if (index < length) {
           newOtp[index] = char
         }
       })
-      setOtp(newOtp)
+      emit(newOtp)
 
       // Focus the next empty input or the last input
       const nextEmptyIndex = newOtp.findIndex((val) => val === "")

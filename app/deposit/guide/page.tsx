@@ -63,8 +63,8 @@ export default function TRC20GuidePage() {
             Back
           </Button>
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">TRC20 USDT Sending Guide</h1>
-            <p className="text-gray-600 mt-2">Complete step-by-step guide for sending USDT via TRC20 network</p>
+            <h1 className="text-3xl font-bold text-gray-900">How to send USDT (TRC20)</h1>
+            <p className="text-gray-600 mt-2">Send USDT to Zamzam Invest, step by step.</p>
           </div>
         </div>
 
@@ -79,16 +79,16 @@ export default function TRC20GuidePage() {
           <CardContent>
             <div className="space-y-2 text-red-700">
               <p>
-                • <strong>ONLY use TRC20 network</strong> - Other networks will result in permanent loss of funds
+                • <strong>ONLY use TRC20 network</strong> — other networks = money lost forever.
               </p>
               <p>
-                • <strong>Double-check the address</strong> before sending
+                • <strong>Double-check the address</strong> before sending.
               </p>
               <p>
-                • <strong>Send the exact amount</strong> as specified in your deposit
+                • <strong>Send the exact amount</strong> shown in your deposit.
               </p>
               <p>
-                • <strong>Save your transaction ID</strong> for verification
+                • <strong>Save your transaction ID.</strong>
               </p>
             </div>
           </CardContent>
@@ -125,7 +125,7 @@ export default function TRC20GuidePage() {
                   className="mx-auto"
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-2">QR Code for easy scanning</p>
+              <p className="text-xs text-gray-500 mt-2">Scan this code to pay.</p>
             </div>
           </CardContent>
         </Card>
@@ -473,7 +473,7 @@ export default function TRC20GuidePage() {
           <CardContent>
             <div className="space-y-4">
               <p className="text-sm text-gray-600">
-                If you're having trouble sending USDT or need assistance, our support team is here to help:
+                Stuck? Our support team can help.
               </p>
 
               <div className="flex flex-wrap gap-4">
@@ -490,8 +490,7 @@ export default function TRC20GuidePage() {
 
               <div className="p-4 bg-gray-50 rounded-lg">
                 <p className="text-sm text-gray-700">
-                  <strong>Before contacting support:</strong> Have your transaction ID, screenshot, and deposit amount
-                  ready. This will help us assist you faster.
+                  <strong>Before contacting support:</strong> have these ready — transaction ID, screenshot, amount.
                 </p>
               </div>
             </div>

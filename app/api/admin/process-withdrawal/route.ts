@@ -46,11 +46,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 })
     }
 
-    const body = await request.json()
-    const withdrawalId = body?.withdrawalId as string
+    const body = await request.json().catch(() => ({}))
+    const withdrawalId = typeof body?.withdrawalId === "string" ? body.withdrawalId.trim() : ""
     const action = body?.action as "completed" | "rejected"
-    const adminNotes = String(body?.adminNotes || "").trim()
-    const transactionHash = String(body?.transactionHash || "").trim()
+    // SECURITY AUDIT 2026-12-04: cap free-text fields — unbounded admin
+    // notes/hash were stored verbatim and echoed into notifications/emails.
+    const adminNotes = String(body?.adminNotes || "").trim().slice(0, 1000)
+    const transactionHash = String(body?.transactionHash || "").trim().slice(0, 200)
 
     if (!withdrawalId) {
       return NextResponse.json({ error: "withdrawalId is required" }, { status: 400 })
@@ -78,7 +80,10 @@ export async function POST(request: NextRequest) {
 
     const userId = String(withdrawalData.userId || "")
     const amount = Number(withdrawalData.amount || 0)
-    if (!userId || !amount) {
+    // SECURITY AUDIT 2026-12-04: withdrawal docs are client-created, so
+    // the amount is untrusted — never complete/refund a zero, negative or
+    // absurd amount.
+    if (!userId || !Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
       return NextResponse.json({ error: "Withdrawal data is invalid" }, { status: 400 })
     }
 
@@ -98,7 +103,50 @@ export async function POST(request: NextRequest) {
       updates.transactionHash = transactionHash
     }
 
-    await withdrawalRef.update(updates)
+    // SECURITY AUDIT 2026-12-04: status check + status update + (on
+    // reject) refund MUST be one transaction. The old code checked the
+    // status, then updated in separate calls — two admins processing the
+    // same withdrawal at once could both pass the check, and a rejected
+    // withdrawal could be refunded twice.
+    const userStatsRef = db.collection("userStats").doc(userId)
+    try {
+      await db.runTransaction(async (tx) => {
+        const fresh = await tx.get(withdrawalRef)
+        if (!fresh.exists) throw new Error("Withdrawal not found")
+        const freshStatus = String(fresh.data()?.status || "pending")
+        if (freshStatus !== "pending" && freshStatus !== "processing") {
+          throw new Error(`Withdrawal already processed with status: ${freshStatus}`)
+        }
+        tx.update(withdrawalRef, updates)
+        if (action === "rejected") {
+          const statsSnap = await tx.get(userStatsRef)
+          if (statsSnap.exists) {
+            tx.update(userStatsRef, {
+              earning_wallet: FieldValue.increment(amount),
+              updatedAt: FieldValue.serverTimestamp(),
+            })
+          } else {
+            tx.set(userStatsRef, {
+              userId,
+              balance: 0,
+              earning_wallet: amount,
+              locked_wallet: 0,
+              totalEarned: 0,
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
+            })
+          }
+        }
+      })
+    } catch (txError: any) {
+      if (String(txError?.message || "").startsWith("Withdrawal already processed")) {
+        return NextResponse.json({ error: txError.message }, { status: 409 })
+      }
+      if (txError?.message === "Withdrawal not found") {
+        return NextResponse.json({ error: "Withdrawal not found" }, { status: 404 })
+      }
+      throw txError
+    }
 
     const relatedTransactions = await db
       .collection("transactions")
@@ -148,29 +196,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "rejected") {
-      const userStatsRef = db.collection("userStats").doc(userId)
-      const userStatsSnap = await userStatsRef.get()
-
-      if (!userStatsSnap.exists) {
-        await userStatsRef.set({
-          userId,
-          balance: 0,
-          earning_wallet: 0,
-          locked_wallet: 0,
-          totalEarned: 0,
-          createdAt: FieldValue.serverTimestamp(),
-          updatedAt: FieldValue.serverTimestamp(),
-        })
-      }
-
-      await userStatsRef.set(
-        {
-          earning_wallet: FieldValue.increment(amount),
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true },
-      )
-
+      // Refund already credited inside the transaction above — do not
+      // credit again here (the old code did both the update AND this
+      // second credit path).
       await db.collection("transactions").add({
         userId,
         type: "refund",
@@ -214,7 +242,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error: any) {
-    console.error("[ADMIN_PROCESS_WITHDRAWAL]", error)
-    return NextResponse.json({ error: error?.message || "Failed to process withdrawal" }, { status: 500 })
+    console.error("[ADMIN_PROCESS_WITHDRAWAL]", error?.message || error)
+    return NextResponse.json({ error: "Failed to process withdrawal" }, { status: 500 })
   }
 }

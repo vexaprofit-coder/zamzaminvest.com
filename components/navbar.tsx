@@ -81,7 +81,9 @@ export function Navbar() {
       }`}
     >
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:h-20">
-        <ZamzamLogo size="sm" showText={true} variant="colored" />
+        <Link href="/" aria-label="Zamzam Invest — Home">
+          <ZamzamLogo size="sm" showText={true} variant="colored" />
+        </Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
           {previewLinks.map((link) => (

@@ -1,11 +1,11 @@
 "use client"
 
 import type React from "react"
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import { Suspense, useEffect, useRef, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react"
+import { ArrowRight, ClipboardPaste, Eye, EyeOff, Loader2, Lock, Mail, RefreshCw } from "lucide-react"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -13,12 +13,17 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ZamzamLogo } from "@/components/zamzam-logo"
+import { OtpInput } from "@/components/otp-input"
 import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { resendOTP } from "@/lib/auth"
 
 const LAST_LOGIN_EMAIL_KEY = "zamzam:last-login-email"
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const { t } = useZamzamLanguage()
   const { user, loading: authLoading, signIn, otpStep, pendingUserId, completeLogin } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -27,6 +32,14 @@ export default function LoginPage() {
   const [error, setError] = useState("")
   const [otp, setOtp] = useState("")
   const [otpLoading, setOtpLoading] = useState(false)
+  const [otpNotice, setOtpNotice] = useState("")
+  const [resendLoading, setResendLoading] = useState(false)
+  // Email-link auto-verify (?code=&uid=&email=): the uid comes from the link,
+  // not from the OTP-step state, because no password was typed on this visit.
+  const [autoOtpUid, setAutoOtpUid] = useState("")
+  const autoVerifyTried = useRef(false)
+  const resetSuccess = searchParams.get("reset") === "success"
+  const showOtpForm = otpStep || autoOtpUid !== ""
 
   useEffect(() => {
     try {
@@ -41,6 +54,36 @@ export default function LoginPage() {
     if (!authLoading && user) router.push("/dashboard")
   }, [user, authLoading, router])
 
+  // One-tap verify from the OTP email link (?code=123456&uid=...&email=...).
+  // Runs once: fills the OTP form and submits it. On failure the form stays
+  // open with the error so the user can type the code by hand instead.
+  // NOTE: this is the ONLY place the dashboard is entered after an OTP —
+  // the password step never publishes the user before the code passes
+  // (see the OTP gate in lib/auth.ts + contexts/auth-context.tsx), so there
+  // is no dashboard flash.
+  useEffect(() => {
+    if (authLoading || user || autoVerifyTried.current) return
+    const code = searchParams.get("code")
+    const uid = searchParams.get("uid")
+    const linkEmail = searchParams.get("email")
+    if (!code || !uid) return
+    if (!/^\d{6}$/.test(code)) return
+    autoVerifyTried.current = true
+    if (linkEmail) setEmail(linkEmail)
+    setAutoOtpUid(uid)
+    setOtp(code)
+    setOtpLoading(true)
+    setError("")
+    // Drop the code from the address bar once consumed.
+    router.replace("/login", { scroll: false })
+    completeLogin(uid, code)
+      .then(() => router.push("/dashboard"))
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : "Invalid code. Please try again.")
+        setOtpLoading(false)
+      })
+  }, [searchParams, authLoading, user, completeLogin, router])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
@@ -53,6 +96,8 @@ export default function LoginPage() {
       } catch {
         // ignore
       }
+      // No OTP was required (verified within the last 24h) — the auth
+      // context published the user and the redirect effect takes over.
       router.push("/dashboard")
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Login failed"
@@ -70,9 +115,10 @@ export default function LoginPage() {
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
+    setOtpNotice("")
     setOtpLoading(true)
     try {
-      await completeLogin(pendingUserId || email.trim().toLowerCase(), otp.trim())
+      await completeLogin(pendingUserId || autoOtpUid || email.trim().toLowerCase(), otp.trim())
       router.push("/dashboard")
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Invalid code. Please try again.")
@@ -81,45 +127,82 @@ export default function LoginPage() {
     }
   }
 
-  if (authLoading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
-      </div>
-    )
+  const handlePasteCode = async () => {
+    setOtpNotice("")
+    try {
+      const text = await navigator.clipboard.readText()
+      const digits = text.replace(/\D/g, "").slice(0, 6)
+      if (digits.length === 6) {
+        setOtp(digits)
+      } else {
+        setOtpNotice(t.auth.pasteEmpty)
+      }
+    } catch {
+      setOtpNotice(t.auth.pasteFailed)
+    }
   }
 
+  const handleResendCode = async () => {
+    const uid = pendingUserId || autoOtpUid
+    const targetEmail = email.trim().toLowerCase()
+    if (!uid || !targetEmail) return
+    setResendLoading(true)
+    setOtpNotice("")
+    setError("")
+    try {
+      await resendOTP(uid, targetEmail)
+      setOtp("")
+      setOtpNotice(t.auth.codeResent)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to resend code. Please try again.")
+    } finally {
+      setResendLoading(false)
+    }
+  }
+
+  // (E) No authLoading gate on the form: the login form is static and
+  // renders immediately. The redirect-if-signed-in effect above still
+  // waits for auth to resolve, so no dashboard flash.
   return (
     <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-10">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full">
         <div className="mb-6 flex justify-center">
           <ZamzamLogo size="md" showText={true} />
         </div>
+        {resetSuccess ? (
+          <Alert className="mb-4 border-emerald-500/30 bg-emerald-500/10">
+            <AlertDescription>{t.auth.resetSuccess}</AlertDescription>
+          </Alert>
+        ) : null}
         <Card className="border border-border/70 bg-card/85 shadow-xl">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
-            <CardDescription>Log in to Zamzam Invest to manage your pooled investment.</CardDescription>
+            <CardTitle className="text-2xl font-bold">{t.auth.welcomeBack}</CardTitle>
+            <CardDescription>{t.auth.loginSubtitle}</CardDescription>
           </CardHeader>
           <CardContent>
-            {otpStep ? (
+            {showOtpForm ? (
               <form onSubmit={handleOtpSubmit} className="space-y-5">
                 <Alert className="border-emerald-500/30 bg-emerald-500/10">
                   <AlertDescription>
-                    A verification code was sent to your email. Enter it below to complete your login.
+                    {otpLoading && autoOtpUid ? t.auth.autoVerifying : t.auth.otpSent}
                   </AlertDescription>
                 </Alert>
                 <div>
-                  <Label htmlFor="login-otp">Verification code</Label>
-                  <Input
-                    id="login-otp"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
+                  <Label htmlFor="login-otp">{t.auth.otpLabel}</Label>
+                  {/* Pasting 6 digits fills all boxes at once (see OtpInput). */}
+                  <OtpInput
                     value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="6-digit code"
-                    className="mt-2 h-12 text-center text-lg font-semibold tracking-[0.3em]"
+                    onChange={setOtp}
+                    onComplete={setOtp}
+                    disabled={otpLoading}
+                    className="mt-3"
                   />
                 </div>
+                {otpNotice ? (
+                  <Alert className="border-emerald-500/30 bg-emerald-500/10">
+                    <AlertDescription>{otpNotice}</AlertDescription>
+                  </Alert>
+                ) : null}
                 {error ? (
                   <Alert variant="destructive">
                     <AlertDescription>{error}</AlertDescription>
@@ -131,16 +214,32 @@ export default function LoginPage() {
                   className="h-12 w-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
                 >
                   {otpLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Verify & log in
+                  {otpLoading ? t.auth.verifying : t.auth.verifyLogin}
                 </Button>
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" className="h-11 flex-1" onClick={handlePasteCode} disabled={otpLoading}>
+                    <ClipboardPaste className="mr-2 h-4 w-4" />
+                    {t.auth.pasteCode}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 flex-1"
+                    onClick={handleResendCode}
+                    disabled={otpLoading || resendLoading}
+                  >
+                    {resendLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                    {t.auth.resendCode}
+                  </Button>
+                </div>
                 <Button type="button" variant="ghost" className="w-full" onClick={() => window.location.reload()}>
-                  Back to password login
+                  {t.auth.backToPassword}
                 </Button>
               </form>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <Label htmlFor="login-email">Email</Label>
+                  <Label htmlFor="login-email">{t.auth.emailLabel}</Label>
                   <div className="relative mt-2">
                     <Mail className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -149,14 +248,14 @@ export default function LoginPage() {
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      placeholder={t.auth.emailPlaceholder}
                       className="h-12 ps-10"
                       required
                     />
                   </div>
                 </div>
                 <div>
-                  <Label htmlFor="login-password">Password</Label>
+                  <Label htmlFor="login-password">{t.auth.passwordLabel}</Label>
                   <div className="relative mt-2">
                     <Lock className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -165,7 +264,7 @@ export default function LoginPage() {
                       autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Your password"
+                      placeholder={t.auth.passwordPlaceholder}
                       className="h-12 pe-10 ps-10"
                       required
                     />
@@ -173,14 +272,14 @@ export default function LoginPage() {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   <div className="mt-2 text-end">
                     <Link href="/forgot-password" className="text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400">
-                      Forgot password?
+                      {t.auth.forgotPassword}
                     </Link>
                   </div>
                 </div>
@@ -195,16 +294,16 @@ export default function LoginPage() {
                   className="h-12 w-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
                 >
                   {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Log in
+                  {loading ? t.auth.loggingIn : t.auth.loginButton}
                   <ArrowRight className="ms-2 h-4 w-4" />
                 </Button>
               </form>
             )}
 
             <div className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">
-              New to Zamzam Invest?{" "}
+              {t.auth.newToZamzam}{" "}
               <Link href="/register" className="font-medium text-emerald-600 hover:underline dark:text-emerald-400">
-                Create an account
+                {t.auth.createAccount}
               </Link>
             </div>
 
@@ -212,5 +311,19 @@ export default function LoginPage() {
         </Card>
       </motion.div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[60vh] items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   )
 }

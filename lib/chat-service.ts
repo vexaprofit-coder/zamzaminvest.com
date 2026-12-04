@@ -64,6 +64,97 @@ export interface ChatThread {
   // person — auto-replies are paused until the admin resolves it.
   needsHuman?: boolean
   humanRequestedAt?: any
+  // Close + rating (2026-12-04): status is "open" unless explicitly
+  // "closed". A closed thread shows "This chat is closed" + a 5-star
+  // rating prompt; the user can start a new chat (reopens the thread).
+  // closedReason is "auto" (24h inactivity) or "admin".
+  status?: "open" | "closed"
+  closedAt?: any
+  closedReason?: "auto" | "admin"
+  rating?: number
+  ratedAt?: any
+}
+
+/** Auto-close: a thread with no messages from either side for 24h closes. */
+export const CHAT_AUTO_CLOSE_AFTER_MS = 24 * 60 * 60 * 1000
+
+/** Last activity of a thread in ms since epoch (from lastMessageAt). */
+export const getThreadLastActivityMs = (thread: Pick<ChatThread, "lastMessageAt">): number | null => {
+  const v: any = thread.lastMessageAt
+  if (!v) return null
+  try {
+    if (typeof v.toMillis === "function") return v.toMillis()
+    if (typeof v.toDate === "function") return v.toDate().getTime()
+    if (typeof v.seconds === "number") return v.seconds * 1000
+    const d = new Date(v)
+    return Number.isNaN(d.getTime()) ? null : d.getTime()
+  } catch {
+    return null
+  }
+}
+
+export const isChatThreadClosed = (thread: ChatThread | null | undefined): boolean =>
+  thread?.status === "closed"
+
+/**
+ * Auto-close check — call when a thread loads. If the thread is open and
+ * its last message (either side) is older than 24h, mark it closed
+ * (closedReason "auto") and clear the human-handover flag: the thread is
+ * ended, so nobody is waiting for a live person on it any more. Returns
+ * true when the thread was just closed. A thread with no messages yet is
+ * never auto-closed (nothing to close, and the greeting still has to land).
+ */
+export const maybeAutoCloseChat = async (userId: string, thread: ChatThread | null): Promise<boolean> => {
+  if (!thread || isChatThreadClosed(thread)) return false
+  const lastActivity = getThreadLastActivityMs(thread)
+  if (lastActivity === null) return false
+  if (Date.now() - lastActivity <= CHAT_AUTO_CLOSE_AFTER_MS) return false
+  const db = getDb()
+  await setDoc(
+    doc(db, "chats", userId),
+    {
+      status: "closed",
+      closedAt: serverTimestamp(),
+      closedReason: "auto",
+      needsHuman: false,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  )
+  return true
+}
+
+/** User rates a closed chat (1–5 stars). Stored on the thread doc. */
+export const submitChatRating = async (userId: string, stars: number) => {
+  const db = getDb()
+  const value = Math.max(1, Math.min(5, Math.round(stars)))
+  await setDoc(
+    doc(db, "chats", userId),
+    { rating: value, ratedAt: serverTimestamp(), updatedAt: serverTimestamp() },
+    { merge: true },
+  )
+}
+
+/**
+ * Start a new chat from a closed thread: reopens the same thread doc
+ * (messages stay visible as history) and clears the previous close +
+ * rating so the next close prompts for a fresh rating.
+ */
+export const startNewChat = async (userId: string) => {
+  const db = getDb()
+  await setDoc(
+    doc(db, "chats", userId),
+    {
+      status: "open",
+      closedAt: null,
+      closedReason: null,
+      needsHuman: false,
+      rating: null,
+      ratedAt: null,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  )
 }
 
 const getDb = () => {
@@ -179,6 +270,11 @@ export const subscribeToChatThread = (userId: string, cb: (thread: ChatThread | 
         language: String(data.language || "en"),
         needsHuman: data.needsHuman === true,
         humanRequestedAt: data.humanRequestedAt || null,
+        status: data.status === "closed" ? "closed" : "open",
+        closedAt: data.closedAt || null,
+        closedReason: data.closedReason === "admin" ? "admin" : data.closedReason === "auto" ? "auto" : undefined,
+        rating: typeof data.rating === "number" ? data.rating : undefined,
+        ratedAt: data.ratedAt || null,
       })
     },
     () => cb(null),
@@ -370,6 +466,27 @@ export const resolveHumanHandover = async (userId: string) => {
   return data
 }
 
+/**
+ * Admin closes the thread (via the API route — same admin checks as
+ * resolve-human). SEPARATE from resolve: resolve hands the thread back to
+ * auto-replies, close ends the thread — the server posts the closing
+ * reply from support, marks the thread closed, and the user then sees
+ * "This chat is closed" + the 5-star rating prompt.
+ */
+export const closeChatByAdmin = async (userId: string) => {
+  const auth = getFirebaseAuth()
+  const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+  if (!token) throw new Error("Admin sign-in required")
+  const res = await fetch("/api/chat/close", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ userId }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data?.error || "Failed to close the chat")
+  return data
+}
+
 export const sendUserChatMessage = async (
   userId: string,
   text: string,
@@ -449,6 +566,11 @@ export const subscribeToAllChats = (cb: (threads: ChatThread[]) => void) => {
           language: String(data.language || "en"),
           needsHuman: data.needsHuman === true,
           humanRequestedAt: data.humanRequestedAt || null,
+          status: data.status === "closed" ? ("closed" as const) : ("open" as const),
+          closedAt: data.closedAt || null,
+          closedReason: data.closedReason === "admin" ? ("admin" as const) : data.closedReason === "auto" ? ("auto" as const) : undefined,
+          rating: typeof data.rating === "number" ? data.rating : undefined,
+          ratedAt: data.ratedAt || null,
         }
       }),
     )

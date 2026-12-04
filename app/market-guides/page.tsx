@@ -26,19 +26,19 @@ const GUIDE_ICONS: Record<string, typeof Building2> = {
 const POOLED_GUIDE_STEPS = [
   {
     title: "1. You invest once — 100 to 1,000,000 USDT",
-    text: "There is no project picker and no duration picker. One pooled investment in Zamzam Invest overall, fixed at 60 days, in USDT only.",
+    text: "No project picker. No duration picker. One pooled investment, fixed at 60 days, in USDT only.",
   },
   {
     title: "2. Zamzam allocates across its businesses",
-    text: "The company allocates pooled money across Property, Mobile & Electronics Trading, Trading and Perfumes. The allocation is the company's decision — your return does not depend on which single business performs best.",
+    text: "The company allocates pooled money across Property, Mobile & Electronics Trading, Trading and Perfumes. Your return does not depend on one single business.",
   },
   {
     title: "3. Daily profit is credited daily",
-    text: "The expected / target return depends on your tier: Starter 15%, Growth 20%, Premium 25%, Elite 30% in total over 60 days — about 0.25% to 0.50% per day. Daily profit is credited to your earning wallet every day.",
+    text: "The expected / target return depends on your tier: Starter 30% per month (60% in total over 60 days), Growth 40% (80%), Premium 50% (100%), Elite 60% (120%) — about 1.00% to 2.00% per day. Daily profit is credited to your earning wallet every day.",
   },
   {
     title: "4. Capital returns on day 60",
-    text: "Invested capital is locked for 60 days. On day 60 you receive your capital back plus the profit earned. Daily profit can be withdrawn under the withdrawal rules while the plan runs.",
+    text: "Capital is locked for 60 days. On day 60 you get your capital back, plus the profit earned. Daily profit can be withdrawn while the plan runs.",
   },
   {
     title: "5. What it is not",
@@ -98,7 +98,7 @@ export default function MarketGuidesPage() {
             })}
           </div>
           <p className="text-center text-xs text-muted-foreground">
-            Illustrative only — returns of 15% to 30% are expected / target returns depending on your tier, not a guarantee.
+            Illustrative only — returns of 60% to 120% are expected / target returns depending on your tier, not a guarantee.
           </p>
           <div className="flex justify-center">
             <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">

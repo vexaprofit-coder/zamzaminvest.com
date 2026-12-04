@@ -49,7 +49,7 @@ export default function CompliancePage() {
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                A published risk disclosure: returns of 15% to 30% are expected / target returns depending on your tier, never a guarantee.
+                A published risk disclosure: returns of 60% to 120% are expected / target returns depending on your tier, never a guarantee.
               </li>
             </ul>
           </CardContent>

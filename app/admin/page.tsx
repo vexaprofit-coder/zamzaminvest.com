@@ -100,7 +100,12 @@ const quickActions = [
   {
     title: "Referrals",
     href: "/admin/referrals",
-    description: "Track referral growth and bonus activity (rates unconfirmed).",
+    description: "Track referral growth and bonus activity (L1 5%, L2 2%, L3 1% of referred profit, credited daily).",
+  },
+  {
+    title: "Chats",
+    href: "/admin/chats",
+    description: "Support inbox — reply live, hand back to auto-replies, or close threads.",
   },
   {
     title: "Announcements",
@@ -228,7 +233,7 @@ export default function AdminDashboard() {
       actions={
         <>
           <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300">
-            Pooled plan only · {ZAMZAM_POOLED_PLAN.durationDays} days · 15–30% target by tier
+            Pooled plan only · {ZAMZAM_POOLED_PLAN.durationDays} days · 60–120% target by tier
           </Badge>
           <Button variant="outline" size="sm" onClick={() => { loadOverview(); loadFunds() }} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
@@ -276,7 +281,7 @@ export default function AdminDashboard() {
           <CardContent>
             <div className="text-3xl font-semibold text-slate-900 dark:text-slate-50">$1,000 → {formatCurrency(example.dailyProfit)}/day</div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Growth tier (1,000 USDT): 20% target over 60 days = {formatCurrency(example.totalProfit)} total. Expected / target only — never guaranteed.
+              Growth tier (1,000 USDT): 80% target over 60 days = {formatCurrency(example.totalProfit)} total. Expected / target only — never guaranteed.
             </p>
           </CardContent>
         </Card>

@@ -123,14 +123,29 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
     const authUpdate: Record<string, unknown> = {}
 
-    if ("firstName" in body) updateData.firstName = firstName
-    if ("lastName" in body) updateData.lastName = lastName
+    if ("firstName" in body) updateData.firstName = firstName.slice(0, 100)
+    if ("lastName" in body) updateData.lastName = lastName.slice(0, 100)
     if ("email" in body && email) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return NextResponse.json({ error: "Invalid email address" }, { status: 400 })
+      }
       updateData.email = email
       authUpdate.email = email
     }
-    if ("phone" in body) updateData.phone = phone
-    if ("role" in body && role) updateData.role = role
+    if ("phone" in body) updateData.phone = phone.slice(0, 30)
+    // SECURITY AUDIT 2026-12-04: role was any free string, and an admin
+    // could demote (or delete) their own account and lock everyone out.
+    // Roles are allowlisted, and an admin cannot change their own role,
+    // ban, or delete themself.
+    if ("role" in body && role) {
+      if (!["user", "admin"].includes(role)) {
+        return NextResponse.json({ error: "Invalid role" }, { status: 400 })
+      }
+      if (userId === adminId) {
+        return NextResponse.json({ error: "You cannot change your own role" }, { status: 403 })
+      }
+      updateData.role = role
+    }
 
     if ("firstName" in body || "lastName" in body) {
       updateData.displayName = displayName
@@ -138,10 +153,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     if ("isBanned" in body) {
+      if (userId === adminId) {
+        return NextResponse.json({ error: "You cannot ban your own account" }, { status: 403 })
+      }
       const isBanned = Boolean(body.isBanned)
       updateData.isBanned = isBanned
       updateData.bannedAt = isBanned ? FieldValue.serverTimestamp() : null
-      updateData.bannedReason = isBanned ? normalizeText(body.bannedReason) : null
+      updateData.bannedReason = isBanned ? normalizeText(body.bannedReason).slice(0, 500) : null
       updateData.bannedBy = isBanned ? adminId : null
       updateData.accountStatus = isBanned ? "banned" : "active"
       updateData.isActive = !isBanned
@@ -149,7 +167,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     if ("accountStatus" in body) {
-      updateData.accountStatus = normalizeText(body.accountStatus)
+      const nextStatus = normalizeText(body.accountStatus)
+      if (!["active", "pending_verification", "pending_activation", "suspended", "banned"].includes(nextStatus)) {
+        return NextResponse.json({ error: "Invalid account status" }, { status: 400 })
+      }
+      updateData.accountStatus = nextStatus
     }
 
     if ("isActive" in body) {
@@ -179,23 +201,44 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     const updatedSnap = await userRef.get()
+    const updated = updatedSnap.data() || {}
+    // SECURITY AUDIT 2026-12-04: never return the raw user doc — it
+    // contains the bcrypt `password` hash. Return a sanitized subset.
     return NextResponse.json({
       success: true,
-      user: { id: userId, ...(updatedSnap.data() || {}) },
+      user: {
+        id: userId,
+        email: updated.email || "",
+        displayName: updated.displayName || "",
+        firstName: updated.firstName || "",
+        lastName: updated.lastName || "",
+        phone: updated.phone || "",
+        role: updated.role || "user",
+        accountStatus: updated.accountStatus || "",
+        isActive: updated.isActive ?? false,
+        isBanned: updated.isBanned ?? false,
+        emailVerified: updated.emailVerified ?? false,
+      },
     })
   } catch (error: any) {
     const status = error?.message === "Unauthorized" ? 403 : 500
-    return NextResponse.json({ error: error?.message || "Failed to update user" }, { status })
+    console.error("[ADMIN_USER_PATCH]", error?.message || error)
+    return NextResponse.json({ error: "Failed to update user" }, { status })
   }
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
   try {
-    const { auth, db } = await verifyAdmin(request)
+    const { adminId, auth, db } = await verifyAdmin(request)
     const { userId } = await params
 
     if (!userId) {
       return NextResponse.json({ error: "User ID is required" }, { status: 400 })
+    }
+
+    // SECURITY AUDIT 2026-12-04: an admin cannot delete their own account.
+    if (userId === adminId) {
+      return NextResponse.json({ error: "You cannot delete your own account" }, { status: 403 })
     }
 
     const userSnap = await db.collection("users").doc(userId).get()
@@ -230,6 +273,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     return NextResponse.json({ success: true })
   } catch (error: any) {
     const status = error?.message === "Unauthorized" ? 403 : 500
-    return NextResponse.json({ error: error?.message || "Failed to delete user" }, { status })
+    console.error("[ADMIN_USER_DELETE]", error?.message || error)
+    return NextResponse.json({ error: "Failed to delete user" }, { status })
   }
 }

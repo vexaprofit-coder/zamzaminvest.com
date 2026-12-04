@@ -18,7 +18,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {
     title: "2. The pooled plan",
     paragraphs: [
-      "The pooled plan has a fixed term of 60 days. The expected / target return is 15% to 30% in total over the 60 days (about 0.25% to 0.50% per day, depending on your tier). The return is a target, not a guarantee — actual returns may be lower, and capital is at risk. See the Risk Disclosure.",
+      "The pooled plan has a fixed term of 60 days. The expected / target return is 60% to 120% in total over the 60 days (about 1.00% to 2.00% per day, depending on your tier). The return is a target, not a guarantee — actual returns may be lower, and capital is at risk. See the Risk Disclosure.",
       "Daily profit is credited daily to the investor's earning wallet. Invested capital is locked for 60 days and is returned on day 60, together with the profit earned.",
     ],
   },

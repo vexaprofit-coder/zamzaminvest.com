@@ -177,7 +177,7 @@ export default function AdminInvestmentsPage() {
     <PageShell
       eyebrow="Portfolio Monitor"
       title="Investment management"
-      description="Track pooled-plan positions, day X/60 progress, and daily profit credits across user accounts. One plan only: 100–1,000,000 USDT, fixed 60 days, 15–30% expected / target total return by tier."
+      description="Track pooled-plan positions, day X/60 progress, and daily profit credits across user accounts. One plan only: 100–1,000,000 USDT, fixed 60 days, 60–120% expected / target total return by tier."
       actions={
         <Button variant="outline" size="sm" onClick={loadUsers} disabled={refreshingUsers}>
           <RefreshCw className={`mr-2 h-4 w-4 ${refreshingUsers ? "animate-spin" : ""}`} />
@@ -320,7 +320,7 @@ export default function AdminInvestmentsPage() {
         <CardHeader>
           <CardTitle>Daily credit log</CardTitle>
           <CardDescription>
-            Recent daily-profit credits recorded in transactions (latest 50). Expected daily credit = amount × tier rate / 60 (15–30% over 60 days by tier).
+            Recent daily-profit credits recorded in transactions (latest 50). Expected daily credit = amount × tier rate / 60 (60–120% over 60 days by tier).
           </CardDescription>
         </CardHeader>
         <CardContent>

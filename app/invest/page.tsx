@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { CheckCircle2, Clock, Lock, TrendingUp, Wallet } from "lucide-react"
 
 import { PageShell } from "@/components/ui/page-shell"
+import { RowsSkeleton, StatValueSkeleton } from "@/components/ui/page-skeletons"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,7 +29,7 @@ import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 const formatUsd = (value: number) =>
   `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-/** Daily rate as the tier spec writes it: 0.25% / 0.3333% / 0.4167% / 0.50%. */
+/** Daily rate as the tier spec writes it: 1.00% / 1.3333% / 1.6667% / 2.00%. */
 const formatDailyPct = (rate: number) => {
   const pct = rate * 100
   const trimmed = pct.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")
@@ -68,7 +69,16 @@ export default function InvestPage() {
   )
   const validation = useMemo(() => validateZamzamAmount(amountValue), [amountValue])
   const amountValid = amount !== "" && validation.ok
-  const canActivate = amountValid && riskAccepted && !submitting && walletBalance >= amountValue
+  // (I) Invest/Activate with an empty (or too small) wallet goes DIRECTLY to
+  // /deposit — no error toast, no dead end. The button stays clickable so the
+  // user always has a way forward.
+  // (E) Shell-first: the form is fully static (amount + tier preview are
+  // computed locally), so it renders immediately. Only the wallet balance
+  // and "My pooled investments" wait on Firestore — skeletons there.
+  // While loading, the balance is unknown: the insufficient-funds hint
+  // stays hidden and Activate stays disabled so a 0 balance never
+  // mis-routes the user to /deposit.
+  const canActivate = amountValid && riskAccepted && !submitting && !loading
 
   useEffect(() => {
     if (authLoading) return
@@ -108,7 +118,7 @@ export default function InvestPage() {
       return
     }
     if (walletBalance < amountValue) {
-      toast({ title: t.invest.insufficient, variant: "destructive" })
+      // (I) Empty / too-small wallet: straight to /deposit, no error toast.
       router.push("/deposit")
       return
     }
@@ -153,25 +163,17 @@ export default function InvestPage() {
     }
   }
 
-  if (authLoading || loading) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t.common.loading}</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
-    )
-  }
-
   return (
     <PageShell eyebrow="Zamzam Pooled Plan" title={t.invest.title} description={t.invest.subtitle} className="max-w-5xl">
       <div className="grid gap-3 sm:grid-cols-3">
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
             <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">{t.invest.walletBalance}</p>
-            <p className="mt-2 text-2xl font-semibold">{formatUsd(walletBalance)}</p>
+            {loading ? (
+              <StatValueSkeleton />
+            ) : (
+              <p className="mt-2 text-2xl font-semibold">{formatUsd(walletBalance)}</p>
+            )}
             <Link href="/deposit" className="mt-1 inline-block text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400">
               {t.invest.needDeposit}
             </Link>
@@ -187,7 +189,7 @@ export default function InvestPage() {
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
             <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Target return</p>
-            <p className="mt-2 text-2xl font-semibold">15–30% in 60 days</p>
+            <p className="mt-2 text-2xl font-semibold">60–120% in 60 days</p>
             <p className="mt-1 text-xs text-muted-foreground">Expected / target — not a guarantee</p>
           </CardContent>
         </Card>
@@ -243,7 +245,7 @@ export default function InvestPage() {
               {amount !== "" && !validation.ok ? (
                 <p className="mt-2 text-sm text-destructive">{validation.error}</p>
               ) : null}
-              {amountValid && walletBalance < amountValue ? (
+              {amountValid && !loading && walletBalance < amountValue ? (
                 <p className="mt-2 text-sm text-destructive">{t.invest.insufficient}</p>
               ) : null}
             </div>
@@ -330,7 +332,9 @@ export default function InvestPage() {
               <CardDescription>Your active and past Zamzam pooled investments.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              {myInvestments.length === 0 ? (
+              {loading ? (
+                <RowsSkeleton count={3} />
+              ) : myInvestments.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   No investments yet. Activate your first pooled investment above.
                 </p>
@@ -338,6 +342,14 @@ export default function InvestPage() {
                 myInvestments.slice(0, 5).map((inv) => {
                   const amountNum = Number(inv.amount ?? 0)
                   const p = calculateZamzamProfit(amountNum)
+                  // Show the rate STORED on the investment (tier-locked at
+                  // creation); only fall back to current tier maths for docs
+                  // that lack stored values, so old investments keep their
+                  // old rate on screen too.
+                  const storedDaily = Number(inv.dailyProfit ?? 0)
+                  const storedTotal = Number(inv.totalProfit ?? 0)
+                  const daily = storedDaily > 0 ? storedDaily : p.dailyProfit
+                  const total = storedTotal > 0 ? storedTotal : p.totalProfit
                   return (
                     <div key={String(inv.id)} className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 p-3">
                       <div>
@@ -349,9 +361,9 @@ export default function InvestPage() {
                       </div>
                       <div className="text-end">
                         <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                          {formatUsd(p.dailyProfit)}/day
+                          {formatUsd(daily)}/day
                         </p>
-                        <p className="text-xs text-muted-foreground">{formatUsd(p.totalProfit)} in 60 days</p>
+                        <p className="text-xs text-muted-foreground">{formatUsd(total)} in 60 days</p>
                       </div>
                     </div>
                   )

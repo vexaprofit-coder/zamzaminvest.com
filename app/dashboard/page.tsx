@@ -6,15 +6,17 @@ import { useRouter } from "next/navigation"
 import { ArrowDownRight, ArrowUpRight, Lock, TrendingUp, Wallet } from "lucide-react"
 
 import { PageShell } from "@/components/ui/page-shell"
+import { RowsSkeleton, StatCardsSkeleton } from "@/components/ui/page-skeletons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { InvestmentAssistantChat } from "@/components/investment-assistant-chat"
 import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { getUserStats, getTransactionsByUser, type UserStats } from "@/lib/firestore-service"
 import { getUserInvestments } from "@/lib/investment-service"
-import { calculateZamzamProfit } from "@/lib/zamzam-investment-data"
+import { levelTotalInvested } from "@/lib/levels"
+import { LevelCard } from "@/components/level-card"
+import { calculateZamzamProfit, ZAMZAM_MIN_INVEST } from "@/lib/zamzam-investment-data"
 import { formatCurrency, formatDate, toNumber, type DateLike } from "@/lib/formatting"
 
 interface InvestmentItem {
@@ -77,6 +79,8 @@ export default function DashboardPage() {
     () => activeInvestments.reduce((sum, i) => sum + toNumber(i.amount), 0),
     [activeInvestments],
   )
+  // Levels count active + completed investments (2026-12-04, Task F).
+  const levelTotal = useMemo(() => levelTotalInvested(investments), [investments])
   // Sum each investment's own stored daily credit (tier-locked at creation);
   // only fall back to the tier of its amount for docs that lack a stored value.
   const expectedDaily = useMemo(
@@ -92,23 +96,22 @@ export default function DashboardPage() {
     [activeInvestments],
   )
 
-  if (authLoading || loading) {
-    return (
-      <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
-        <Skeleton className="h-10 w-64" />
-        <div className="grid gap-3 sm:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24" />
-          ))}
-        </div>
-      </div>
-    )
-  }
+  // (E) Shell-first: the PageShell + static chrome render immediately;
+  // only the data areas show skeletons while auth / Firestore load.
+  // Empty states stay hidden until loading finishes so they never flash
+  // for a user who does have investments / activity.
+  const isLoading = authLoading || loading
 
   const balance = toNumber(stats?.balance)
   const earningWallet = toNumber(stats?.earning_wallet)
   const lockedWallet = toNumber(stats?.locked_wallet)
   const totalEarned = toNumber(stats?.totalEarned)
+
+  // (I) Invest click with an empty (or below-minimum) wallet goes DIRECTLY
+  // to /deposit — no dead end. Balance covers the $100 minimum → /invest.
+  const handleInvestClick = () => {
+    router.push(balance < ZAMZAM_MIN_INVEST ? "/deposit" : "/invest")
+  }
 
   return (
     <PageShell
@@ -117,6 +120,9 @@ export default function DashboardPage() {
       description={t.user.dashboardSubtitle}
       className="max-w-6xl"
     >
+      {isLoading ? (
+        <StatCardsSkeleton count={4} />
+      ) : (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
@@ -159,10 +165,14 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+      )}
+
+      {/* Investor level (2026-12-04, Task F). */}
+      {isLoading ? <Skeleton className="h-[76px] w-full rounded-2xl" /> : <LevelCard totalInvested={levelTotal} />}
 
       <div className="flex flex-wrap gap-2">
-        <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
-          <Link href="/invest">{t.nav.invest}</Link>
+        <Button onClick={handleInvestClick} disabled={isLoading} className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
+          {t.nav.invest}
         </Button>
         <Button asChild variant="outline">
           <Link href="/deposit">{t.user.depositTitle}</Link>
@@ -179,14 +189,16 @@ export default function DashboardPage() {
         <Card className="border border-border/70 bg-card/85">
           <CardHeader>
             <CardTitle>{t.user.myInvestments}</CardTitle>
-            <CardDescription>Fixed 60 days · expected target 15–30% in total by tier · capital back day 60.</CardDescription>
+            <CardDescription>Fixed 60 days · expected target 60–120% in total by tier · capital back day 60.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {investments.length === 0 ? (
+            {isLoading ? (
+              <RowsSkeleton count={3} />
+            ) : investments.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center">
                 <p className="text-sm text-muted-foreground">{t.user.noInvestments}</p>
-                <Button asChild className="mt-4 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
-                  <Link href="/invest">{t.nav.invest}</Link>
+                <Button onClick={handleInvestClick} className="mt-4 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
+                  {t.nav.invest}
                 </Button>
               </div>
             ) : (
@@ -220,7 +232,9 @@ export default function DashboardPage() {
             <CardDescription>{t.user.transactionsHint}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {transactions.length === 0 ? (
+            {isLoading ? (
+              <RowsSkeleton count={4} />
+            ) : transactions.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t.user.noActivity}</p>
             ) : (
               transactions.slice(0, 8).map((tx) => {
@@ -252,7 +266,6 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-      <InvestmentAssistantChat />
     </PageShell>
   )
 }

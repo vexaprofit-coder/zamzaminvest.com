@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Check, Copy, Gift, Share2, Users } from "lucide-react"
 
 import { PageShell } from "@/components/ui/page-shell"
+import { RowsSkeleton, StatCardsSkeleton } from "@/components/ui/page-skeletons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -99,17 +100,11 @@ export default function ReferralsPage() {
     copyLink()
   }
 
-  if (authLoading || loading) {
-    return (
-      <div className="mx-auto max-w-5xl px-4 py-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Loading referrals…</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
-    )
-  }
+  // (E) Shell-first: rates card + referral-link card render immediately
+  // (link comes from the auth user, not Firestore). Stats and the people
+  // list show skeletons while the onSnapshot listener / stats fetches
+  // answer — the 12s safety timer and listener logic are untouched.
+  const isLoading = authLoading || loading
 
   const shareText = "Join me on Zamzam Invest — invest once in Zamzam Brothers, Dubai, and earn daily for 60 days."
 
@@ -131,6 +126,13 @@ export default function ReferralsPage() {
         </CardContent>
       </Card>
 
+      {isLoading ? (
+        <>
+          <StatCardsSkeleton count={3} gridClassName="grid gap-3 sm:grid-cols-3" />
+          <StatCardsSkeleton count={3} gridClassName="grid gap-3 sm:grid-cols-3" />
+        </>
+      ) : (
+      <>
       <div className="grid gap-3 sm:grid-cols-3">
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
@@ -175,6 +177,8 @@ export default function ReferralsPage() {
           </Card>
         ))}
       </div>
+      </>
+      )}
 
       <Card className="border border-border/70 bg-card/85">
         <CardHeader>
@@ -209,7 +213,9 @@ export default function ReferralsPage() {
           <CardDescription>{t.referrals.peopleHint}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {referrals.length === 0 ? (
+          {isLoading ? (
+            <RowsSkeleton count={3} />
+          ) : referrals.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center">
               <p className="text-sm text-muted-foreground">{t.referrals.noReferrals}</p>
             </div>

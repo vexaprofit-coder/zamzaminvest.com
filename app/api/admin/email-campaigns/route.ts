@@ -15,6 +15,12 @@ export const runtime = "nodejs"
 
 type CampaignAction = "preview" | "send"
 
+const parseAllowlist = (value?: string) =>
+  (value || "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+
 const normalizeFilters = (value: any): EmailCampaignFilters => {
   const defaults = getDefaultCampaignFilters()
 
@@ -126,6 +132,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
+    // ADMIN_EMAILS allowlist — same pattern as /api/admin/process-withdrawal
+    // and /api/admin/authorize. No-op when the env var is unset.
+    const allowlist = parseAllowlist(process.env.ADMIN_EMAILS)
+    const email = (decoded.email || "").toLowerCase()
+    if (allowlist.length > 0 && !allowlist.includes(email)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
     const body = await request.json()
     const action = body?.action === "send" ? "send" : ("preview" as CampaignAction)
     const templateKey = normalizeTemplateKey(body?.templateKey)
@@ -136,7 +150,13 @@ export async function POST(request: Request) {
       ? body.selectedUserIds.map((value: unknown) => String(value || "")).filter(Boolean)
       : []
     const manualEmails = Array.isArray(body?.manualEmails)
-      ? body.manualEmails.map((value: unknown) => String(value || "").trim().toLowerCase()).filter(Boolean)
+      ? body.manualEmails
+          .map((value: unknown) => String(value || "").trim().toLowerCase())
+          // SECURITY AUDIT 2026-12-04: only well-formed addresses reach
+          // Resend — unvalidated strings were passed straight through.
+          .filter((value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+          // Cap manual recipients so one campaign cannot spam thousands.
+          .slice(0, 100)
       : []
 
     const preview = await buildCampaignAudience(db, filters)
@@ -170,9 +190,14 @@ export async function POST(request: Request) {
 
     const selectedPreviewUsers = preview.users.filter((user) => selectedUserIds.includes(user.userId))
     const manualRecipients = buildManualRecipients(manualEmails)
-    const recipients = [...selectedPreviewUsers, ...manualRecipients].filter((recipient, index, list) => {
-      return list.findIndex((item) => item.email === recipient.email) === index
-    })
+    // SECURITY AUDIT 2026-12-04: cap one campaign at 500 recipients —
+    // the audience builder is uncapped, so a misclick (or a compromised
+    // admin session) could otherwise mail the whole user base at once.
+    const recipients = [...selectedPreviewUsers, ...manualRecipients]
+      .filter((recipient, index, list) => {
+        return list.findIndex((item) => item.email === recipient.email) === index
+      })
+      .slice(0, 500)
 
     if (recipients.length === 0) {
       return NextResponse.json({ error: "No recipients selected" }, { status: 400 })
@@ -214,6 +239,6 @@ export async function POST(request: Request) {
     })
   } catch (error: any) {
     console.error("[ADMIN_EMAIL_CAMPAIGN_POST]", error)
-    return NextResponse.json({ error: error?.message || "Internal error" }, { status: 500 })
+    return NextResponse.json({ error: "Internal error" }, { status: 500 })
   }
 }

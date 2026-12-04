@@ -1,151 +1,93 @@
+/**
+ * POST /api/verify-otp-server — server-side login-code check (SECURITY AUDIT 2026-12-04).
+ *
+ * Hardened:
+ * - OTPs are generated server-side only (POST /api/send-login-otp); this
+ *   route only compares. The code is never logged.
+ * - Attempt limit: 5 wrong guesses deletes the code (6-digit codes are
+ *   brute-forceable without one). Comparison is timing-safe.
+ * - Banned / disabled accounts cannot complete login through an OTP.
+ * - Uses the shared Admin SDK init (lib/firebase-admin) instead of its
+ *   own duplicate initializer.
+ * - Errors never leak internals (`details` / stack removed).
+ *
+ * On success it mints a Firebase custom token for the user and records
+ * the 24h OTP window server-side (users/{uid}.otpVerifiedUntil), which
+ * the next password login reads to skip the OTP.
+ */
+import { timingSafeEqual } from "crypto"
 import { type NextRequest, NextResponse } from "next/server"
-import { initializeApp, getApps, cert } from "firebase-admin/app"
-import { getAuth } from "firebase-admin/auth"
-import { getFirestore } from "firebase-admin/firestore"
+import { Timestamp } from "firebase-admin/firestore"
 
-// Initialize Firebase Admin with enhanced error handling
-const initializeAdminApp = () => {
-  if (getApps().length > 0) {
-    return getApps()[0]
-  }
+import { ensureAdminInitialized } from "@/lib/firebase-admin"
 
+export const runtime = "nodejs"
+
+const MAX_ATTEMPTS = 5
+
+const safeEqual = (a: string, b: string): boolean => {
+  const bufA = Buffer.from(a)
+  const bufB = Buffer.from(b)
+  if (bufA.length !== bufB.length) return false
   try {
-    console.log("🔧 Initializing Firebase Admin SDK...")
-
-    // Try to use the full service account JSON first
-    const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON
-    if (serviceAccountJson) {
-      try {
-        const serviceAccount = JSON.parse(serviceAccountJson)
-        console.log("✅ Using FIREBASE_SERVICE_ACCOUNT_JSON")
-        return initializeApp({
-          credential: cert(serviceAccount),
-          projectId: serviceAccount.project_id,
-        })
-      } catch (parseError) {
-        console.error("❌ Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON:", parseError)
-      }
-    }
-
-    // Fallback to individual env vars with enhanced private key formatting
-    console.log("🔄 Using individual Firebase environment variables")
-
-    let privateKey = process.env.FIREBASE_PRIVATE_KEY
-    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL
-    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
-
-    if (!privateKey || !clientEmail || !projectId) {
-      throw new Error("Missing required Firebase Admin credentials")
-    }
-
-    // Enhanced private key formatting
-    // Remove any extra quotes and escape sequences
-    privateKey = privateKey.replace(/\\n/g, "\n")
-
-    // If the key is wrapped in quotes, remove them
-    if (privateKey.startsWith('"') && privateKey.endsWith('"')) {
-      privateKey = privateKey.slice(1, -1)
-    }
-
-    // Ensure proper line breaks
-    if (!privateKey.includes("\n")) {
-      // If there are no line breaks, try to add them at proper intervals
-      privateKey = privateKey.replace(/-----BEGIN PRIVATE KEY-----/g, "-----BEGIN PRIVATE KEY-----\n")
-      privateKey = privateKey.replace(/-----END PRIVATE KEY-----/g, "\n-----END PRIVATE KEY-----")
-      privateKey = privateKey.replace(/(.{64})/g, "$1\n")
-    }
-
-    console.log("✅ Firebase Admin credentials loaded:", {
-      projectId,
-      clientEmail,
-      privateKeyLength: privateKey.length,
-      hasBeginMarker: privateKey.includes("-----BEGIN PRIVATE KEY-----"),
-      hasEndMarker: privateKey.includes("-----END PRIVATE KEY-----"),
-    })
-
-    return initializeApp({
-      credential: cert({
-        projectId,
-        clientEmail,
-        privateKey,
-      }),
-      projectId,
-    })
-  } catch (error) {
-    console.error("❌ Failed to initialize Firebase Admin:", error)
-    throw error
+    return timingSafeEqual(bufA, bufB)
+  } catch {
+    return false
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    console.log("🔍 Server-side OTP verification called")
+    const { userId, otp } = await request.json().catch(() => ({}))
 
-    const { userId, otp } = await request.json()
-
-    if (!userId || !otp) {
+    if (!userId || typeof userId !== "string" || !otp || typeof otp !== "string") {
       return NextResponse.json({ error: "User ID and OTP are required" }, { status: 400 })
     }
+    if (!/^\d{6}$/.test(otp)) {
+      return NextResponse.json({ error: "Invalid OTP. Please try again." }, { status: 400 })
+    }
 
-    console.log("🔍 Verifying OTP for user:", userId)
+    const { auth: adminAuth, db: adminDb } = ensureAdminInitialized()
 
-    // Initialize Firebase Admin
-    const adminApp = initializeAdminApp()
-    const adminDb = getFirestore(adminApp)
-    const adminAuth = getAuth(adminApp)
-
-    console.log("✅ Firebase Admin SDK initialized successfully")
-
-    // Get OTP document using Admin SDK
-    console.log("📖 Reading OTP document from Firestore...")
     const otpDoc = await adminDb.collection("user_otps").doc(userId).get()
 
     if (!otpDoc.exists) {
-      console.log("❌ No OTP found for user:", userId)
       return NextResponse.json({ error: "No OTP found. Please request a new one." }, { status: 404 })
     }
 
-    const otpData = otpDoc.data()
-    if (!otpData) {
-      return NextResponse.json({ error: "OTP data not found. Please request a new one." }, { status: 404 })
-    }
-
-    console.log("📝 Retrieved OTP data:", {
-      hasOtp: !!otpData.otp,
-      hasExpiresAt: !!otpData.expiresAt,
-      email: otpData.email,
-    })
+    const otpData = otpDoc.data() || {}
 
     // Check if OTP has expired
     const now = new Date()
     const expiresAt = otpData.expiresAt?.toDate?.()
 
     if (!expiresAt || now > expiresAt) {
-      console.log("⏰ OTP has expired")
-      // Delete expired OTP
       await adminDb.collection("user_otps").doc(userId).delete()
       return NextResponse.json({ error: "OTP has expired. Please request a new one." }, { status: 400 })
     }
 
-    // Verify OTP
-    if (otpData.otp !== otp) {
-      console.log("❌ Invalid OTP provided")
+    // Attempt limit: too many wrong guesses burns the code.
+    const attempts = Number(otpData.attempts || 0)
+    if (attempts >= MAX_ATTEMPTS) {
+      await adminDb.collection("user_otps").doc(userId).delete()
+      return NextResponse.json(
+        { error: "Too many wrong attempts. Please request a new code." },
+        { status: 400 },
+      )
+    }
+
+    if (!safeEqual(String(otpData.otp || ""), otp)) {
+      await adminDb
+        .collection("user_otps")
+        .doc(userId)
+        .set({ attempts: attempts + 1 }, { merge: true })
       return NextResponse.json({ error: "Invalid OTP. Please try again." }, { status: 400 })
     }
 
-    console.log("✅ OTP verified successfully")
-
-    // Delete the used OTP
+    // Delete the used OTP (single-use)
     await adminDb.collection("user_otps").doc(userId).delete()
-    console.log("🗑️ Used OTP deleted")
-
-    // Generate custom token
-    console.log("🔑 Generating custom token...")
-    const customToken = await adminAuth.createCustomToken(userId)
-    console.log("✅ Custom token generated successfully")
 
     // Get user data
-    console.log("📖 Fetching user data...")
     const userDoc = await adminDb.collection("users").doc(userId).get()
     const userData = userDoc.data()
 
@@ -153,7 +95,32 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "User data not found" }, { status: 404 })
     }
 
-    console.log("✅ User data retrieved successfully")
+    // Banned / disabled accounts cannot sign in through an OTP.
+    if (userData.isBanned === true || userData.accountStatus === "banned" || userData.isActive === false) {
+      return NextResponse.json({ error: "This account is disabled. Please contact support." }, { status: 403 })
+    }
+
+    // Generate custom token
+    const customToken = await adminAuth.createCustomToken(userId)
+
+    // OTP verified — record the 24h window SERVER-SIDE on users/{uid}.
+    // login() reads otpVerifiedUntil on the next password login and skips
+    // the OTP entirely while it is in the future. Best-effort: if this
+    // write fails the login still succeeds, the user just gets an OTP again
+    // next time.
+    try {
+      const verifiedAt = Timestamp.now()
+      await adminDb
+        .collection("users")
+        .doc(userId)
+        .update({
+          lastOtpVerifiedAt: verifiedAt,
+          otpVerifiedUntil: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000),
+          updatedAt: verifiedAt,
+        })
+    } catch (stampError) {
+      console.error("⚠️ Could not record OTP 24h window (login still succeeds):", stampError)
+    }
 
     return NextResponse.json({
       success: true,
@@ -175,18 +142,7 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: any) {
-    console.error("❌ Error in server-side OTP verification:", error)
-    console.error("Error details:", {
-      message: error.message,
-      code: error.code,
-      stack: error.stack,
-    })
-    return NextResponse.json(
-      {
-        error: "OTP verification failed",
-        details: error.message,
-      },
-      { status: 500 },
-    )
+    console.error("[VERIFY_OTP_SERVER]", error?.message || error)
+    return NextResponse.json({ error: "OTP verification failed" }, { status: 500 })
   }
 }

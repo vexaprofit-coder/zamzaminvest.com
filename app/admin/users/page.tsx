@@ -128,37 +128,71 @@ export default function UserManagementPage() {
   }, [isAdmin, user, router])
 
   // Fetch all users
-  useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        setLoading(true)
-        const fetchedUsers = (await getAllUsers()) as User[]
+  const fetchUsers = async () => {
+    try {
+      setLoading(true)
+      const fetchedUsers = (await getAllUsers()) as User[]
 
-        // Fetch stats for each user
-        const usersWithStats = (await Promise.all(
-          fetchedUsers.map(async (user: User) => {
-            try {
-              const stats = await getUserStats(user.id)
-              return { ...user, stats }
-            } catch (error) {
-              console.error(`Error fetching stats for user ${user.id}:`, error)
-              return user
-            }
-          }),
-        )) as User[]
+      // Fetch stats for each user
+      const usersWithStats = (await Promise.all(
+        fetchedUsers.map(async (user: User) => {
+          try {
+            const stats = await getUserStats(user.id)
+            return { ...user, stats }
+          } catch (error) {
+            console.error(`Error fetching stats for user ${user.id}:`, error)
+            return user
+          }
+        }),
+      )) as User[]
 
-        setUsers(usersWithStats)
-        setError(null)
-      } catch (error) {
-        console.error("Error fetching users:", error)
-        setError("Failed to fetch users. Please try again later.")
-      } finally {
-        setLoading(false)
-      }
+      setUsers(usersWithStats)
+      setError(null)
+    } catch (error) {
+      console.error("Error fetching users:", error)
+      setError("Failed to fetch users. Please try again later.")
+    } finally {
+      setLoading(false)
     }
+  }
 
+  useEffect(() => {
     fetchUsers()
   }, [])
+
+  // Export the currently filtered users as CSV (real data, no mock rows).
+  const handleExportUsers = () => {
+    const headers = ["Name", "Email", "Phone", "Role", "Status", "Balance", "Profit Wallet", "Join Date"]
+    const escapeCell = (value: string) => `"${String(value).replace(/"/g, '""')}"`
+    const rows = filteredUsers.map((u) => [
+      safeGetUserDisplayName(u),
+      safeGetEmail(u),
+      u.phone || "",
+      safeGetRole(u),
+      getUserStatus(u),
+      safeFormatCurrency(u.stats?.balance),
+      safeFormatCurrency((u.stats as any)?.earning_wallet),
+      formatDate(u.createdAt),
+    ])
+    const csv = [headers.join(","), ...rows.map((row) => row.map(escapeCell).join(","))].join("\n")
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `users_${new Date().toISOString().split("T")[0]}.csv`
+    link.style.visibility = "hidden"
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    toast.success(`Exported ${filteredUsers.length} user${filteredUsers.length === 1 ? "" : "s"} to CSV`)
+  }
+
+  // Bulk email goes to the real email-campaigns page, pre-filtered audience
+  // is picked there from live Firestore users.
+  const handleBulkEmail = () => {
+    router.push("/admin/emails")
+  }
 
   // Safe helper functions
   const safeGetUserDisplayName = (user: User) => {
@@ -432,6 +466,8 @@ export default function UserManagementPage() {
       setAdjustAmount("")
       setAdjustReason("")
       setIsViewDialogOpen(false)
+      // Refresh the table so the new balances show immediately.
+      await fetchUsers().catch(() => undefined)
     } catch (error: any) {
       console.error("Wallet adjustment failed:", error)
       toast.error(error?.message || "Wallet adjustment failed")
@@ -516,11 +552,11 @@ export default function UserManagementPage() {
           <p className="text-muted-foreground">Manage all users, ban/unban, and track activities</p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => {}} variant="outline" size="sm">
+          <Button onClick={handleExportUsers} variant="outline" size="sm">
             <Download className="mr-2 h-4 w-4" />
             Export
           </Button>
-          <Button onClick={() => {}} variant="outline" size="sm">
+          <Button onClick={handleBulkEmail} variant="outline" size="sm">
             <Mail className="mr-2 h-4 w-4" />
             Bulk Email
           </Button>
@@ -947,6 +983,11 @@ export default function UserManagementPage() {
             </div>
           )}
           <DialogFooter>
+            {selectedUser ? (
+              <Button variant="outline" onClick={() => router.push(`/admin/users/${selectedUser.id}`)}>
+                Open full profile
+              </Button>
+            ) : null}
             <Button onClick={() => setIsViewDialogOpen(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>

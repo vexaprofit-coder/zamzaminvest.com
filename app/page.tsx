@@ -29,11 +29,11 @@ import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 const GOLD_BUTTON =
   "bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
 
-/** USDT amounts as the preview shows them: "3.33 USDT", "100 USDT", "1,200 USDT". */
+/** USDT amounts as the preview shows them: "13.33 USDT", "100 USDT", "1,800 USDT". */
 const formatUsdt = (value: number, minDecimals = 0, maxDecimals = 2) =>
   `${value.toLocaleString("en-US", { minimumFractionDigits: minDecimals, maximumFractionDigits: maxDecimals })} USDT`
 
-/** Daily rate as the tier spec writes it: 0.25% / 0.3333% / 0.4167% / 0.50%. */
+/** Daily rate as the tier spec writes it: 1.00% / 1.3333% / 1.6667% / 2.00%. */
 const formatDailyPct = (rate: number) => {
   const pct = rate * 100
   const trimmed = pct.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")
@@ -134,8 +134,8 @@ export default function Home() {
           <div className="mx-auto grid w-full max-w-7xl grid-cols-2 divide-x divide-white/10 sm:grid-cols-4">
             {[
               { value: "100 USDT", label: t.hero.statMin },
-              { value: "Up to 30%", label: t.hero.statTarget },
-              { value: "0.25–0.50%", label: t.hero.statDaily },
+              { value: "Up to 120%", label: t.hero.statTarget },
+              { value: "1.00–2.00%", label: t.hero.statDaily },
               { value: "1M USDT", label: t.hero.statMax },
             ].map((stat) => (
               <div key={stat.label} className="px-4 py-4 text-center sm:py-5">

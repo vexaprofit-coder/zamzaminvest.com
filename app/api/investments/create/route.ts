@@ -1,7 +1,7 @@
 /**
  * POST /api/investments/create — activate a pooled investment.
  * Pooled model: ONE plan ("zamzam-pooled"), 100–1,000,000 USDT, fixed 60
- * days, expected/target 15–30% total by tier, daily credit = amount × tier rate / 60 (unrounded).
+ * days, expected/target 60–120% total by tier, daily credit = amount × tier rate / 60 (unrounded).
  * The client may send any productId (including a legacy market id) and any
  * durationDays — both are ignored/pinned by lib/server-investments.ts.
  * Auth: Firebase ID token (Bearer). Deducts from the user's wallet balance.

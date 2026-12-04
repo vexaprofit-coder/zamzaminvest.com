@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowDownRight, ArrowUpRight, Clock, Loader2, Lock, RefreshCw, TrendingUp, Wallet } from "lucide-react"
+import { ArrowDownRight, ArrowUpRight, Clock, Lock, RefreshCw, TrendingUp, Wallet } from "lucide-react"
 
 import { PageShell } from "@/components/ui/page-shell"
+import { RowsSkeleton, StatCardsSkeleton } from "@/components/ui/page-skeletons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/contexts/auth-context"
@@ -90,19 +91,10 @@ export default function WalletPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading, router])
 
-  if (authLoading || loading) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Loader2 className="h-5 w-5 animate-spin" /> Loading wallet…
-            </CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
-    )
-  }
+  // (E) Shell-first: PageShell + action buttons render immediately; only
+  // the data areas show skeletons while auth / Firestore load. The 4
+  // queries already run in parallel (Promise.all in load()).
+  const isLoading = authLoading || loading
 
   const balance = toNumber(stats?.balance)
   const earningWallet = toNumber(stats?.earning_wallet)
@@ -140,6 +132,9 @@ export default function WalletPage() {
         </Button>
       </div>
 
+      {isLoading ? (
+        <StatCardsSkeleton count={4} />
+      ) : (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
@@ -157,6 +152,7 @@ export default function WalletPage() {
             </p>
             <p className="mt-2 text-2xl font-semibold">{formatCurrency(earningWallet)}</p>
             <p className="mt-1 text-xs text-muted-foreground">{t.user.dailyProfitHere} · {t.user.totalEarned} {formatCurrency(totalEarned)}</p>
+            <p className="mt-1 text-xs font-medium text-foreground">{t.withdraw.within24Hours}</p>
           </CardContent>
         </Card>
         <Card className="border border-border/70 bg-card/80">
@@ -178,6 +174,7 @@ export default function WalletPage() {
           </CardContent>
         </Card>
       </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_0.9fr]">
         <Card className="border border-border/70 bg-card/85">
@@ -211,7 +208,9 @@ export default function WalletPage() {
                 </button>
               ))}
             </div>
-            {filteredTransactions.length === 0 ? (
+            {isLoading ? (
+              <RowsSkeleton count={4} />
+            ) : filteredTransactions.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t.user.noTransactions}</p>
             ) : (
               filteredTransactions.slice(0, 12).map((tx) => {
@@ -250,7 +249,9 @@ export default function WalletPage() {
             <CardDescription>{t.user.withdrawalsHint}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {withdrawals.length === 0 ? (
+            {isLoading ? (
+              <RowsSkeleton count={3} />
+            ) : withdrawals.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t.user.noWithdrawals}</p>
             ) : (
               withdrawals.slice(0, 8).map((wd) => (

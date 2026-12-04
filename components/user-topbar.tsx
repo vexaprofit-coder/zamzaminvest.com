@@ -46,7 +46,7 @@ export function UserTopbar() {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <Link href="/dashboard" className="flex min-w-0 items-center" aria-label="Zamzam Invest — Dashboard">
+          <Link href="/" className="flex min-w-0 items-center" aria-label="Zamzam Invest — Home">
             {/* Wordmark hidden below 340px: at very small widths the logo
                 mark + bell + avatar already fill the bar, and the text
                 would push them off-screen. */}

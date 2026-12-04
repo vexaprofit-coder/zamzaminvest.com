@@ -1,26 +1,86 @@
 rules_version = '2';
 
+// Zamzam Invest — Firestore rules (SECURITY AUDIT 2026-12-04).
+//
+// What changed in this audit (the old file had privilege-escalation holes):
+// 1. users/{uid} — `allow create: if true` + owner update of ANY field let
+//    anyone create a doc with role:"admin" or flip their own role to admin.
+//    Now: create is owner-only, role must be "user", and no `password` /
+//    emailVerified:true / isBanned:true on create. Owner updates may touch
+//    ONLY the profile/2FA allowlist below — role, password, emailVerified,
+//    isActive, accountStatus, isBanned, referral fields and the OTP window
+//    are server-only (Admin SDK). NOTE: the legacy client-side auto-activate
+//    in contexts/auth-context.tsx (sets emailVerified/isActive client-side)
+//    is now denied — it is redundant: POST /api/auth/verify-email already
+//    sets those flags server-side.
+// 2. user_otps / password_reset_tokens / mail — were `allow read, write: if
+//    true`. ANYONE could read any user's live login OTP or password-reset
+//    token and take over the account. Now admin-only (all server access
+//    goes through the Admin SDK, which bypasses rules). Same for
+//    email_tokens, activationTokens, email_logs, security_logs, blocked_ips,
+//    rate_limits, admin_logs, adminEmailCampaigns, system, userActivities.
+// 3. user_activities / comprehensive_activities — create was `if true`
+//    (anyone could forge any user's history). Now owner (userId == uid) or
+//    admin.
+// 4. deposits / withdrawals / transactions / referrals / user_subscriptions
+//    / userTasks — create had NO userId check, so any signed-in user could
+//    forge records for ANY user. Now the stored userId must be the caller.
+//    Withdrawals are server-only (POST /api/withdrawals/create) — client
+//    create is closed. Deposits stay client-created (deposit page) but
+//    only as status "pending" with a sane amount.
+// 5. chatMessages — create only checked userId, so a user could post a
+//    message with sender:"admin" and fake admin replies in their thread.
+//    Now sender must be "user" or "assistant" from the client; admin
+//    replies go through the Admin SDK (/api/chat/admin-reply).
+// 6. Default-deny catch-all kept. Every collection the app uses is listed;
+//    anything unlisted is denied.
+
 service cloud.firestore {
   match /databases/{database}/documents {
     // Helper functions
     function isAuthenticated() {
       return request.auth != null;
     }
-    
+
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
-    
+
     function isAdmin() {
-      return isAuthenticated() && 
+      return isAuthenticated() &&
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Fields a user may change on their OWN users/{uid} doc. Everything
+    // else (role, password hash, emailVerified, isActive, accountStatus,
+    // isBanned, authUid, referralCode/referredBy, otpVerifiedUntil,
+    // lastOtpVerifiedAt, activatedAt, registrationStep) is server-only.
+    function isSafeProfileUpdate() {
+      return request.resource.data.diff(resource.data).changedKeys().hasOnly([
+        'displayName', 'firstName', 'lastName', 'phone', 'countryCode',
+        'photoURL', 'profilePicture', 'avatar', 'bio', 'language',
+        'preferredLanguage', 'timezone', 'currency',
+        'twoFactorEnabled', 'twoFactorEnabledAt', 'twoFactorDisabledAt',
+        'twoFactorRequired', 'twoFactorSetupCompletedAt', 'twoFactorSkippedAt',
+        'passwordUpdatedAt', 'lastLoginAt', 'updatedAt',
+        'lastVerificationEmailSent', 'verificationEmailCount',
+        'onboardingAccepted', 'onboardingAcceptedAt', 'onboardingVersion',
+        'pendingEmailChange', 'emailChangeRequestedAt',
+        'countryCodeFixed', 'countryCodeFixedAt',
+        'detectedCountry', 'detectedCity', 'detectedRegion', 'ipAddress',
+      ]);
     }
 
     // Users collection
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if true; // Allow user registration
-      allow update: if isOwner(userId) || isAdmin();
+      // Owner-only create, as a plain user, with no privilege fields.
+      allow create: if isOwner(userId)
+        && (!('role' in request.resource.data) || request.resource.data.role == 'user')
+        && !('password' in request.resource.data)
+        && (!('emailVerified' in request.resource.data) || request.resource.data.emailVerified == false)
+        && (!('isBanned' in request.resource.data) || request.resource.data.isBanned == false);
+      allow update: if isAdmin() || (isOwner(userId) && isSafeProfileUpdate());
       allow delete: if isAdmin();
     }
 
@@ -34,19 +94,60 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // User OTPs - Allow server-side access with admin credentials
+    // User OTPs — server-side only (Admin SDK). NEVER client-readable:
+    // a live OTP in this collection is a full account takeover.
     match /user_otps/{userId} {
-      allow read, write: if true; // Allow server-side access with Firebase Admin SDK
+      allow read, write: if isAdmin();
     }
 
-    // Password reset tokens (server-side)
+    // Password reset tokens — server-side only (Admin SDK).
     match /password_reset_tokens/{tokenId} {
-      allow read, write: if true;
+      allow read, write: if isAdmin();
     }
 
-    // Email queue (cloud functions)
+    // Email verification / email-change tokens — server-side only.
+    match /email_tokens/{tokenId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Legacy activation tokens — server-side only.
+    match /activationTokens/{tokenId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Email queue (server + Cloud Function trigger) — server-side only.
     match /mail/{mailId} {
-      allow read, write: if true;
+      allow read, write: if isAdmin();
+    }
+
+    // Email send logs — server-side only.
+    match /email_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Security logs — server-side only.
+    match /security_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Blocked IPs — admin only.
+    match /blocked_ips/{ipId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Server rate-limit buckets — server-side only.
+    match /rate_limits/{limitId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Admin audit log — admin only.
+    match /admin_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Admin email campaign records — admin only.
+    match /adminEmailCampaigns/{campaignId} {
+      allow read, write: if isAdmin();
     }
 
     // Packages collection
@@ -61,7 +162,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Investments
+    // Investments — server-side only for writes (API + cron).
     match /investments/{investmentId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create, update, delete: if isAdmin();
@@ -74,22 +175,19 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Chat messages — users write only their own thread (their own messages
-    // plus the assistant replies the client posts for them); admin only
-    // writes via the Admin SDK in /api/chat/admin-reply. Reads allow either
-    // the userId or the chatId (== the userId) so a chatId-filtered query
-    // can be proven allowed by the rules engine.
+    // Chat messages — users write only their own thread, and only as
+    // "user" or "assistant" (the client posts assistant replies for the
+    // user). sender:"admin" from a client is a forged admin reply — admin
+    // messages go through the Admin SDK in /api/chat/admin-reply only.
     match /chatMessages/{messageId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || resource.data.chatId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid
+        && request.resource.data.sender in ['user', 'assistant'];
       allow update, delete: if isAdmin();
     }
 
     // User settings (notification preferences, profile fields) — the owner
-    // reads/writes their own doc. NOTE: notification toggles failed live
-    // 2026-12-04 because this rule was missing (default deny); the settings
-    // page now also saves via POST /api/user/settings (Admin SDK) so it
-    // works even before these rules are published from the console.
+    // reads/writes their own doc.
     match /userSettings/{userId} {
       allow read, write: if isOwner(userId) || isAdmin();
     }
@@ -100,10 +198,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Task submissions (global)
+    // Task submissions (global) — legacy; a submission must belong to its caller.
     match /taskSubmissions/{submissionId} {
       allow read: if isAdmin();
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid);
       allow update, delete: if isAdmin();
     }
 
@@ -115,15 +214,19 @@ service cloud.firestore {
     // User subscriptions
     match /user_subscriptions/{subscriptionId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
-    // Transactions
+    // Transactions — server-written (API + cron). The legacy manual admin
+    // bonus still writes from an admin client, so admin create stays; a
+    // plain user may only create their OWN transaction record.
     match /transactions/{transactionId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated();
+      allow create: if isAdmin()
+        || (isAuthenticated() && request.resource.data.userId == request.auth.uid
+            && request.resource.data.amount is number);
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
@@ -131,7 +234,8 @@ service cloud.firestore {
     // User tasks (legacy)
     match /userTasks/{taskId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid);
       allow update, delete: if isAdmin();
     }
 
@@ -150,26 +254,39 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Deposits
+    // Deposits — client-created by the deposit page, but only as the
+    // caller's own pending deposit with a sane amount. Approval + credit
+    // are server-only (POST /api/process-deposit).
     match /deposits/{depositId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 100
+        && request.resource.data.amount <= 1000000;
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
-    // Withdrawals
+    // Withdrawals — server-only create (POST /api/withdrawals/create runs
+    // the balance check + debit in one transaction). Client create is
+    // closed: the old client batch could double-spend and wrote userStats
+    // the rules forbid.
     match /withdrawals/{withdrawalId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated();
+      allow create: if isAdmin();
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
-    // Referrals
+    // Referrals — a caller may only register themself as referred (or
+    // themself as referrer); anything else is server-side (API route).
     match /referrals/{referralId} {
       allow read: if isAuthenticated() && (resource.data.referrerId == request.auth.uid || resource.data.referredUserId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated();
+      allow create: if isAdmin()
+        || (isAuthenticated() && (request.resource.data.referredUserId == request.auth.uid
+            || request.resource.data.referrerId == request.auth.uid));
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
@@ -192,26 +309,27 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // User activities
+    // User activities — owner (or admin) only; was open create for anyone.
     match /user_activities/{activityId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if true; // Allow logging from anywhere
+      allow create: if isAuthenticated()
+        && (request.resource.data.userId == request.auth.uid || isAdmin());
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
-    // Comprehensive activities
+    // Legacy camelCase activity collection (admin DELETE cleanup target).
+    match /userActivities/{activityId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Comprehensive activities — same as user_activities.
     match /comprehensive_activities/{activityId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if true; // Allow logging from anywhere
+      allow create: if isAuthenticated()
+        && (request.resource.data.userId == request.auth.uid || isAdmin());
       allow update: if isAdmin();
       allow delete: if isAdmin();
-    }
-
-    // Admin logs
-    match /admin_logs/{logId} {
-      allow read: if isAdmin();
-      allow write: if isAdmin();
     }
 
     // Promotional videos
@@ -271,12 +389,6 @@ service cloud.firestore {
     match /monthlySalaries/{salaryId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
       allow write: if isAdmin();
-    }
-
-    // Email tokens (verification / password-reset tokens) — server-side
-    // only (Admin SDK). Never readable/writable from clients.
-    match /email_tokens/{tokenId} {
-      allow read, write: if isAdmin();
     }
 
     // System data (admin only)

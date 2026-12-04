@@ -3,11 +3,11 @@
  *
  * POOLED MODEL ONLY. One plan: ZAMZAM_POOLED_PLAN ("zamzam-pooled").
  *   Min 100 USDT, max 1,000,000 USDT, fixed 60 days.
- *   TIERED expected/target return (locked 2026-12-01 22:14):
- *     Starter 100–999 → 15% total, 0.25%/day
- *     Growth 1,000–9,999 → 20% total, 0.3333%/day
- *     Premium 10,000–99,999 → 25% total, 0.4167%/day
- *     Elite 100,000–1M → 30% total, 0.50%/day
+ *   TIERED expected/target return (Gamca, 2026-12-04 — BIG INCREASE):
+ *     Starter 100–999 → 60% total (30%/month), 1.00%/day
+ *     Growth 1,000–9,999 → 80% total (40%/month), 1.3333%/day
+ *     Premium 10,000–99,999 → 100% total (50%/month), 1.6667%/day
+ *     Elite 100,000–1M → 120% total (60%/month), 2.00%/day
  *   The tier is decided by the amount AT CREATION and stored on the doc
  *   (tierId / tierName / dailyProfitRate / totalProfitRate / dailyProfit /
  *   totalProfit), so the cron NEVER recomputes rates — a later tier change

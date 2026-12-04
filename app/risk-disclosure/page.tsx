@@ -8,7 +8,7 @@ import { ZAMZAM_RISK_WARNING } from "@/lib/zamzam-config"
 export const metadata: Metadata = {
   title: "Risk Disclosure - Zamzam Invest",
   description:
-    "Important risk disclosure for Zamzam Invest investors. The 20% figure is an expected / target return over 60 days, not a guarantee. Capital is locked for 60 days and at risk.",
+    "Important risk disclosure for Zamzam Invest investors. Returns of 60% to 120% over 60 days (by tier) are expected / target returns, not a guarantee. Capital is locked for 60 days and at risk.",
   keywords: "investment risks, risk disclosure, zamzam invest risks, investment warnings, financial risk",
 }
 
@@ -16,7 +16,7 @@ const SECTIONS = [
   {
     icon: TrendingDown,
     title: "No guaranteed returns",
-    text: "The 20% figure is an expected / target return over 60 days, not a guarantee. Actual returns may be lower than 20%, and there may be periods where no profit is credited. Zamzam Invest never promises a fixed or guaranteed profit.",
+    text: "Returns of 60% to 120% over 60 days depending on your tier are expected / target returns, not a guarantee. Actual returns may be lower, and there may be periods where no profit is credited. Zamzam Invest never promises a fixed or guaranteed profit.",
   },
   {
     icon: DollarSign,
@@ -90,7 +90,7 @@ export default function RiskDisclosurePage() {
           <p className="font-semibold">Key facts, in one place</p>
           <ul className="list-disc space-y-1.5 ps-5 text-sm leading-relaxed text-muted-foreground">
             <li>Minimum investment 100 USDT, maximum 1,000,000 USDT, USDT only.</li>
-            <li>Expected / target return: 15% to 30% in total over 60 days depending on your tier (about 0.25% to 0.50% per day) — not guaranteed.</li>
+            <li>Expected / target return: 60% to 120% in total over 60 days depending on your tier (30% to 60% per month, about 1.00% to 2.00% per day) — not guaranteed.</li>
             <li>Daily profit is credited daily to your earning wallet.</li>
             <li>Capital is locked for 60 days and returned on day 60.</li>
             <li>Dual Nationality / Citizenship is a separate service, not part of the 60-day profit pool.</li>

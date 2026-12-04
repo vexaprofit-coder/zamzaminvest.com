@@ -9,6 +9,10 @@
  * AppShell (desktop) and inside the mobile drawer in UserTopbar.
  */
 import Link from "next/link"
+import { useEffect, useState } from "react"
+import { doc, onSnapshot } from "firebase/firestore"
+import { getFirebaseFirestore } from "@/lib/firebase"
+import { resolveAvatarSrc } from "@/lib/avatar"
 import { usePathname, useRouter } from "next/navigation"
 import {
   ArrowDownToLine,
@@ -57,6 +61,25 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth()
   const { t } = useZamzamLanguage()
   const links = useUserNavLinks()
+  // Preset avatar id lives on users/{uid} (`avatar` field), same pattern as
+  // UserNav (2026-12-04, Task F) — so the drawer shows the picked preset too.
+  const [avatar, setAvatar] = useState<string | null>(null)
+  const uid = user?.uid || user?.id
+
+  useEffect(() => {
+    if (!uid) return
+    const db = getFirebaseFirestore()
+    if (!db) return
+    const unsub = onSnapshot(
+      doc(db, "users", uid),
+      (snap) => {
+        const a = snap.data()?.avatar
+        setAvatar(typeof a === "string" ? a : null)
+      },
+      () => {},
+    )
+    return unsub
+  }, [uid])
 
   const handleLogout = async () => {
     try {
@@ -70,7 +93,9 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col bg-white text-black dark:bg-[#0B2E26] dark:text-white">
       <div className="border-b border-black/10 px-4 py-4 dark:border-white/10">
-        <ZamzamLogo size="sm" showText={true} variant="colored" />
+        <Link href="/" onClick={onNavigate} aria-label="Zamzam Invest — Home">
+          <ZamzamLogo size="sm" showText={true} variant="colored" />
+        </Link>
       </div>
 
       {/* Language switcher inside the drawer (2026-12-04): the top-bar
@@ -114,7 +139,7 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
         {user ? (
           <div className="mb-3 flex items-center gap-3 px-2 py-1">
             <Avatar className="h-9 w-9">
-              <AvatarImage src={user.photoURL || ""} alt={user.displayName || user.email || ""} />
+              <AvatarImage src={resolveAvatarSrc(user.photoURL, avatar)} alt={user.displayName || user.email || ""} />
               <AvatarFallback className="bg-[#E8C15A] text-sm font-bold text-black">
                 {user.displayName?.charAt(0) || user.email?.charAt(0) || "U"}
               </AvatarFallback>

@@ -48,6 +48,12 @@ export const postAssistantChatMessage = async (
         lastMessageAt: FieldValue.serverTimestamp(),
         unreadUser: FieldValue.increment(1),
         updatedAt: FieldValue.serverTimestamp(),
+        // A fresh assistant message is new activity: if the thread was
+        // closed (24h auto-close or admin close), reopen it so the user
+        // actually sees the message instead of a closed panel.
+        status: "open",
+        closedAt: null,
+        closedReason: null,
       },
       { merge: true },
     )

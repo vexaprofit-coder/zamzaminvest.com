@@ -143,14 +143,9 @@ function RegisterForm() {
     }
   }
 
-  if (authLoading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
-      </div>
-    )
-  }
-
+  // (E) No authLoading gate on the form: the register form is static and
+  // renders immediately. The redirect-if-signed-in effect above still
+  // waits for auth to resolve, so no dashboard flash.
   if (success) {
     return (
       <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-10">
@@ -359,7 +354,7 @@ function RegisterForm() {
 
             <div className="mt-6 grid grid-cols-3 gap-2 text-center text-[11px] text-muted-foreground">
               <span className="flex flex-col items-center gap-1 rounded-xl border border-border/60 bg-muted/20 p-2.5">
-                <TrendingUp className="h-4 w-4 text-emerald-500" /> 15–30% target / 60 days
+                <TrendingUp className="h-4 w-4 text-emerald-500" /> 60–120% target / 60 days
               </span>
               <span className="flex flex-col items-center gap-1 rounded-xl border border-border/60 bg-muted/20 p-2.5">
                 <ShieldCheck className="h-4 w-4 text-emerald-500" /> USDT

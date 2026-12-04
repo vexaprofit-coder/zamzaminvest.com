@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Loader2, Calendar } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
+import { getFirebaseAuth } from "@/lib/firebase"
 
 interface FixDepositDatesButtonProps {
   userId: string
@@ -27,10 +28,15 @@ export function FixDepositDatesButton({
     try {
       setFixing(true)
 
+      // /api/fix-user-deposit-dates now requires an admin Bearer ID token
+      // (security audit, 2026-12-04) — without it the call 401s.
+      const auth = getFirebaseAuth()
+      const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
       const response = await fetch("/api/fix-user-deposit-dates", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ userId }),
       })

@@ -106,6 +106,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Deposit amount is invalid" }, { status: 400 })
     }
     const amountValue = Number(amount)
+    // SECURITY AUDIT 2026-12-04: a deposit doc is client-created, so its
+    // amount is untrusted — never credit zero/negative/huge values, and
+    // never let a forged amount slip through (min $100 is the deposit rule).
+    if (!Number.isFinite(amountValue) || amountValue < 100 || amountValue > 1000000) {
+      return NextResponse.json({ error: "Deposit amount is invalid" }, { status: 400 })
+    }
+    const safeNotes = typeof notes === "string" ? notes.slice(0, 1000) : ""
+
+    // The user must exist BEFORE anything is marked approved.
+    const userDoc = await getDocSnapshot("users", userId)
+    if (!userDoc.exists) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 })
+    }
 
     if (currentStatus && currentStatus !== "pending") {
       return NextResponse.json({ error: `Deposit already processed with status: ${currentStatus}` }, { status: 409 })
@@ -127,51 +140,66 @@ export async function POST(req: Request) {
       )
     }
 
-    // Update deposit status
-    const updates = ensureValidDepositDates(
-      {
-        status,
-        processedBy: adminId,
-        processedAt: FieldValue.serverTimestamp(),
-        notes: notes || "",
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      FieldValue.serverTimestamp(),
-    )
-    await depositRef.update(updates)
+    // SECURITY AUDIT 2026-12-04: the status check + balance credit MUST be
+    // one transaction. The old code checked `status === "pending"`, then
+    // updated the doc, then read-modify-wrote the balance in separate
+    // calls — two admins approving the same deposit at once could both
+    // pass the check and credit the wallet twice (and a concurrent
+    // investment could lose the update). FieldValue.increment inside the
+    // transaction makes the credit atomic.
+    const userStatsRef = db.collection("userStats").doc(userId)
+    try {
+      await db.runTransaction(async (tx) => {
+        const fresh = await tx.get(depositRef)
+        if (!fresh.exists) throw new Error("Deposit not found")
+        const freshStatus = String(fresh.data()?.status || "pending")
+        if (freshStatus !== "pending") {
+          throw new Error(`Deposit already processed with status: ${freshStatus}`)
+        }
+        const statsSnap = await tx.get(userStatsRef)
+        const updates = ensureValidDepositDates(
+          {
+            status,
+            processedBy: adminId,
+            processedAt: FieldValue.serverTimestamp(),
+            notes: safeNotes,
+            updatedAt: FieldValue.serverTimestamp(),
+            ...(status === "approved" ? { walletCredited: true } : {}),
+          },
+          FieldValue.serverTimestamp(),
+        )
+        tx.update(depositRef, updates)
+        if (status === "approved") {
+          if (statsSnap.exists) {
+            tx.update(userStatsRef, {
+              balance: FieldValue.increment(amountValue),
+              updatedAt: FieldValue.serverTimestamp(),
+            })
+          } else {
+            tx.set(userStatsRef, {
+              userId,
+              balance: amountValue,
+              earning_wallet: 0,
+              locked_wallet: 0,
+              totalEarned: 0,
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
+            })
+          }
+        }
+      })
+    } catch (txError: any) {
+      if (String(txError?.message || "").startsWith("Deposit already processed")) {
+        return NextResponse.json({ error: txError.message }, { status: 409 })
+      }
+      if (txError?.message === "Deposit not found") {
+        return NextResponse.json({ error: "Deposit not found" }, { status: 404 })
+      }
+      throw txError
+    }
 
     // If approved, update user balance only (wallet top-up)
     if (status === "approved") {
-      const userDoc = await getDocSnapshot("users", userId)
-
-      if (!userDoc.exists) {
-        return NextResponse.json({ error: "User not found" }, { status: 404 })
-      }
-
-      // Get user stats
-      const userStatsRef = db.collection("userStats").doc(userId)
-      const userStatsDoc = await getDocSnapshot("userStats", userId)
-
-      let currentBalance = 0
-      if (userStatsDoc.exists) {
-        currentBalance = Number(userStatsDoc.data().balance) || 0
-      }
-
-      // Update user stats with new balance
-      await userStatsRef.set(
-        {
-          userId,
-          balance: currentBalance + amountValue,
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true },
-      )
-
-      await depositRef.update({
-        walletCredited: true,
-        updatedAt: FieldValue.serverTimestamp(),
-      })
-
       // Create transaction record
       await db.collection("transactions").add({
         userId,
@@ -181,7 +209,7 @@ export async function POST(req: Request) {
         method: depositData.method || ZAMZAM_DEPOSIT.method,
         details: {
           depositId,
-          notes: notes || "Deposit approved by admin",
+          notes: safeNotes || "Deposit approved by admin",
           network: ZAMZAM_DEPOSIT.network,
           currency: ZAMZAM_DEPOSIT.currency,
           // Recorded for audit. Live reused wallet (Gamca 2026-12-01 14:35):
@@ -233,7 +261,7 @@ export async function POST(req: Request) {
         db,
         userId,
         title: "Deposit Rejected",
-        message: `Your deposit of $${amountValue} has been rejected. Reason: ${notes || "Not specified"}`,
+        message: `Your deposit of $${amountValue} has been rejected. Reason: ${safeNotes || "Not specified"}`,
         type: "error",
         priority: "high",
         metadata: {
@@ -241,7 +269,7 @@ export async function POST(req: Request) {
           depositId,
           amount: amountValue,
           status: "rejected",
-          reason: notes || "Not specified",
+          reason: safeNotes || "Not specified",
         },
         dedupeKey: `deposit-rejected:${depositId}`,
       })
@@ -254,7 +282,7 @@ export async function POST(req: Request) {
         if (userEmail) {
           await sendZamzamEmail({
             to: userEmail,
-            email: depositRejectedEmail({ name: displayNameOf(userData as any), amount: amountValue, reason: notes || undefined }),
+            email: depositRejectedEmail({ name: displayNameOf(userData as any), amount: amountValue, reason: safeNotes || undefined }),
             templateId: "deposit_rejected",
           })
         }
@@ -266,7 +294,7 @@ export async function POST(req: Request) {
       depositId,
     })
   } catch (error: any) {
-    console.error("[PROCESS_DEPOSIT_POST]", error)
-    return NextResponse.json({ error: error?.message || "Internal error" }, { status: 500 })
+    console.error("[PROCESS_DEPOSIT_POST]", error?.message || error)
+    return NextResponse.json({ error: "Failed to process deposit" }, { status: 500 })
   }
 }

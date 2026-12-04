@@ -10,6 +10,7 @@ import { RoleRouteEnforcer } from "@/components/role-route-enforcer"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { UserTopbar } from "@/components/user-topbar"
 import { UserSidebar } from "@/components/user-sidebar"
+import { InvestmentAssistantChat } from "@/components/investment-assistant-chat"
 import { useAuth } from "@/contexts/auth-context"
 
 /**
@@ -70,6 +71,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
         <ConditionalFooter />
         <UpdateAvailableBanner />
+        {/* Support chat FAB (2026-12-04 fix): mounted here — NOT only on
+            /dashboard — so the green "Support Chat" pill is visible and
+            tappable on mobile on every page (homepage + all logged-in
+            pages). The component renders nothing when signed out, and it
+            is intentionally NOT mounted on admin routes. */}
+        <InvestmentAssistantChat />
       </div>
     )
   }
@@ -92,6 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </main>
         <UpdateAvailableBanner />
+        <InvestmentAssistantChat />
       </div>
     )
   }
@@ -108,6 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
       <ConditionalFooter />
       <UpdateAvailableBanner />
+      <InvestmentAssistantChat />
     </div>
   )
 }

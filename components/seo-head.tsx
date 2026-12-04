@@ -11,7 +11,7 @@ interface SEOHeadProps {
 
 export function SEOHead({
   title = "Zamzam Invest - Investment Platform",
-  description = "Invest once in Zamzam Invest\u2019s pooled Dubai businesses \u2014 Property, Mobile & Electronics Trading, Trading Fund and Perfumes. Expected target return 15% to 30% over 60 days depending on your tier; returns are not guaranteed and capital is at risk.",
+  description = "Invest once in Zamzam Invest\u2019s pooled Dubai businesses \u2014 Property, Mobile & Electronics Trading, Trading Fund and Perfumes. Expected target return 60% to 120% over 60 days depending on your tier; returns are not guaranteed and capital is at risk.",
   image = "/zamzam-logo.png",
   url = "https://zamzaminvest.com",
 }: SEOHeadProps) {

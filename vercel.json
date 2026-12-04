@@ -10,10 +10,6 @@
       "schedule": "5 0 * * *"
     },
     {
-      "path": "/api/cron/daily-reset",
-      "schedule": "59 23 * * *"
-    },
-    {
       "path": "/api/cron/weekly-summary",
       "schedule": "0 6 * * 1"
     }

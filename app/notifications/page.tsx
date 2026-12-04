@@ -19,6 +19,7 @@ import {
 import { parseDate } from "@/lib/formatting"
 import { formatDistanceToNow } from "date-fns"
 import { PageShell } from "@/components/ui/page-shell"
+import { RowsSkeleton } from "@/components/ui/page-skeletons"
 
 const typeMeta: Record<string, { icon: typeof Info; className: string }> = {
   success: { icon: CheckCircle2, className: "text-emerald-500" },
@@ -94,17 +95,10 @@ export default function NotificationsPage() {
     }
   }
 
-  if (authLoading || loading) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Loading notifications…</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
-    )
-  }
+  // (E) Shell-first: header + filter buttons render immediately; only the
+  // list waits on Firestore (skeleton rows). Empty states stay hidden
+  // until loading finishes so "No notifications yet" never flashes.
+  const isLoading = authLoading || loading
 
   return (
     <PageShell
@@ -135,7 +129,9 @@ export default function NotificationsPage() {
           <CardDescription>Tap a notification to mark it as read.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {visible.length === 0 ? (
+          {isLoading ? (
+            <RowsSkeleton count={4} />
+          ) : visible.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center">
               <p className="text-sm text-muted-foreground">
                 {filter === "unread" ? "No unread notifications." : "No notifications yet."}
