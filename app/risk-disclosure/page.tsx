@@ -63,7 +63,8 @@ export default function RiskDisclosurePage() {
         <CardContent className="flex items-start gap-3 p-5">
           <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-emerald-500" />
           <p className="leading-relaxed text-muted-foreground">
-            <span className="font-semibold text-foreground">Risk warning: </span>
+            {/* No separate "Risk warning:" label here — ZAMZAM_RISK_WARNING
+                already starts with "Risk warning:"; a label would duplicate it. */}
             {ZAMZAM_RISK_WARNING.en}
           </p>
         </CardContent>

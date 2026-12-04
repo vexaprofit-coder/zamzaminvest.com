@@ -13,6 +13,7 @@
  * when an investment is activated (lib/server-chat.ts).
  * All returns are worded expected/target, never guaranteed.
  */
+import { GIFT_TIERS } from "@/lib/gifts"
 import { ZAMZAM_TIERS, getZamzamTier, type ZamzamTier } from "@/lib/zamzam-investment-data"
 
 export type ChatInvestment = {
@@ -38,6 +39,20 @@ export type ChatSnapshot = {
   referralEarnings: number
   referralCode: string
   referralLink: string
+  /** Spec-exact active referrals (activated investment), from /api/user/performance. */
+  activeReferrals: number
+  /** Investor level from total invested (active + completed): 0 = under $100. */
+  level: number
+  /** USD still needed to reach the next level (0 at the top level). */
+  amountToNextLevel: number
+  /** Next level number, null at the top level. */
+  nextLevel: number | null
+  /** iPhone draw: Level 3 customers so far (null = live count unavailable). */
+  drawLevel3Count: number | null
+  /** True when this user is one of the first 10 Level 3 customers. */
+  drawEntered: boolean
+  /** Rank among the first 10 Level 3 customers, null when not entered. */
+  drawRank: number | null
 }
 
 export type ChatLang = "en" | "ar" | "ur"
@@ -57,6 +72,20 @@ export type ChatTemplates = {
   referralReply: string
   helpReply: string
   upsellReply: string
+  rewardsReply: string
+  nextGiftLine: string
+  allGiftsLine: string
+  iphoneReply: string
+  drawEnteredLine: string
+  drawFullLine: string
+  drawNeedLevelLine: string
+  drawStatusUnknownLine: string
+  tiersReply: string
+  levelsReply: string
+  levelLineNoLevel: string
+  levelLineHas: string
+  nextLevelLine: string
+  topLevelLine: string
   humanReply: string
   humanResolved: string
 }
@@ -65,6 +94,10 @@ export type ChatIntent =
   | "greeting"
   | "profit"
   | "tier"
+  | "tiers"
+  | "levels"
+  | "rewards"
+  | "iphone"
   | "invest"
   | "withdraw"
   | "deposit"
@@ -89,7 +122,18 @@ const KEYWORDS: Record<ChatIntent, string[]> = {
   ],
   greeting: ["hello", "hi", "hey", "salam", "aoa", "assalam", "السلام", "سلام", "مرحبا", "ہیلو", "سلام"],
   profit: ["profit", "earn", "earning", "earned", "income", "ربح", "أرباح", "منافع", "منافع", "کمایا", "کمائی", "منافع"],
-  tier: ["tier", "level", "upgrade", "فئة", "الفئة", "ترقية", "ٹیئر", "لیول", "اپ گریڈ"],
+  // "level" belongs to the levels intent (investor level L1–L3), NOT to
+  // tiers — "what is my level?" must answer the level, "my tier" the tier.
+  tier: ["tier", "upgrade", "فئة", "الفئة", "ترقية", "ٹیئر", "اپ گریڈ"],
+  // "tiers" is checked BEFORE "tier" ("tiers" contains "tier"): the chip
+  // "Tiers" lists ALL tiers, "My tier" answers the user's own tier.
+  tiers: ["tiers", "all tiers", "rates", "الفئات", "المعدلات", "ٹیئرز"],
+  levels: ["level", "levels", "المستوى", "المستويات", "لیول", "لیولز"],
+  // NOTE: bare "draw" is deliberately NOT a keyword — "withdraw" contains
+  // "draw", and the Arabic "سحب" means both draw and withdrawal. Only
+  // iPhone/lucky-draw phrasings route here.
+  iphone: ["iphone", "lucky draw", "lucky", "iphone draw", "آيفون", "ايفون", "قرعة", "آئی فون", "ڈرا", "لکی"],
+  rewards: ["reward", "gift", "prize", "مكافأة", "هدية", "جائزة", "انعام", "تحفہ", "انعامات"],
   invest: ["invest", "start", "begin", "استثمر", "استثمار", "سرمایہ", "سرمایہ کاری", "شروع"],
   withdraw: ["withdraw", "withdrawal", "cash", "out", "سحب", "السحب", "نکال", "نکاسی", "کیش"],
   deposit: ["deposit", "add fund", "top up", "fund", "إيداع", "الايداع", "جمع", "ڈپازٹ", "فنڈ"],
@@ -103,7 +147,7 @@ export const detectChatIntent = (text: string): ChatIntent => {
   const hay = ` ${text.toLowerCase()} `
   // Human handover first — a request for a real person beats every other
   // intent. Greeting last-ish so "hello, what is my profit?" still answers profit.
-  const order: ChatIntent[] = ["human", "profit", "tier", "withdraw", "deposit", "capital", "days", "referral", "invest", "help", "greeting"]
+  const order: ChatIntent[] = ["human", "profit", "iphone", "rewards", "levels", "tiers", "tier", "withdraw", "deposit", "capital", "days", "referral", "invest", "help", "greeting"]
   for (const intent of order) {
     if (KEYWORDS[intent].some((k) => hay.includes(k.toLowerCase()))) return intent
   }
@@ -202,6 +246,52 @@ export const generateAssistantReply = (
         daily: fmtUsd(daily),
         invested: fmtUsd(snapshot.investedTotal),
       })
+    case "tiers":
+      return t.tiersReply
+    case "levels": {
+      const levelLine =
+        snapshot.level > 0
+          ? fill(t.levelLineHas, { level: String(snapshot.level) })
+          : t.levelLineNoLevel
+      const nextLevelLine =
+        snapshot.nextLevel === null
+          ? t.topLevelLine
+          : fill(t.nextLevelLine, {
+              amount: fmtUsd(snapshot.amountToNextLevel),
+              level: String(snapshot.nextLevel),
+            })
+      return fill(t.levelsReply, { levelLine, nextLevelLine })
+    }
+    case "rewards": {
+      const next = GIFT_TIERS.find((g) => g.referralsRequired > snapshot.activeReferrals)
+      const nextGiftLine = next
+        ? fill(t.nextGiftLine, {
+            bonus: String(next.bonusUsdt),
+            count: String(next.referralsRequired),
+            need: String(next.referralsRequired - snapshot.activeReferrals),
+          })
+        : t.allGiftsLine
+      return fill(t.rewardsReply, {
+        activeReferrals: String(snapshot.activeReferrals),
+        nextGiftLine,
+      })
+    }
+    case "iphone": {
+      let drawLine: string
+      if (snapshot.drawLevel3Count === null) {
+        drawLine = t.drawStatusUnknownLine
+      } else if (snapshot.drawEntered) {
+        drawLine = fill(t.drawEnteredLine, { count: String(snapshot.drawLevel3Count) })
+      } else if (snapshot.level >= 3) {
+        drawLine = fill(t.drawFullLine, { count: String(snapshot.drawLevel3Count) })
+      } else {
+        drawLine = fill(t.drawNeedLevelLine, {
+          level: String(snapshot.level),
+          count: String(snapshot.drawLevel3Count),
+        })
+      }
+      return fill(t.iphoneReply, { drawLine })
+    }
     case "invest":
       return t.investReply
     case "withdraw":

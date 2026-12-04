@@ -28,6 +28,16 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
+  // Escape closes the mobile menu (audit item H-3).
+  useEffect(() => {
+    if (!isOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false)
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [isOpen])
+
   const closeMenu = () => setIsOpen(false)
   const isActive = (path: string) => pathname === path
 
@@ -55,6 +65,13 @@ export function Navbar() {
     { href: "/settings", label: t.nav.settings, icon: Settings },
   ]
 
+  // Mobile menu (audit item H-3): "Invest" was listed twice for signed-in
+  // users — once in publicLinks and once in authedLinks. Drop the public
+  // copy when the authed copy exists.
+  const mobilePublicLinks = publicLinks.filter(
+    (l) => l.href !== "/" && !(user && authedLinks.some((a) => a.href === l.href)),
+  )
+
   const handleLogout = async () => {
     try {
       closeMenu()
@@ -64,16 +81,12 @@ export function Navbar() {
     }
   }
 
-  if (loading) {
-    return (
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/40 bg-white dark:border-[#C9A227]/25 dark:bg-[#0B2E26]">
-        <div className="container mx-auto flex h-16 items-center px-4 sm:h-20">
-          <ZamzamLogo size="sm" showText={true} variant="colored" />
-        </div>
-      </header>
-    )
-  }
-
+  // NO logo-only loading branch (audit item H-1): the header used to
+  // paint just the logo while auth loaded, with the theme / language /
+  // bell / avatar controls popping in seconds later. The full header —
+  // logo, language switcher, theme toggle, menu button — now renders
+  // immediately; only the auth-dependent slot shows a same-size
+  // placeholder until auth resolves.
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/40 bg-white text-black transition-all dark:border-[#C9A227]/25 dark:bg-[#0B2E26] dark:text-white ${
@@ -112,7 +125,9 @@ export function Navbar() {
             <ZamzamLanguageSwitcher />
           </div>
           <ThemeToggle />
-          {user ? (
+          {loading ? (
+            <span aria-hidden="true" className="h-11 w-11 animate-pulse rounded-full bg-black/10 dark:bg-white/10" />
+          ) : user ? (
             <>
               <NotificationBell />
               <UserNav />
@@ -159,20 +174,18 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
-            {publicLinks
-              .filter((l) => l.href !== "/")
-              .map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={closeMenu}
-                  className={`rounded-xl px-3 py-2.5 text-sm font-medium ${
-                    isActive(link.href) ? "bg-black/5 text-black dark:bg-white/10 dark:text-white" : "text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              ))}
+            {mobilePublicLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={closeMenu}
+                className={`rounded-xl px-3 py-2.5 text-sm font-medium ${
+                  isActive(link.href) ? "bg-black/5 text-black dark:bg-white/10 dark:text-white" : "text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
+                }`}
+              >
+                {link.label}
+              </Link>
+            ))}
             {user
               ? authedLinks.map((link) => (
                   <Link
@@ -194,7 +207,7 @@ export function Navbar() {
               <ZamzamLanguageSwitcher />
               <ThemeToggle />
             </div>
-            {user ? (
+            {loading ? null : user ? (
               <Button variant="outline" size="sm" onClick={handleLogout} disabled={loggingOut} className="border-black/30 bg-transparent text-black hover:bg-black/5 hover:text-black dark:border-white/30 dark:text-white dark:hover:bg-white/10 dark:hover:text-white">
                 <LogOut className="mr-2 h-4 w-4" />
                 {t.nav.logout}

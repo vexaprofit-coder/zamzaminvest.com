@@ -8,6 +8,7 @@ import { Bell, CheckCheck, Clock, ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import {
   getUnreadNotificationCount,
   markNotificationAsRead,
@@ -17,6 +18,7 @@ import {
 
 export function NotificationBell() {
   const { user } = useAuth()
+  const { t } = useZamzamLanguage()
   const [unreadCount, setUnreadCount] = useState(0)
   const [open, setOpen] = useState(false)
   const [notifications, setNotifications] = useState<UserNotification[]>([])
@@ -99,13 +101,23 @@ export function NotificationBell() {
     }
   }
 
+  // Bell subheading (2026-12-04): "You are all caught up." shows ONLY
+  // when there are truly 0 notifications. With notifications listed
+  // below, all-read shows "All notifications have been read." instead.
+  const bellSubtitle =
+    notifications.length === 0
+      ? t.user.bellAllCaughtUp
+      : unreadCount > 0
+        ? t.user.bellUnreadCleared
+        : t.user.bellAllRead
+
   return (
     <div className="relative" ref={wrapperRef}>
       <Button
         variant="ghost"
         size="sm"
         className="relative h-11 w-11 p-0"
-        aria-label={pathname === "/notifications" ? "Hide notifications" : "Open notifications"}
+        aria-label={pathname === "/notifications" ? t.user.bellHide : t.user.bellOpen}
         onClick={handleBellClick}
       >
         <Bell className="h-4 w-4" />
@@ -120,24 +132,27 @@ export function NotificationBell() {
         // Viewport-anchored on phones (2026-12-04): anchored to the bell it
         // sat ~36px off-screen at 360px wide. Fixed, inset-x-3, just below
         // the 64px header on mobile; the old absolute panel on sm and up.
-        <Card className="fixed inset-x-3 top-[4.5rem] z-[70] border-border bg-background/95 shadow-2xl backdrop-blur sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[350px] sm:max-w-[calc(100vw-1rem)]">
-          <CardContent className="p-0">
-            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        // Scrollable (2026-12-04): the panel is a flex column bounded by
+        // the viewport, the list takes the remaining height and scrolls,
+        // so lower items and the footer button are never cut off.
+        <Card className="fixed inset-x-3 top-[4.5rem] z-[70] flex max-h-[calc(100dvh-6rem)] flex-col border-border bg-background/95 shadow-2xl backdrop-blur sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:max-h-[min(560px,calc(100dvh-8rem))] sm:w-[350px] sm:max-w-[calc(100vw-1rem)]">
+          <CardContent className="flex min-h-0 flex-1 flex-col p-0">
+            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
               <div>
-                <p className="text-sm font-semibold">Quick Notifications</p>
-                <p className="text-xs text-muted-foreground">
-                  {unreadCount > 0 ? "Unread items are cleared when viewed here." : "You are all caught up."}
-                </p>
+                <p className="text-sm font-semibold">{t.user.bellTitle}</p>
+                <p className="text-xs text-muted-foreground">{bellSubtitle}</p>
               </div>
               <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => router.push("/notifications")}>
                 <ExternalLink className="mr-1 h-3.5 w-3.5" />
-                Full page
+                {t.user.bellFullPage}
               </Button>
             </div>
 
-            <div className="max-h-[360px] overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto">
               {previewNotifications.length === 0 ? (
-                <div className="px-4 py-8 text-center text-sm text-muted-foreground">No notifications right now.</div>
+                <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+                  {t.user.bellNoNotifications}
+                </div>
               ) : (
                 previewNotifications.map((notification) => (
                   <button
@@ -167,9 +182,9 @@ export function NotificationBell() {
               )}
             </div>
 
-            <div className="border-t border-border px-4 py-3">
+            <div className="shrink-0 border-t border-border px-4 py-3">
               <Button className="w-full" variant="outline" onClick={() => router.push("/notifications")}>
-                Open Notification Center
+                {t.user.bellOpenCenter}
               </Button>
             </div>
           </CardContent>

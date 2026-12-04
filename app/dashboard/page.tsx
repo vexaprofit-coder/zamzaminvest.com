@@ -162,7 +162,7 @@ export default function DashboardPage() {
               {formatCurrency(expectedDaily)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {t.user.invested} {formatCurrency(investedTotal)} · {t.user.totalEarned} {formatCurrency(totalEarned)}
+              {`${t.user.invested} ${formatCurrency(investedTotal)} · ${t.user.totalEarned} ${formatCurrency(totalEarned)}`}
             </p>
           </CardContent>
         </Card>
@@ -214,9 +214,9 @@ export default function DashboardPage() {
                 return (
                   <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-muted/20 p-4">
                     <div>
-                      <p className="font-semibold">{formatCurrency(amountNum)} <span className="text-xs font-normal text-muted-foreground">pooled plan</span></p>
+                      <p className="font-semibold">{formatCurrency(amountNum)}{" "}<span className="text-xs font-normal text-muted-foreground">pooled plan</span></p>
                       <p className="text-xs text-muted-foreground">
-                        {String(inv.status ?? "active")} · started {formatDate(inv.createdAt)}
+                        {`${String(inv.status ?? "active")} · started ${formatDate(inv.createdAt)}`}
                         {left !== null ? ` · ${left} ${t.user.daysLeft}` : ""}
                       </p>
                     </div>

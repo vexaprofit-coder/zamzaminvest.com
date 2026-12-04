@@ -29,7 +29,7 @@ export function Footer() {
 
     { href: "/referrals", label: t.nav.referrals },
 
-    { href: "/market-guides", label: t.nav.guides },
+    { href: "/guides", label: t.nav.guides },
 
   ]
 
@@ -191,9 +191,7 @@ export function Footer() {
         <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-black/10 pt-6 dark:border-white/10 text-xs text-black/60 dark:text-white/60 sm:flex-row">
 
           <p>
-
-            &copy; {new Date().getFullYear()} {ZAMZAM_BRAND.name}. {t.footer.rights}
-
+            {`© ${new Date().getFullYear()} ${ZAMZAM_BRAND.name}. ${t.footer.rights}`}
           </p>
 
           <p>{ZAMZAM_BRAND.domain} · {ZAMZAM_BRAND.operator}</p>

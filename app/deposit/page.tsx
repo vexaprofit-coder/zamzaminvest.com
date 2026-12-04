@@ -66,7 +66,7 @@ const DepositPage = () => {
   const [copied, setCopied] = useState(false)
   const [screenshot, setScreenshot] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const { toast } = useToast()
   const { t } = useZamzamLanguage()
@@ -149,11 +149,15 @@ const DepositPage = () => {
     }
   }
 
+  // (M2) Wait for auth state to resolve before redirecting: on a direct
+  // /deposit load `user` is null while Firebase is still resolving, and
+  // redirecting/rendering the logged-out screen immediately flashes it.
   useEffect(() => {
+    if (authLoading) return
     if (!user) {
       router.push("/login")
     }
-  }, [user, router])
+  }, [user, authLoading, router])
 
   const copyToClipboard = async () => {
     if (!isWalletConfigured) return
@@ -328,16 +332,19 @@ const DepositPage = () => {
     }
   }
 
-  if (!user) {
+  // While auth is resolving (or the silent redirect to /login is pending),
+  // show the page shell with skeletons — never the logged-out screen, so a
+  // direct /deposit load never flashes "Please log in to make a deposit".
+  if (authLoading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted">
-        <div className="text-center">
-          <h2 className="text-xl font-semibold text-foreground">Please log in to make a deposit</h2>
-          <Button onClick={() => router.push("/login")} className="mt-4">
-            Go to Login
-          </Button>
-        </div>
-      </div>
+      <PageShell
+        eyebrow="Wallet Funding"
+        title={t.user.depositTitle}
+        description={t.user.depositSubtitle}
+        className="max-w-6xl"
+      >
+        <RowsSkeleton count={3} />
+      </PageShell>
     )
   }
 

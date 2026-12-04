@@ -40,7 +40,7 @@ export function UserBottomNav({ onMenuClick }: { onMenuClick: () => void }) {
   return (
     <nav
       aria-label={t.user.menu}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#C9A227]/40 bg-white pb-[env(safe-area-inset-bottom)] text-black dark:border-[#C9A227]/25 dark:bg-[#0B2E26] dark:text-white lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#C9A227]/40 bg-white pb-[env(safe-area-inset-bottom)] text-black dark:border-[#C9A227]/25 dark:bg-[#0B2E26] dark:text-white max-lg:block lg:hidden"
     >
       <div className="grid grid-cols-5">
         {tabs.map((tab) => {

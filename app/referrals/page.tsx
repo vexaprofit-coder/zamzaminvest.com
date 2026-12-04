@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { useToast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import {
+  generateReferralCode,
   getReferralBonusTotals,
   getReferralStats,
   getUserReferralLink,
@@ -39,7 +40,12 @@ export default function ReferralsPage() {
   const [totalInvested, setTotalInvested] = useState(0)
   const { t } = useZamzamLanguage()
 
-  const referralCode = user?.referralCode ?? ""
+  // The link comes from the auth user, not Firestore — but older user docs
+  // may have no stored referralCode. Fall back to the same code signup
+  // generates (first 8 chars of the uid, uppercase) so the link, the code
+  // and the Copy/Share buttons are never stuck on empty for a signed-in user.
+  const referralCode =
+    user?.referralCode ?? (user ? generateReferralCode(user.uid || user.id, user.email || "") : "")
   const referralLink = referralCode ? getUserReferralLink(referralCode) : ""
 
   useEffect(() => {
@@ -177,7 +183,7 @@ export default function ReferralsPage() {
           <Card key={row.level} className="border border-border/70 bg-card/80">
             <CardContent className="p-4">
               <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-                {t.referrals.level} {row.level} · {row.rate} of profit
+                {`${t.referrals.level} ${row.level} · ${row.rate} of profit`}
               </p>
               <p className="mt-2 text-2xl font-semibold">{formatCurrency(row.earnings)}</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -197,13 +203,13 @@ export default function ReferralsPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Input value={referralLink} readOnly className="h-11 font-mono text-xs sm:text-sm" />
+            <Input value={referralLink} readOnly placeholder="…" className="h-11 font-mono text-xs sm:text-sm" />
             <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={copyLink} disabled={!referralLink} className="h-11">
+              <Button type="button" variant="outline" onClick={copyLink} disabled={authLoading} className="h-11">
                 {copied ? <Check className="mr-2 h-4 w-4 text-emerald-500" /> : <Copy className="mr-2 h-4 w-4" />}
                 {copied ? t.referrals.copied : t.referrals.copy}
               </Button>
-              <Button type="button" onClick={share} disabled={!referralLink} className="h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
+              <Button type="button" onClick={share} disabled={authLoading} className="h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
                 <Share2 className="mr-2 h-4 w-4" />
                 {t.referrals.share}
               </Button>
@@ -212,7 +218,10 @@ export default function ReferralsPage() {
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            {t.referrals.yourCode}: <span className="font-mono font-semibold text-foreground">{referralCode || "—"}</span>
+            {t.referrals.yourCode}:{" "}
+            <span className="font-mono font-semibold text-foreground">
+              {authLoading ? "…" : referralCode || "—"}
+            </span>
           </p>
         </CardContent>
       </Card>
@@ -235,7 +244,7 @@ export default function ReferralsPage() {
                 <div>
                   <p className="font-semibold">{ref.referredUserName || ref.referredUserEmail}</p>
                   <p className="text-xs text-muted-foreground">
-                    Joined {formatDate(ref.joinDate)} · {t.referrals.level} {ref.level}
+                    {`Joined ${formatDate(ref.joinDate)} · ${t.referrals.level} ${ref.level}`}
                   </p>
                 </div>
                 <div className="text-end">
@@ -249,7 +258,7 @@ export default function ReferralsPage() {
                     {ref.status}
                   </span>
                   {typeof ref.bonusAmount === "number" && ref.bonusAmount > 0 ? (
-                    <p className="mt-1 text-xs text-muted-foreground">{t.referrals.bonus} {formatCurrency(ref.bonusAmount)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{`${t.referrals.bonus} ${formatCurrency(ref.bonusAmount)}`}</p>
                   ) : null}
                 </div>
               </div>

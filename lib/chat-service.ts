@@ -33,7 +33,8 @@ import {
 import { getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase"
 import { getUserStats } from "@/lib/firestore-service"
 import { getUserInvestments } from "@/lib/investment-service"
-import { getUserReferralLink } from "@/lib/referral-service"
+import { getReferralStats, getUserReferralLink } from "@/lib/referral-service"
+import { getLevel, levelTotalInvested } from "@/lib/levels"
 import { toNumber } from "@/lib/formatting"
 import { generateAssistantReply, type ChatSnapshot, type ChatTemplates } from "@/lib/chat-assistant"
 import { ZAMZAM_DURATION_DAYS, getZamzamTier } from "@/lib/zamzam-investment-data"
@@ -73,6 +74,12 @@ export interface ChatThread {
   closedReason?: "auto" | "admin"
   rating?: number
   ratedAt?: any
+  // Thread archiving (2026-12-04, item X): when a closed thread is
+  // reopened — by the user ("Start a new chat") or by a server message —
+  // threadStartedAt is set to now. Messages older than it belong to the
+  // archived thread and are hidden from the user panel (the admin inbox
+  // still shows every message). Never set on a live open thread.
+  threadStartedAt?: any
 }
 
 /** Auto-close: a thread with no messages from either side for 24h closes. */
@@ -95,6 +102,51 @@ export const getThreadLastActivityMs = (thread: Pick<ChatThread, "lastMessageAt"
 
 export const isChatThreadClosed = (thread: ChatThread | null | undefined): boolean =>
   thread?.status === "closed"
+
+/** threadStartedAt as ms since epoch (null when never set = legacy thread). */
+export const getThreadStartedAtMs = (thread: Pick<ChatThread, "threadStartedAt"> | null | undefined): number | null => {
+  const v: any = thread?.threadStartedAt
+  if (!v) return null
+  try {
+    if (typeof v.toMillis === "function") return v.toMillis()
+    if (typeof v.toDate === "function") return v.toDate().getTime()
+    if (typeof v.seconds === "number") return v.seconds * 1000
+    const d = new Date(v)
+    return Number.isNaN(d.getTime()) ? null : d.getTime()
+  } catch {
+    return null
+  }
+}
+
+/** A message's createdAt as ms since epoch (null while the server timestamp is still pending). */
+export const getMessageCreatedAtMs = (message: Pick<ChatMessage, "createdAt">): number | null => {
+  const v: any = message.createdAt
+  if (!v) return null
+  try {
+    if (typeof v.toMillis === "function") return v.toMillis()
+    if (typeof v.toDate === "function") return v.toDate().getTime()
+    if (typeof v.seconds === "number") return v.seconds * 1000
+    const d = new Date(v)
+    return Number.isNaN(d.getTime()) ? null : d.getTime()
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Item X filter: keep only messages of the CURRENT thread. Messages older
+ * than threadStartedAt belong to an archived (closed) thread and are hidden
+ * from the user. Messages with no timestamp yet are local just-sent echoes
+ * of the current thread — always kept. A null sinceMs (legacy thread, never
+ * restarted) keeps everything.
+ */
+export const filterMessagesForThread = (messages: ChatMessage[], sinceMs: number | null): ChatMessage[] => {
+  if (sinceMs === null) return messages
+  return messages.filter((m) => {
+    const ms = getMessageCreatedAtMs(m)
+    return ms === null || ms >= sinceMs
+  })
+}
 
 /**
  * Auto-close check — call when a thread loads. If the thread is open and
@@ -136,9 +188,13 @@ export const submitChatRating = async (userId: string, stars: number) => {
 }
 
 /**
- * Start a new chat from a closed thread: reopens the same thread doc
- * (messages stay visible as history) and clears the previous close +
- * rating so the next close prompts for a fresh rating.
+ * Start a new chat from a closed thread (item X): reopens the thread doc
+ * AND archives the old conversation — threadStartedAt is set to now, so
+ * every message of the closed thread is hidden from the user panel (the
+ * admin inbox still shows them). The panel then greets fresh and the bot
+ * answers from the live snapshot only, with no old-chat context. Also
+ * clears the previous close + rating so the next close prompts for a
+ * fresh rating. No messages are deleted.
  */
 export const startNewChat = async (userId: string) => {
   const db = getDb()
@@ -151,6 +207,7 @@ export const startNewChat = async (userId: string) => {
       needsHuman: false,
       rating: null,
       ratedAt: null,
+      threadStartedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     },
     { merge: true },
@@ -192,18 +249,27 @@ const toIso = (value: any): string | null => {
 /** Live snapshot for the assistant: every number from Firestore, nothing invented. */
 export const loadChatSnapshot = async (userId: string): Promise<ChatSnapshot> => {
   const db = getDb()
-  const [investments, stats, userSnap, bonusSnap] = await Promise.all([
+  // Performance extras (active referrals, draw status) come from an
+  // endpoint that answers for the TOKEN's user — only load them when the
+  // snapshot is for the signed-in user themselves (the user chat panel).
+  // The admin inbox loads other users' snapshots and never renders these
+  // fields, so it skips the fetch instead of receiving the admin's own
+  // numbers under another user's id.
+  const selfUid = getFirebaseAuth()?.currentUser?.uid || null
+  const [investments, stats, userSnap, bonusSnap, perf] = await Promise.all([
     getUserInvestments(userId).catch(() => [] as any[]),
     getUserStats(userId).catch(() => null),
     getDoc(doc(db, "users", userId)).catch(() => null),
     getDocs(query(collection(db, "referralBonuses"), where("referrerId", "==", userId), limit(500))).catch(
       () => null,
     ),
+    selfUid === userId ? loadPerformanceExtras(userId) : Promise.resolve(PERF_DEFAULTS),
   ])
 
   const userData: any = userSnap && (userSnap as any).exists ? (userSnap as any).data() : {}
   const active = (investments as any[]).filter((i) => (i.status ?? "active") === "active")
   const investedTotal = active.reduce((s, i) => s + toNumber(i.amount), 0)
+  const levelInfo = getLevel(levelTotalInvested(investments as any[]))
   const referralEarnings = bonusSnap
     ? bonusSnap.docs.reduce((s, d) => s + toNumber((d.data() as any).bonusAmount), 0)
     : toNumber((stats as any)?.referralEarnings)
@@ -236,6 +302,72 @@ export const loadChatSnapshot = async (userId: string): Promise<ChatSnapshot> =>
     referralEarnings,
     referralCode: String(userData.referralCode || ""),
     referralLink: userData.referralCode ? getUserReferralLink(String(userData.referralCode)) : "",
+    activeReferrals: perf.activeReferrals,
+    level: levelInfo.level,
+    amountToNextLevel: levelInfo.amountToNext,
+    nextLevel: levelInfo.level >= 3 ? null : levelInfo.level + 1,
+    drawLevel3Count: perf.drawLevel3Count,
+    drawEntered: perf.drawEntered,
+    drawRank: perf.drawRank,
+  }
+}
+
+const PERF_DEFAULTS = {
+  activeReferrals: 0,
+  drawLevel3Count: null as number | null,
+  drawEntered: false,
+  drawRank: null as number | null,
+}
+
+/**
+ * Rewards + draw numbers for the bot, from the same server source as the
+ * Performance page (GET /api/user/performance — spec-exact active
+ * referrals + draw status). Never throws: on any failure it falls back to
+ * the client-side referral stats (broader "active" definition) for the
+ * referral count and the public draw endpoint for the count, then to
+ * zeros/null. A failed fetch must never break the chat snapshot.
+ */
+const loadPerformanceExtras = async (
+  userId: string,
+): Promise<typeof PERF_DEFAULTS> => {
+  const fallback = PERF_DEFAULTS
+  try {
+    const auth = getFirebaseAuth()
+    const token = auth?.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null
+    if (token) {
+      const res = await fetch("/api/user/performance", {
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => null)
+      if (res?.ok) {
+        const data = await res.json().catch(() => null)
+        if (data && typeof data === "object") {
+          return {
+            activeReferrals: Number(data.activeReferrals || 0),
+            drawLevel3Count: typeof data.draw?.level3Count === "number" ? data.draw.level3Count : null,
+            drawEntered: data.draw?.entered === true,
+            drawRank: typeof data.draw?.rank === "number" ? data.draw.rank : null,
+          }
+        }
+      }
+    }
+    // Performance endpoint unreachable — public draw count needs no auth.
+    const [stats, drawRes] = await Promise.all([
+      getReferralStats(userId).catch(() => null),
+      fetch("/api/draw/status").catch(() => null),
+    ])
+    let drawLevel3Count: number | null = null
+    if (drawRes?.ok) {
+      const draw = await drawRes.json().catch(() => null)
+      if (draw && typeof draw.level3Count === "number") drawLevel3Count = draw.level3Count
+    }
+    return {
+      activeReferrals: stats?.activeReferrals ?? 0,
+      drawLevel3Count,
+      drawEntered: false,
+      drawRank: null,
+    }
+  } catch {
+    return fallback
   }
 }
 
@@ -275,6 +407,7 @@ export const subscribeToChatThread = (userId: string, cb: (thread: ChatThread | 
         closedReason: data.closedReason === "admin" ? "admin" : data.closedReason === "auto" ? "auto" : undefined,
         rating: typeof data.rating === "number" ? data.rating : undefined,
         ratedAt: data.ratedAt || null,
+        threadStartedAt: data.threadStartedAt || null,
       })
     },
     () => cb(null),

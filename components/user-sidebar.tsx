@@ -18,6 +18,7 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   BookOpen,
+  Briefcase,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -30,7 +31,7 @@ import {
 } from "lucide-react"
 
 import { useAuth } from "@/contexts/auth-context"
-import { ZamzamLanguageSwitcher, useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -51,15 +52,16 @@ export function useUserNavLinks(): UserNavLink[] {
     { href: "/deposit", label: t.nav.deposit, icon: ArrowDownToLine },
     { href: "/withdrawals", label: t.user.withdrawTitle, icon: ArrowUpFromLine },
     { href: "/invest", label: t.nav.invest, icon: TrendingUp },
+    { href: "/investments", label: t.user.myInvestments, icon: Briefcase },
     { href: "/referrals", label: t.nav.referrals, icon: Users },
     { href: "/performance", label: t.nav.performance, icon: Trophy },
     { href: "/notifications", label: t.nav.notifications, icon: Bell },
-    { href: "/market-guides", label: t.nav.guides, icon: BookOpen },
+    { href: "/guides", label: t.nav.guides, icon: BookOpen },
     { href: "/settings", label: t.nav.settings, icon: Settings },
   ]
 }
 
-export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
+export function UserSidebar({ onNavigate, inDrawer = false }: { onNavigate?: () => void; inDrawer?: boolean }) {
   const pathname = usePathname()
   const router = useRouter()
   const { user, logout } = useAuth()
@@ -109,25 +111,31 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   return (
-    <div className="flex h-full flex-col bg-white text-black dark:bg-[#0B2E26] dark:text-white">
-      <div className="border-b border-black/10 px-4 py-4 dark:border-white/10">
+    <div className="flex h-full min-h-0 flex-col bg-white text-black dark:bg-[#0B2E26] dark:text-white">
+      <div className="shrink-0 border-b border-black/10 px-4 py-4 dark:border-white/10">
         <Link href="/" onClick={onNavigate} aria-label="Zamzam Invest — Home">
           <ZamzamLogo size="sm" showText={true} variant="colored" />
         </Link>
       </div>
 
-      {/* Language switcher inside the drawer (2026-12-04): the top-bar
-          switcher is hidden below 640px, so without this mobile users had
-          no way to switch EN / عربي / اردو except via Settings. */}
-      <div className="border-b border-black/10 px-4 py-3 dark:border-white/10">
-        <ZamzamLanguageSwitcher />
-        <div className="mt-3 flex items-center gap-3">
-          <ThemeToggle />
-          <span className="text-xs font-medium text-black/60 dark:text-white/60">{t.user.appearance}</span>
-        </div>
+      {/* Language switcher REMOVED 2026-12-04 (audit item F): Gamca wants
+          it ONLY in the top navbar. The theme toggle stays here under
+          Appearance. */}
+      <div className="flex shrink-0 items-center gap-3 border-b border-black/10 px-4 py-3 dark:border-white/10">
+        <ThemeToggle />
+        <span className="text-xs font-medium text-black/60 dark:text-white/60">{t.user.appearance}</span>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Account">
+      {/* min-h-0 is required: without it the flex-1 nav refuses to shrink
+          below its content height, so the links overflow and the user
+          card below is pushed off-screen (audit item H-4: Referrals
+          clipped at 1920px, later links below the fold). In the mobile
+          drawer the nav is NOT flex-1, so the user card follows the links
+          directly instead of leaving a large empty gap in the middle. */}
+      <nav
+        className={inDrawer ? "shrink-0 px-3 py-4" : "min-h-0 flex-1 overflow-y-auto px-3 py-4"}
+        aria-label="Account"
+      >
         <ul className="space-y-1">
           {links.map((link) => {
             const active = pathname === link.href || pathname.startsWith(`${link.href}/`)
@@ -153,7 +161,7 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
         </ul>
       </nav>
 
-      <div className="border-t border-black/10 p-3 dark:border-white/10">
+      <div className="shrink-0 border-t border-black/10 p-3 dark:border-white/10">
         {user ? (
           <div className="mb-3 flex items-center gap-3 px-2 py-1">
             <Avatar className="h-9 w-9">

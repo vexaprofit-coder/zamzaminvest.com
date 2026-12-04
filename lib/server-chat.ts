@@ -30,7 +30,10 @@ export const postAssistantChatMessage = async (
   text: string,
 ) => {
   const messageRef = db.collection("chatMessages").doc()
+  const chatRef = db.collection("chats").doc(userId)
   await db.runTransaction(async (tx) => {
+    const chatSnap = await tx.get(chatRef)
+    const wasClosed = chatSnap.exists && chatSnap.data?.()?.status === "closed"
     tx.set(messageRef, {
       chatId: userId,
       userId,
@@ -41,7 +44,7 @@ export const postAssistantChatMessage = async (
       readByAdmin: true,
     })
     tx.set(
-      db.collection("chats").doc(userId),
+      chatRef,
       {
         userId,
         lastMessage: text.slice(0, 200),
@@ -50,10 +53,14 @@ export const postAssistantChatMessage = async (
         updatedAt: FieldValue.serverTimestamp(),
         // A fresh assistant message is new activity: if the thread was
         // closed (24h auto-close or admin close), reopen it so the user
-        // actually sees the message instead of a closed panel.
+        // actually sees the message instead of a closed panel — and
+        // archive the old thread (item X): threadStartedAt = now hides
+        // the closed thread's messages from the user panel. An already
+        // open thread keeps its threadStartedAt (its history stays).
         status: "open",
         closedAt: null,
         closedReason: null,
+        ...(wasClosed ? { threadStartedAt: FieldValue.serverTimestamp() } : {}),
       },
       { merge: true },
     )
@@ -122,9 +129,9 @@ export const sendCycleEndingReminder = async (input: {
   void t
   const text =
     language === "ar"
-      ? `مرحبًا ${input.displayName}! رأس مالك ${fmtUsd(input.amount)} يتحرر خلال 5 أيام (${input.unlockDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}). يمكنك إعادة استثماره في دورة جديدة مدتها 60 يومًا فور تحرره — وكلما زاد المبلغ، زاد العائد المستهدف (حتى 30٪). الأهداف ليست مضمونة.`
+      ? `مرحبًا ${input.displayName}! رأس مالك ${fmtUsd(input.amount)} يتحرر خلال 5 أيام (${input.unlockDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}). يمكنك إعادة استثماره في دورة جديدة مدتها 60 يومًا فور تحرره — وكلما زاد المبلغ، زاد العائد المستهدف (حتى 60٪ شهريًا). الأهداف ليست مضمونة.`
       : language === "ur"
-        ? `سلام ${input.displayName}! آپ کا سرمایہ ${fmtUsd(input.amount)} 5 دن میں آزاد ہوگا (${input.unlockDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}). آزاد ہوتے ہی اسے نئے 60 دن کے سائیکل میں دوبارہ لگا سکتے ہیں — جتنی بڑی رقم، اتنا بڑا ہدف منافع (30٪ تک)۔ اہداف کی ضمانت نہیں۔`
-        : `Hello ${input.displayName}! Your capital of ${fmtUsd(input.amount)} unlocks in 5 days (${input.unlockDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}). You can roll it straight into a new 60-day cycle as soon as it lands — and the bigger the amount, the bigger the target return (up to 30%). Targets are not guaranteed.`
+        ? `سلام ${input.displayName}! آپ کا سرمایہ ${fmtUsd(input.amount)} 5 دن میں آزاد ہوگا (${input.unlockDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}). آزاد ہوتے ہی اسے نئے 60 دن کے سائیکل میں دوبارہ لگا سکتے ہیں — جتنی بڑی رقم، اتنا بڑا ہدف منافع (60٪ ماہانہ تک)۔ اہداف کی ضمانت نہیں۔`
+        : `Hello ${input.displayName}! Your capital of ${fmtUsd(input.amount)} unlocks in 5 days (${input.unlockDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}). You can roll it straight into a new 60-day cycle as soon as it lands — and the bigger the amount, the bigger the target return (up to 60% per month). Targets are not guaranteed.`
   return postAssistantChatMessage(db, input.userId, text)
 }

@@ -30,7 +30,17 @@ export const generateActivationLink = (token: string, email: string): string => 
  */
 export const generateReferralLink = (referralCode: string): string => {
   const baseUrl = getBaseUrl()
-  return `${baseUrl}/register?ref=${referralCode}`
+  try {
+    const url = new URL(baseUrl)
+    // Referral links always use the canonical www domain — never the apex
+    // domain and never a vercel.app deployment URL.
+    if (url.hostname === "zamzaminvest.com" || url.hostname.endsWith(".vercel.app")) {
+      url.hostname = "www.zamzaminvest.com"
+    }
+    return `${url.origin}/register?ref=${referralCode}`
+  } catch {
+    return `${baseUrl}/register?ref=${referralCode}`
+  }
 }
 
 /**

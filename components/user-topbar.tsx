@@ -4,12 +4,12 @@
  * Zamzam Invest — logged-in top bar (2026-12-04).
  * Replaces the public homepage navbar on signed-in user pages: logo,
  * language switcher, notifications bell and the user menu (avatar dropdown
- * with logout). On mobile a menu button opens the labeled sidebar as a
- * drawer. Dark green + gold, matching the brand header.
+ * with logout). On mobile the bottom tab bar's "Menu" tab opens the labeled
+ * sidebar as a drawer. Dark green + gold, matching the brand header.
  */
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { Menu, X } from "lucide-react"
+import { X } from "lucide-react"
 
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import { ZamzamLanguageSwitcher, useZamzamLanguage } from "@/components/zamzam-language-provider"
@@ -38,14 +38,11 @@ export function UserTopbar() {
     <>
       <header className="fixed inset-x-0 top-0 z-50 border-b border-[#C9A227]/40 bg-white text-black dark:border-[#C9A227]/25 dark:bg-[#0B2E26] dark:text-white">
         <div className="flex h-16 items-center gap-2 px-3 sm:px-4">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label={t.user.menu}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full p-0 text-black/90 transition-colors hover:bg-black/5 lg:hidden dark:text-white/90 dark:hover:bg-white/10"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+          {/* No hamburger here (audit item H-2): the mobile bottom tab
+              bar's "Menu" tab is the ONE menu control on account pages —
+              a second hamburger in this bar opened the same drawer. On
+              desktop the labeled sidebar is always visible, so no menu
+              control is needed there either. */}
           <Link href="/" className="flex min-w-0 items-center" aria-label="Zamzam Invest — Home">
             {/* Wordmark hidden below 340px: at very small widths the logo
                 mark + bell + avatar already fill the bar, and the text
@@ -75,8 +72,8 @@ export function UserTopbar() {
             className="absolute inset-0 bg-black/60"
           />
           <div className="absolute inset-y-0 start-0 flex w-72 max-w-[85vw] flex-col shadow-2xl">
-            <div className="flex h-full flex-col">
-              <UserSidebar onNavigate={() => setDrawerOpen(false)} />
+            <div className="flex h-full min-h-0 flex-col">
+              <UserSidebar onNavigate={() => setDrawerOpen(false)} inDrawer />
             </div>
             <button
               type="button"

@@ -220,7 +220,7 @@ export default function InvestPage() {
                 step="10"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="100 – 1,000,000"
+                placeholder="1000"
                 className="mt-2 h-12 text-lg font-semibold"
               />
               <p className="mt-2 text-xs text-muted-foreground">{t.invest.amountHint}</p>
@@ -263,7 +263,7 @@ export default function InvestPage() {
                 <p className="mt-2 text-lg font-bold text-emerald-600 dark:text-emerald-400">
                   {amountValid ? formatUsd(preview.totalProfit) : "—"}
                 </p>
-                <p className="text-xs text-muted-foreground">{amountValid ? `${t.tiers.names[preview.tier.id]} · ${Math.round(preview.totalProfitRate * 100)}% target` : "—"}</p>
+                <p className="text-xs text-muted-foreground">{amountValid ? `${t.tiers.names[preview.tier.id]} · ${Math.round(preview.totalProfitRate * 100)}% target` : " "}</p>
               </div>
               <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
                 <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t.invest.totalReturn}</p>
@@ -273,7 +273,7 @@ export default function InvestPage() {
             </div>
 
             <p className="text-sm leading-relaxed text-muted-foreground">
-              <span className="font-medium text-foreground">{t.invest.confirmTitle}: </span>
+              <span className="font-medium text-foreground">{t.invest.confirmTitle}:{" "}</span>
               {t.risk.short}{" "}
               <Link href="/risk-disclosure" className="font-medium text-emerald-600 hover:underline dark:text-emerald-400">
                 {t.risk.readMore}
@@ -355,8 +355,7 @@ export default function InvestPage() {
                       <div>
                         <p className="text-sm font-semibold">{formatUsd(amountNum)}</p>
                         <p className="text-xs text-muted-foreground">
-                          {String(inv.status ?? "active")} · {String(inv.tierName ?? p.tier.name)} · started{" "}
-                          {formatDate(inv.createdAt)}
+                          {`${String(inv.status ?? "active")} · ${String(inv.tierName ?? p.tier.name)} · started ${formatDate(inv.createdAt)}`}
                         </p>
                       </div>
                       <div className="text-end">

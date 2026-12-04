@@ -266,13 +266,13 @@ export default function Home() {
                   <CardContent className="space-y-3 p-5">
                     <h3 className="font-serif text-xl font-bold">{t.tiers.names[tier.id]}</h3>
                     <p className="text-sm font-semibold text-muted-foreground">
-                      {tier.minAmount.toLocaleString()} – {tier.maxAmount.toLocaleString()} USDT
+                      {`${tier.minAmount.toLocaleString()} – ${tier.maxAmount.toLocaleString()} USDT`}
                     </p>
                     <p className="font-serif text-4xl font-bold text-[#C9A227] dark:text-[#E8C15A]">
                       {Math.round(tier.totalProfitRate * 100)}%
                     </p>
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      {t.tiers.totalLabel} · 60 days
+                      {`${t.tiers.totalLabel} · 60 days`}
                     </p>
                     <div className="space-y-1.5 border-t border-border/60 pt-3 text-sm">
                       <p className="flex justify-between gap-2">
@@ -281,7 +281,7 @@ export default function Home() {
                       </p>
                       <p className="flex justify-between gap-2">
                         <span className="text-muted-foreground">
-                          {t.tiers.exampleLabel} · {tier.minAmount.toLocaleString()} USDT
+                          {`${t.tiers.exampleLabel} · ${tier.minAmount.toLocaleString()} USDT`}
                         </span>
                         <span className="font-bold">{formatUsdt(example.dailyProfit)} / day</span>
                       </p>
@@ -324,14 +324,14 @@ export default function Home() {
                       fill
                       className="object-cover"
                     />
-                    <span className="absolute start-3 top-3 rounded-full bg-[#062017]/85 px-3 py-1 text-xs font-extrabold text-[#E8C15A]">
+                    <span className="absolute start-3 top-3 rounded-full bg-[#052E28] px-3 py-1 text-xs font-extrabold text-[#E8C15A] shadow-lg ring-1 ring-[#E8C15A]/40">
                       {product.cardEyebrow}
                     </span>
                   </div>
                 ) : (
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0c3b2c]">
                     {TRADING_CHART}
-                    <span className="absolute start-3 top-3 rounded-full bg-[#062017]/85 px-3 py-1 text-xs font-extrabold text-[#E8C15A]">
+                    <span className="absolute start-3 top-3 rounded-full bg-[#052E28] px-3 py-1 text-xs font-extrabold text-[#E8C15A] shadow-lg ring-1 ring-[#E8C15A]/40">
                       {product.cardEyebrow}
                     </span>
                   </div>
@@ -358,7 +358,7 @@ export default function Home() {
                       fill
                       className="object-cover"
                     />
-                    <span className="absolute start-3 top-3 rounded-full bg-[#062017]/85 px-3 py-1 text-xs font-extrabold text-[#E8C15A]">
+                    <span className="absolute start-3 top-3 rounded-full bg-[#052E28] px-3 py-1 text-xs font-extrabold text-[#E8C15A] shadow-lg ring-1 ring-[#E8C15A]/40">
                       {citizenship.cardEyebrow}
                     </span>
                   </div>
@@ -436,7 +436,7 @@ export default function Home() {
                             : "border-b border-border/40 last:border-0"
                         }
                       >
-                        <td className="py-2.5 pe-4 font-medium">Day {day}</td>
+                        <td className="py-2.5 pe-4 font-medium">{`Day ${day}`}</td>
                         <td className="py-2.5 text-end font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                           {formatUsdt(exampleProfit.dailyProfit * day, 2, 2)}
                         </td>

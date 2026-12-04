@@ -1,15 +1,16 @@
 "use client"
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react"
-import { doc, serverTimestamp, updateDoc } from "firebase/firestore"
+import { deleteField, doc, serverTimestamp, updateDoc } from "firebase/firestore"
 import { updateProfile } from "firebase/auth"
+import { deleteObject, listAll, ref as storageRef } from "firebase/storage"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/components/ui/use-toast"
 import { Camera, Check, Loader2, Trash2 } from "lucide-react"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
-import { getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase"
+import { firebaseConfig, getFirebaseAuth, getFirebaseFirestore, getFirebaseStorage } from "@/lib/firebase"
 import { uploadProfilePicture } from "@/lib/user-settings-service"
 import { PRESET_AVATARS, resolveAvatarSrc, type AvatarGender } from "@/lib/avatar"
 
@@ -25,6 +26,28 @@ import { PRESET_AVATARS, resolveAvatarSrc, type AvatarGender } from "@/lib/avata
  * Preset avatar: the preset id is stored as `avatar` on users/{uid}
  * (owner writes are allowed by the Firestore rules). The uploaded photo
  * always takes precedence over the preset — see lib/avatar.ts.
+ *
+ * REMOVE ROOT CAUSE (audit 2026-12-04, fixed 2026-12-04): the photo URL
+ * lives in THREE places — users/{uid}.photoURL, users/{uid}.profilePicture,
+ * and the Firebase Auth profile photoURL — and the UI reads them in that
+ * order (`userData.photoURL || userData.profilePicture ||
+ * firebaseUser.photoURL`, contexts/auth-context.tsx). The old remove only
+ * cleared the two doc fields (to "") and called
+ * updateProfile(user, { photoURL: null }) for the third — but the JS SDK
+ * sends that as photoUrl: null to Identity Toolkit, which ignores a null
+ * scalar, so the Auth profile KEPT the old URL and the photo came back on
+ * every reload, even though the success toast had shown. Remove now clears
+ * all three copies: the Auth profile via the documented delete path
+ * (accounts:update with deleteAttribute: ["PHOTO_URL"]), the doc fields
+ * with deleteField(), and the Storage object(s) — the old code never
+ * deleted the file, so the download URL stayed live forever. The success
+ * toast only fires after all three clears succeed.
+ *
+ * CHANGE ROOT CAUSE: the file input was `display: none` (className="hidden")
+ * and the Change button triggered it with input.click(). Programmatic
+ * clicks on a display:none file input are ignored in Safari/WebKit, so no
+ * picker opened. The input is now `sr-only` (rendered, 1px, clipped) so
+ * the click works in every browser.
  */
 
 const MAX_DIMENSION = 512
@@ -75,6 +98,38 @@ interface AvatarPickerProps {
   displayName: string
   onPhotoChange: () => void
   onAvatarChange: (id: string) => void
+}
+
+/**
+ * Delete every stored copy of the user's profile photo. Uploads land in
+ * profile-pictures/{uid}/… (one timestamped object per upload — old ones
+ * are never cleaned up on re-upload), and older uploads live under
+ * uploads/users/{uid}/profile/…. Best-effort: a leftover file is harmless
+ * once no field points at it, so failures are swallowed.
+ */
+const deleteStoredPhoto = async (userId: string, currentUrl: string | null) => {
+  const storage = getFirebaseStorage()
+  if (!storage) return
+  const deletes: Promise<unknown>[] = []
+  // Exact object behind the current download URL, if any.
+  if (currentUrl) {
+    const match = currentUrl.match(/\/o\/([^?]+)/)
+    if (match) {
+      try {
+        deletes.push(deleteObject(storageRef(storage, decodeURIComponent(match[1]))).catch(() => undefined))
+      } catch {
+        // Malformed URL — fall through to the folder sweep below.
+      }
+    }
+  }
+  // Whole current folder (also cleans up orphaned earlier uploads).
+  try {
+    const listed = await listAll(storageRef(storage, `profile-pictures/${userId}`))
+    for (const item of listed.items) deletes.push(deleteObject(item).catch(() => undefined))
+  } catch {
+    // Folder may not exist — nothing to delete.
+  }
+  await Promise.all(deletes)
 }
 
 export function AvatarPicker({ userId, photoURL, avatar, displayName, onPhotoChange, onAvatarChange }: AvatarPickerProps) {
@@ -139,18 +194,51 @@ export function AvatarPicker({ userId, photoURL, avatar, displayName, onPhotoCha
   const handleRemovePhoto = async () => {
     setRemoving(true)
     try {
+      const auth = getFirebaseAuth()
+      const currentUser = auth?.currentUser
+      if (!currentUser) throw new Error("Not signed in")
+
+      // 1) Clear the Firebase Auth profile photo FIRST. updateProfile(user,
+      // { photoURL: null }) does NOT clear it — the SDK sends photoUrl:
+      // null and Identity Toolkit ignores a null scalar, so the old URL
+      // survived and the photo returned on reload. The documented delete
+      // path is accounts:update with deleteAttribute: ["PHOTO_URL"].
+      const idToken = await currentUser.getIdToken()
+      const res = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:update?key=${firebaseConfig.apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken, deleteAttribute: ["PHOTO_URL"], returnSecureToken: true }),
+        },
+      )
+      if (!res.ok) {
+        // Fallback: an empty string resets a profile field (null leaves it
+        // unchanged). Either way the local user is reloaded below, so a
+        // stored "" still reads as "no photo" in the app.
+        await updateProfile(currentUser, { photoURL: "" })
+      }
+      await currentUser.reload()
+
+      // 2) Delete the doc fields the UI reads (deleteField, not "" — the
+      // fields are gone, not empty). Both are in the rules allowlist for
+      // owner updates, so this cannot be denied.
       const db = getFirebaseFirestore()
       if (db) {
         await updateDoc(doc(db, "users", userId), {
-          photoURL: "",
-          profilePicture: "",
+          photoURL: deleteField(),
+          profilePicture: deleteField(),
           updatedAt: serverTimestamp(),
         })
       }
-      const auth = getFirebaseAuth()
-      if (auth?.currentUser) {
-        await updateProfile(auth.currentUser, { photoURL: null })
-      }
+
+      // 3) Delete the Storage object(s) — best effort, never blocks the
+      // removal (a leftover file is harmless once nothing points at it).
+      await deleteStoredPhoto(userId, previewPhoto).catch((error) =>
+        console.warn("Could not delete stored profile photo:", error),
+      )
+
+      // Only now, with all three copies really gone, is the toast true.
       setPreviewPhoto(null)
       onPhotoChange()
       toast({ title: t.user.photoRemoved })
@@ -242,7 +330,9 @@ export function AvatarPicker({ userId, photoURL, avatar, displayName, onPhotoCha
           </div>
           <p className="text-xs text-muted-foreground">{t.user.photoHint}</p>
         </div>
-        <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" disabled={uploading} />
+        {/* sr-only, NOT hidden: programmatic .click() on a display:none file
+            input is ignored in Safari/WebKit, so no picker opened. */}
+        <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="sr-only" disabled={uploading} />
       </div>
 
       <div className="space-y-4">

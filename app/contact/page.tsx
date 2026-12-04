@@ -57,7 +57,7 @@ export default function ContactPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">
           {ZAMZAM_BRAND.operator}
         </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">Contact {ZAMZAM_BRAND.name}</h1>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">Contact{" "}{ZAMZAM_BRAND.name}</h1>
         <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
           Questions about the pooled plan, a deposit, a withdrawal — or a citizenship consultation? Send a message
           and the Zamzam team will get back to you.
@@ -79,10 +79,8 @@ export default function ContactPage() {
             <CardContent className="flex items-start gap-3 p-5">
               <Mail className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
               <div>
-                <p className="font-semibold">Email &amp; phone</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Support email and phone / WhatsApp are to be confirmed by Zamzam — please use the form for now.
-                </p>
+                <p className="font-semibold">{t.contact.emailPhoneTitle}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{t.contact.emailPhoneText}</p>
               </div>
             </CardContent>
           </Card>

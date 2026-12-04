@@ -69,7 +69,7 @@ export function LevelLadder({ totalInvested }: { totalInvested: number }) {
               </div>
               {isCurrent && info.level < 3 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {t.performance.investMoreToReach} {levelNames[info.level]}:{" "}
+                  {`${t.performance.investMoreToReach} ${levelNames[info.level]}:`}{" "}
                   <span className="font-semibold text-foreground">{formatCurrency(info.amountToNext)}</span>
                 </p>
               ) : null}

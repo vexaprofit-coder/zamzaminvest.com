@@ -272,7 +272,12 @@ export const en = {
     legal: "Legal",
     rights: "All rights reserved.",
     contactTodo: "Contact details to be confirmed by Zamzam.",
-  },  referrals: {
+  },
+  contact: {
+    emailPhoneTitle: "Email & phone",
+    emailPhoneText: "Our team replies to messages sent through the contact form.",
+  },
+  referrals: {
     title: "Invite & Earn",
     subtitle: "Share your Zamzam Invest referral link. Every signup through your link is tracked here.",
     ratesTitle: "Referral rewards — earn on their profit",
@@ -301,7 +306,7 @@ export const en = {
     title: "Investment Assistant",
     supportChat: "Support Chat",
     subtitle: "Ask about your investments, profit, tiers and withdrawals — answers use your live account data.",
-    placeholder: "Ask about your profit, tier, withdrawals…",
+    placeholder: "Ask about profit, tiers, withdrawals…",
     send: "Send",
     online: "Online — replies instantly",
     greetingHasInvestments:
@@ -317,9 +322,9 @@ export const en = {
     investReply:
       "To invest: deposit USDT on the Deposit page, then open Invest and choose any amount from 100 to 1,000,000 USDT. Tiers: Starter 60% (100–999), Growth 80% (1,000–9,999), Premium 100% (10,000–99,999), Elite 120% (100,000–1,000,000) over 60 days. Capital is locked 60 days; daily profit can be withdrawn as it lands.",
     withdrawReply:
-      "Your earning wallet holds {earning}. You can withdraw daily profit as it lands — open Withdrawals, enter the amount and submit. Minimum withdrawal rules apply, and withdrawals need admin approval.",
+      "Your earning wallet holds {earning}. You can withdraw daily profit as it lands — open Withdrawals, enter the amount and submit. Minimum withdrawal $10, $1 fee, paid within 24 hours after admin approval.",
     depositReply:
-      "To add funds: open the Deposit page, send USDT (TRC20) to the wallet address shown there, and submit your transaction proof. Once admin approves it, the amount appears in your wallet and you can invest.",
+      "To add funds: open the Deposit page, send at least $100 USDT (TRC20) to the wallet address shown there, and submit your transaction proof. Once admin approves it, the amount appears in your wallet and you can invest.",
     capitalReply:
       "Your capital of {invested} unlocks on {unlockDate} — {daysLeft} days left. On day 60 the final profit credit lands first, then the capital returns to your wallet. You can reinvest it into a new 60-day cycle.",
     daysReply:
@@ -327,10 +332,28 @@ export const en = {
     referralReply:
       "Your referral earnings so far: {referralEarnings}. Your code is {referralCode} — share your link {referralLink}. You earn 5% of your level-1 referrals' profit, 2% at level 2 and 1% at level 3, credited daily with their profit.",
     helpReply:
-      "I can help with your live numbers — try: profit, my tier, days left, capital unlock, withdraw, deposit, invest, or referrals. Everything I show comes from your account; targets are not guaranteed.",
+      "I can help with your live numbers — try: profit, my tier, days left, capital unlock, withdraw, deposit, invest, referrals, rewards, iPhone draw, tiers or levels. Everything I show comes from your account; targets are not guaranteed.",
     upsellReply:
       "Congratulations {name}! Your {amount} investment is now active in {tier} ({rate}% target — {daily} per day). {nextTierLine} Daily profit is credited every day and can be withdrawn as it lands. Targets are not guaranteed — actual results vary.",
-    suggestions: ["My profit", "My tier", "Days left", "Withdraw", "Referrals"],
+    rewardsReply:
+      "Your rewards: you have {activeReferrals} active referral(s) so far. Gift ladder: 5 → $25 USDT, 10 → $75, 25 → $250 + Gold Performer badge, 50 → $1,000. {nextGiftLine} Gifts are claimable — claim yours from the Performance page and admin approves the bonus.",
+    nextGiftLine: "Your next gift: {bonus} USDT at {count} active referrals — {need} more to go.",
+    allGiftsLine: "You have reached every gift milestone — enjoy your rewards!",
+    iphoneReply:
+      "iPhone 17 Pro Max lucky draw: the first 10 Level 3 customers are entered automatically. {drawLine} Draw date: to be announced.",
+    drawEnteredLine: "You are entered! {count} of 10 Level 3 spots are filled so far.",
+    drawFullLine: "You are Level 3, but the first 10 spots are already filled ({count}/10).",
+    drawNeedLevelLine: "You are Level {level} — reach Level 3 (invest $10,000+) to enter. {count} of 10 spots are filled so far.",
+    drawStatusUnknownLine: "Live draw numbers are unavailable right now — reach Level 3 (invest $10,000+) to enter.",
+    tiersReply:
+      "Tiers — target return over the 60-day cycle: Starter 30% per month (60% total), $100–999. Growth 40% (80%), $1,000–9,999. Premium 50% (100%), $10,000–99,999. Elite 60% (120%), $100,000–1,000,000. Profit is credited daily and capital returns on day 60. Targets are not guaranteed.",
+    levelsReply:
+      "Your level: {levelLine} Levels: L1 $100–999, L2 $1,000–9,999, L3 $10,000+. {nextLevelLine} Reach Level 3 to enter the iPhone 17 Pro Max draw.",
+    levelLineNoLevel: "no level yet (under $100 invested)",
+    levelLineHas: "Level {level}",
+    nextLevelLine: "Invest {amount} more to reach Level {level}.",
+    topLevelLine: "You are at the top level.",
+    suggestions: ["My profit", "My tier", "Days left", "Withdraw", "Referrals", "Rewards", "iPhone Draw", "Tiers", "Levels"],
     talkToPerson: "Talk to a live person",
     humanRequest: "I'd like to talk to a live person.",
     humanConnecting:
@@ -443,6 +466,15 @@ export const en = {
     notificationsTitle: "Notifications",
     notificationsSubtitle: "Your updates from Zamzam Invest.",
     noNotifications: "No notifications yet.",
+    bellTitle: "Quick Notifications",
+    bellUnreadCleared: "Unread items are cleared when viewed here.",
+    bellAllCaughtUp: "You are all caught up.",
+    bellAllRead: "All notifications have been read.",
+    bellNoNotifications: "No notifications right now.",
+    bellFullPage: "Full page",
+    bellOpenCenter: "Open Notification Center",
+    bellOpen: "Open notifications",
+    bellHide: "Hide notifications",
     all: "All",
     unread: "Unread",
     markAllRead: "Mark all as read",
@@ -627,6 +659,7 @@ export const en = {
     drawDateTba: "Draw date: to be announced",
     checkPerformance: "Check your performance",
     level3Required: "Level 3 required (invest $10,000+)",
+    level3Explained: "Level 3 = $10,000+ invested in total",
   },
 }
 
@@ -882,7 +915,12 @@ export const ar: ZamzamDict = {
     legal: "قانوني",
     rights: "جميع الحقوق محفوظة.",
     contactTodo: "بيانات الاتصال بانتظار التأكيد من زمزم.",
-  },  referrals: {
+  },
+  contact: {
+    emailPhoneTitle: "البريد الإلكتروني والهاتف",
+    emailPhoneText: "يرد فريقنا على الرسائل المُرسلة عبر نموذج الاتصال.",
+  },
+  referrals: {
     title: "ادعُ واربح",
     subtitle: "شارك رابط الإحالة الخاص بك في زمزم إنفست. كل تسجيل عبر رابطك يتم تتبعه هنا.",
     ratesTitle: "مكافآت الإحالة — اربح من ربحهم",
@@ -911,7 +949,7 @@ export const ar: ZamzamDict = {
     title: "مساعد الاستثمار",
     supportChat: "دردشة الدعم",
     subtitle: "اسأل عن استثماراتك وأرباحك وفئاتك وسحوباتك — الإجابات من بيانات حسابك الحية.",
-    placeholder: "اسأل عن ربحك أو فئتك أو سحوباتك…",
+    placeholder: "اسأل عن الربح أو الفئات أو السحب…",
     send: "إرسال",
     online: "متصل — يرد فورًا",
     greetingHasInvestments:
@@ -927,9 +965,9 @@ export const ar: ZamzamDict = {
     investReply:
       "للاستثمار: أودع USDT في صفحة الإيداع، ثم افتح صفحة الاستثمار واختر أي مبلغ من 100 إلى 1,000,000 USDT. الفئات: المبتدئ 60٪ (100–999)، النمو 80٪ (1,000–9,999)، المميز 100٪ (10,000–99,999)، النخبة 120٪ (100,000–1,000,000) خلال 60 يومًا. رأس المال مقفل 60 يومًا؛ ويمكن سحب الربح اليومي عند وصوله.",
     withdrawReply:
-      "محفظة أرباحك فيها {earning}. يمكنك سحب الربح اليومي عند وصوله — افتح صفحة السحوبات وأدخل المبلغ وأرسل الطلب. تطبق حدود دنيا للسحب، والسحوبات تحتاج موافقة الإدارة.",
+      "محفظة أرباحك فيها {earning}. يمكنك سحب الربح اليومي عند وصوله — افتح صفحة السحوبات وأدخل المبلغ وأرسل الطلب. الحد الأدنى للسحب 10 دولارات، والرسوم دولار واحد، ويُدفع خلال 24 ساعة بعد موافقة الإدارة.",
     depositReply:
-      "لإضافة أموال: افتح صفحة الإيداع، وأرسل USDT (TRC20) إلى عنوان المحفظة الظاهر هناك، وأرسل إثبات التحويل. بعد موافقة الإدارة يظهر المبلغ في محفظتك ويمكنك الاستثمار.",
+      "لإضافة أموال: افتح صفحة الإيداع، وأرسل 100 USDT على الأقل (TRC20) إلى عنوان المحفظة الظاهر هناك، وأرسل إثبات التحويل. بعد موافقة الإدارة يظهر المبلغ في محفظتك ويمكنك الاستثمار.",
     capitalReply:
       "رأس مالك {invested} يتحرر في {unlockDate} — بقي {daysLeft} يومًا. في اليوم 60 تُضاف آخر إضافة ربح أولًا، ثم يعود رأس المال إلى محفظتك. ويمكنك إعادة استثماره في دورة جديدة مدتها 60 يومًا.",
     daysReply:
@@ -937,10 +975,28 @@ export const ar: ZamzamDict = {
     referralReply:
       "أرباح الإحالة حتى الآن: {referralEarnings}. رمزك {referralCode} — شارك رابطك {referralLink}. تربح 5٪ من ربح إحالات المستوى الأول، و2٪ في المستوى الثاني، و1٪ في المستوى الثالث، وتُضاف يوميًا مع ربحهم.",
     helpReply:
-      "أستطيع مساعدتك بأرقامك الحية — جرّب: الربح، فئتي، الأيام المتبقية، تحرير رأس المال، السحب، الإيداع، الاستثمار، أو الإحالات. كل ما أعرضه من حسابك؛ والأهداف ليست مضمونة.",
+      "أستطيع مساعدتك بأرقامك الحية — جرّب: الربح، فئتي، الأيام المتبقية، تحرير رأس المال، السحب، الإيداع، الاستثمار، الإحالات، المكافآت، سحب الآيفون، الفئات أو المستويات. كل ما أعرضه من حسابك؛ والأهداف ليست مضمونة.",
     upsellReply:
       "تهانينا {name}! استثمارك {amount} أصبح نشطًا في فئة {tier} (هدف {rate}٪ — {daily} يوميًا). {nextTierLine} الربح اليومي يُضاف كل يوم ويمكن سحبه عند وصوله. الأهداف ليست مضمونة — النتائج الفعلية قد تختلف.",
-    suggestions: ["ربحي", "فئتي", "الأيام المتبقية", "السحب", "الإحالات"],
+    rewardsReply:
+      "مكافآتك: لديك {activeReferrals} إحالة نشطة حتى الآن. سلّم الهدايا: 5: 25 USDT، 10: 75، 25: 250 + شارة المؤدي الذهبي، 50: 1,000. {nextGiftLine} الهدايا قابلة للمطالبة — اطلب هديتك من صفحة الأداء وستوافق الإدارة على المكافأة.",
+    nextGiftLine: "هديتك التالية: {bonus} USDT عند {count} إحالات نشطة — بقي {need}.",
+    allGiftsLine: "لقد وصلت إلى كل مراحل الهدايا — استمتع بمكافآتك!",
+    iphoneReply:
+      "السحب على iPhone 17 Pro Max: أول 10 عملاء من المستوى 3 يدخلون تلقائيًا. {drawLine} موعد السحب: سيُعلن لاحقًا.",
+    drawEnteredLine: "أنت داخل السحب! {count} من 10 مقاعد للمستوى 3 ممتلئة حتى الآن.",
+    drawFullLine: "أنت في المستوى 3، لكن المقاعد العشرة الأولى ممتلئة بالفعل ({count}/10).",
+    drawNeedLevelLine: "أنت في المستوى {level} — صِل إلى المستوى 3 (استثمر 10,000 دولار أو أكثر) للدخول. {count} من 10 مقاعد ممتلئة حتى الآن.",
+    drawStatusUnknownLine: "أرقام السحب الحية غير متاحة الآن — صِل إلى المستوى 3 (استثمر 10,000 دولار أو أكثر) للدخول.",
+    tiersReply:
+      "الفئات — العائد المستهدف خلال دورة 60 يومًا: المبتدئ 30٪ شهريًا (60٪ إجمالًا)، 100–999 دولار. النمو 40٪ (80٪)، 1,000–9,999. المميز 50٪ (100٪)، 10,000–99,999. النخبة 60٪ (120٪)، 100,000–1,000,000. الربح يُضاف يوميًا ورأس المال يعود في اليوم 60. الأهداف ليست مضمونة.",
+    levelsReply:
+      "مستواك: {levelLine} المستويات: الأول 100–999 دولار، الثاني 1,000–9,999، الثالث 10,000+. {nextLevelLine} صِل إلى المستوى 3 للدخول في سحب iPhone 17 Pro Max.",
+    levelLineNoLevel: "لا مستوى بعد (أقل من 100 دولار مستثمرة)",
+    levelLineHas: "المستوى {level}",
+    nextLevelLine: "استثمر {amount} إضافية لتصل إلى المستوى {level}.",
+    topLevelLine: "أنت في أعلى مستوى.",
+    suggestions: ["ربحي", "فئتي", "الأيام المتبقية", "السحب", "الإحالات", "المكافآت", "سحب الآيفون", "الفئات", "المستويات"],
     talkToPerson: "تحدث مع شخص حقيقي",
     humanRequest: "أريد التحدث مع شخص حقيقي.",
     humanConnecting:
@@ -1053,6 +1109,15 @@ export const ar: ZamzamDict = {
     notificationsTitle: "الإشعارات",
     notificationsSubtitle: "تحديثاتك من زمزم إنفست.",
     noNotifications: "لا توجد إشعارات بعد.",
+    bellTitle: "الإشعارات السريعة",
+    bellUnreadCleared: "تُمسح العناصر غير المقروءة عند عرضها هنا.",
+    bellAllCaughtUp: "أنت على اطلاع بكل شيء.",
+    bellAllRead: "تمت قراءة جميع الإشعارات.",
+    bellNoNotifications: "لا توجد إشعارات الآن.",
+    bellFullPage: "الصفحة الكاملة",
+    bellOpenCenter: "فتح مركز الإشعارات",
+    bellOpen: "فتح الإشعارات",
+    bellHide: "إخفاء الإشعارات",
     all: "الكل",
     unread: "غير المقروءة",
     markAllRead: "تحديد الكل كمقروء",
@@ -1237,6 +1302,7 @@ export const ar: ZamzamDict = {
     drawDateTba: "موعد السحب: سيُعلن لاحقًا",
     checkPerformance: "تحقق من أدائك",
     level3Required: "المستوى 3 مطلوب (استثمر 10,000 دولار أو أكثر)",
+    level3Explained: "المستوى 3 = استثمار إجمالي بقيمة 10,000 دولار أو أكثر",
   },
 }
 
@@ -1492,7 +1558,12 @@ export const ur: ZamzamDict = {
     legal: "قانونی",
     rights: "جملہ حقوق محفوظ ہیں۔",
     contactTodo: "رابطے کی تفصیلات زمزم کی تصدیق کے منتظر ہیں۔",
-  },  referrals: {
+  },
+  contact: {
+    emailPhoneTitle: "ای میل اور فون",
+    emailPhoneText: "ہماری ٹیم رابطہ فارم کے ذریعے بھیجے گئے پیغامات کا جواب دیتی ہے۔",
+  },
+  referrals: {
     title: "مدعو کریں اور کمائیں",
     subtitle: "اپنا زمزم انویسٹ ریفرل لنک شیئر کریں۔ آپ کے لنک سے ہر سائن اپ یہاں ٹریک ہوتا ہے۔",
     ratesTitle: "ریفرل انعامات — ان کے منافع پر کمائیں",
@@ -1521,7 +1592,7 @@ export const ur: ZamzamDict = {
     title: "سرمایہ کاری اسسٹنٹ",
     supportChat: "سپورٹ چیٹ",
     subtitle: "اپنی سرمایہ کاری، منافع، ٹیئرز اور نکاسی کے بارے میں پوچھیں — جواب آپ کے لائیو اکاؤنٹ ڈیٹا سے۔",
-    placeholder: "اپنے منافع، ٹیئر یا نکاسی کے بارے میں پوچھیں…",
+    placeholder: "منافع، ٹیئر یا نکاسی کے بارے میں پوچھیں…",
     send: "بھیجیں",
     online: "آن لائن — فوراً جواب",
     greetingHasInvestments:
@@ -1537,9 +1608,9 @@ export const ur: ZamzamDict = {
     investReply:
       "سرمایہ کاری کے لیے: ڈپازٹ پیج پر USDT جمع کریں، پھر انویسٹ پیج کھولیں اور 100 سے 1,000,000 USDT تک کوئی بھی رقم چنیں۔ ٹیئرز: اسٹارٹر 60٪ (100–999)، گروتھ 80٪ (1,000–9,999)، پریمیم 100٪ (10,000–99,999)، ایلیٹ 120٪ (100,000–1,000,000) 60 دن میں۔ سرمایہ 60 دن بند رہتا ہے؛ روزانہ منافع آتے ہی نکالا جا سکتا ہے۔",
     withdrawReply:
-      "آپ کے ارننگ والیٹ میں {earning} ہے۔ روزانہ منافع آتے ہی نکال سکتے ہیں — ودڈرال پیج کھولیں، رقم لکھیں اور درخواست بھیجیں۔ کم از کم نکاسی کی حد لاگو ہوتی ہے، اور نکاسی کے لیے ایڈمن کی منظوری چاہیے۔",
+      "آپ کے ارننگ والیٹ میں {earning} ہے۔ روزانہ منافع آتے ہی نکال سکتے ہیں — ودڈرال پیج کھولیں، رقم لکھیں اور درخواست بھیجیں۔ کم از کم نکاسی $10، فیس $1، ایڈمن کی منظوری کے بعد 24 گھنٹوں میں ادائیگی۔",
     depositReply:
-      "رقم شامل کرنے کے لیے: ڈپازٹ پیج کھولیں، وہاں دکھائے گئے والیٹ ایڈریس پر USDT (TRC20) بھیجیں، اور ٹرانزیکشن کا ثبوت جمع کرائیں۔ ایڈمن کی منظوری کے بعد رقم آپ کے والیٹ میں آ جائے گی اور آپ سرمایہ لگا سکیں گے۔",
+      "رقم شامل کرنے کے لیے: ڈپازٹ پیج کھولیں، وہاں دکھائے گئے والیٹ ایڈریس پر کم از کم $100 USDT (TRC20) بھیجیں، اور ٹرانزیکشن کا ثبوت جمع کرائیں۔ ایڈمن کی منظوری کے بعد رقم آپ کے والیٹ میں آ جائے گی اور آپ سرمایہ لگا سکیں گے۔",
     capitalReply:
       "آپ کا سرمایہ {invested}، {unlockDate} کو آزاد ہوگا — {daysLeft} دن باقی۔ 60ویں دن پہلے آخری منافع جمع ہوتا ہے، پھر سرمایہ آپ کے والیٹ میں واپس آتا ہے۔ آپ اسے نئے 60 دن کے سائیکل میں دوبارہ لگا سکتے ہیں۔",
     daysReply:
@@ -1547,10 +1618,28 @@ export const ur: ZamzamDict = {
     referralReply:
       "اب تک ریفرل آمدنی: {referralEarnings}۔ آپ کا کوڈ {referralCode} ہے — اپنا لنک شیئر کریں {referralLink}۔ آپ لیول 1 ریفرلز کے منافع کا 5٪، لیول 2 کا 2٪ اور لیول 3 کا 1٪ کماتے ہیں، جو ان کے منافع کے ساتھ روزانہ جمع ہوتا ہے۔",
     helpReply:
-      "میں آپ کے لائیو اعداد میں مدد کر سکتا ہوں — آزمائیں: منافع، میرا ٹیئر، باقی دن، سرمایہ آزاد، نکاسی، جمع، سرمایہ کاری، یا ریفرلز۔ جو کچھ بھی دکھاتا ہوں وہ آپ کے اکاؤنٹ سے ہے؛ اہداف کی ضمانت نہیں۔",
+      "میں آپ کے لائیو اعداد میں مدد کر سکتا ہوں — آزمائیں: منافع، میرا ٹیئر، باقی دن، سرمایہ آزاد، نکاسی، جمع، سرمایہ کاری، ریفرلز، انعامات، آئی فون ڈرا، ٹیئرز یا لیولز۔ جو کچھ بھی دکھاتا ہوں وہ آپ کے اکاؤنٹ سے ہے؛ اہداف کی ضمانت نہیں۔",
     upsellReply:
       "مبارک ہو {name}! آپ کی {amount} سرمایہ کاری اب {tier} میں فعال ہے ({rate}٪ ہدف — روزانہ {daily})۔ {nextTierLine} روزانہ منافع ہر دن جمع ہوتا ہے اور آتے ہی نکالا جا سکتا ہے۔ اہداف کی ضمانت نہیں — اصل نتائج مختلف ہو سکتے ہیں۔",
-    suggestions: ["میرا منافع", "میرا ٹیئر", "باقی دن", "نکاسی", "ریفرلز"],
+    rewardsReply:
+      "آپ کے انعامات: اب تک {activeReferrals} فعال ریفرلز ہیں۔ گفٹ سیڑھی: 5: $25 USDT، 10: $75، 25: $250 + گولڈ پرفارمر بیج، 50: $1,000۔ {nextGiftLine} گفٹس کلیم کیے جا سکتے ہیں — پرفارمنس پیج سے اپنا گفٹ کلیم کریں، ایڈمن بونس منظور کرے گا۔",
+    nextGiftLine: "آپ کا اگلا گفٹ: {count} فعال ریفرلز پر {bonus} USDT — مزید {need} چاہیے۔",
+    allGiftsLine: "آپ ہر گفٹ منزل تک پہنچ چکے ہیں — اپنے انعامات کا لطف اٹھائیں!",
+    iphoneReply:
+      "iPhone 17 Pro Max لکی ڈرا: پہلے 10 لیول 3 صارفین خودکار طور پر شامل ہوتے ہیں۔ {drawLine} ڈرا کی تاریخ: بعد میں اعلان کی جائے گی۔",
+    drawEnteredLine: "آپ شامل ہیں! اب تک 10 میں سے {count} لیول 3 نشستیں بھر چکی ہیں۔",
+    drawFullLine: "آپ لیول 3 میں ہیں، لیکن پہلی 10 نشستیں پہلے ہی بھر چکی ہیں ({count}/10)۔",
+    drawNeedLevelLine: "آپ لیول {level} میں ہیں — شامل ہونے کے لیے لیول 3 تک پہنچیں ($10,000 یا زیادہ سرمایہ کاری کریں)۔ اب تک 10 میں سے {count} نشستیں بھر چکی ہیں۔",
+    drawStatusUnknownLine: "لائیو ڈرا کے اعداد ابھی دستیاب نہیں — شامل ہونے کے لیے لیول 3 تک پہنچیں ($10,000 یا زیادہ سرمایہ کاری کریں)۔",
+    tiersReply:
+      "ٹیئرز — 60 دن کے سائیکل میں ہدف منافع: اسٹارٹر 30٪ ماہانہ (مجموعی 60٪)، $100–999۔ گروتھ 40٪ (80٪)، $1,000–9,999۔ پریمیم 50٪ (100٪)، $10,000–99,999۔ ایلیٹ 60٪ (120٪)، $100,000–1,000,000۔ منافع روزانہ جمع ہوتا ہے اور سرمایہ 60ویں دن واپس آتا ہے۔ اہداف کی ضمانت نہیں۔",
+    levelsReply:
+      "آپ کا لیول: {levelLine} لیولز: L1 $100–999، L2 $1,000–9,999، L3 $10,000+۔ {nextLevelLine} iPhone 17 Pro Max ڈرا میں شامل ہونے کے لیے لیول 3 تک پہنچیں۔",
+    levelLineNoLevel: "ابھی کوئی لیول نہیں ($100 سے کم سرمایہ کاری)",
+    levelLineHas: "لیول {level}",
+    nextLevelLine: "لیول {level} تک پہنچنے کے لیے مزید {amount} لگائیں۔",
+    topLevelLine: "آپ سب سے اوپر والے لیول پر ہیں۔",
+    suggestions: ["میرا منافع", "میرا ٹیئر", "باقی دن", "نکاسی", "ریفرلز", "انعامات", "آئی فون ڈرا", "ٹیئرز", "لیولز"],
     talkToPerson: "لائیو شخص سے بات کریں",
     humanRequest: "میں لائیو شخص سے بات کرنا چاہتا ہوں۔",
     humanConnecting:
@@ -1663,6 +1752,15 @@ export const ur: ZamzamDict = {
     notificationsTitle: "اطلاعات",
     notificationsSubtitle: "زمزم انویسٹ کی طرف سے آپ کی اپڈیٹس۔",
     noNotifications: "ابھی کوئی اطلاعات نہیں۔",
+    bellTitle: "فوری اطلاعات",
+    bellUnreadCleared: "نہ پڑھی گئی اشیاء یہاں دیکھنے پر صاف ہو جاتی ہیں۔",
+    bellAllCaughtUp: "آپ مکمل طور پر اپ ٹو ڈیٹ ہیں۔",
+    bellAllRead: "تمام اطلاعات پڑھ لی گئی ہیں۔",
+    bellNoNotifications: "فی الحال کوئی اطلاع نہیں ہے۔",
+    bellFullPage: "مکمل صفحہ",
+    bellOpenCenter: "اطلاعات کا مرکز کھولیں",
+    bellOpen: "اطلاعات کھولیں",
+    bellHide: "اطلاعات چھپائیں",
     all: "سب",
     unread: "نہ پڑھی ہوئی",
     markAllRead: "سب کو پڑھا ہوا نشان زد کریں",
@@ -1847,6 +1945,7 @@ export const ur: ZamzamDict = {
     drawDateTba: "ڈرا کی تاریخ: بعد میں اعلان کی جائے گی",
     checkPerformance: "اپنی کارکردگی دیکھیں",
     level3Required: "لیول 3 درکار ہے (10,000 ڈالر یا زیادہ سرمایہ کاری کریں)",
+    level3Explained: "لیول 3 = مجموعی طور پر 10,000 ڈالر یا زیادہ سرمایہ کاری",
   },
 }
 

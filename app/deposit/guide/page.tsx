@@ -73,7 +73,7 @@ export default function TRC20GuidePage() {
           <CardHeader>
             <CardTitle className="text-red-800 flex items-center">
               <AlertTriangle className="h-5 w-5 mr-2" />
-              ⚠️ CRITICAL: TRC20 Network Only
+              CRITICAL: TRC20 Network Only
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -105,7 +105,7 @@ export default function TRC20GuidePage() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center space-x-2 mb-4">
-              <div className="flex-1 p-3 bg-gray-100 rounded-lg font-mono text-sm break-all">{trc20Address}</div>
+              <div className="flex-1 break-all rounded-lg border border-slate-300 bg-slate-100 p-3 font-mono text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">{trc20Address}</div>
               <Button onClick={copyToClipboard} variant="outline" disabled={!isWalletConfigured}>
                 {copied ? <CheckCircle className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
               </Button>

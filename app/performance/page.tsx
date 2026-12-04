@@ -146,7 +146,7 @@ export default function PerformancePage() {
                 </p>
                 <p className="mt-2 text-2xl font-semibold">{formatCurrency(data.totalEarned)}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {data.activeInvestments} {t.performance.activeInvestments.toLowerCase()}
+                  {`${data.activeInvestments} ${t.performance.activeInvestments.toLowerCase()}`}
                 </p>
               </CardContent>
             </Card>
@@ -157,7 +157,7 @@ export default function PerformancePage() {
                 </p>
                 <p className="mt-2 text-2xl font-semibold">{data.activeReferrals}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {data.totalReferrals} {t.referrals.totalReferrals.toLowerCase()}
+                  {`${data.totalReferrals} ${t.referrals.totalReferrals.toLowerCase()}`}
                 </p>
               </CardContent>
             </Card>
@@ -168,8 +168,7 @@ export default function PerformancePage() {
                 </p>
                 <p className="mt-2 text-2xl font-semibold">{formatCurrency(data.referralEarnings.total)}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  5% / 2% / 1% — {formatCurrency(data.referralEarnings.level1)} /{" "}
-                  {formatCurrency(data.referralEarnings.level2)} / {formatCurrency(data.referralEarnings.level3)}
+                  {`5% / 2% / 1% — ${formatCurrency(data.referralEarnings.level1)} / ${formatCurrency(data.referralEarnings.level2)} / ${formatCurrency(data.referralEarnings.level3)}`}
                 </p>
               </CardContent>
             </Card>
@@ -232,8 +231,7 @@ export default function PerformancePage() {
                     />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold">
-                        {gift.referralsRequired} {t.performance.activeReferralCount} →{" "}
-                        {formatCurrency(gift.bonusUsdt)} USDT
+                        {`${gift.referralsRequired} ${t.performance.activeReferralCount} → ${formatCurrency(gift.bonusUsdt)} USDT`}
                       </p>
                       {gift.badge === "gold-performer" ? (
                         <p className="text-sm text-muted-foreground">+ {t.performance.goldPerformerBadge}</p>

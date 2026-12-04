@@ -26,7 +26,7 @@ import { formatCurrency } from "@/lib/formatting"
 import { resolveAvatarSrc } from "@/lib/avatar"
 import { AvatarPicker } from "@/components/avatar-picker"
 import { LevelCard } from "@/components/level-card"
-import { useZamzamLanguage, ZamzamLanguageSwitcher } from "@/components/zamzam-language-provider"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { PageShell } from "@/components/ui/page-shell"
 import { RowsSkeleton } from "@/components/ui/page-skeletons"
@@ -253,6 +253,17 @@ export default function SettingsPage() {
                     : levelInfo.levelNameKey === "level3"
                       ? t.user.level3
                       : null
+              // (I2) Map ALL next-level keys: the old ternary only checked
+              // level2 and fell through to Level 3, so a $0 user (next =
+              // Level 1) was told "Invest more to reach Level 3: $100.00".
+              const nextLevelName =
+                levelInfo.nextLevelNameKey === "level1"
+                  ? t.user.level1
+                  : levelInfo.nextLevelNameKey === "level2"
+                    ? t.user.level2
+                    : levelInfo.nextLevelNameKey === "level3"
+                      ? t.user.level3
+                      : null
               return (
                 <div className="mt-3 max-w-sm">
                   <div className="flex items-center justify-between gap-2 text-xs">
@@ -262,7 +273,7 @@ export default function SettingsPage() {
                     <span className="text-black/70 dark:text-white/70">
                       {levelInfo.level >= 3
                         ? `${formatCurrency(levelTotal)} ${t.user.levelTotalInvested.toLowerCase()}`
-                        : `${t.performance.investMoreToReach} ${levelInfo.nextLevelNameKey === "level2" ? t.user.level2 : t.user.level3}: ${formatCurrency(levelInfo.amountToNext)}`}
+                        : `${t.performance.investMoreToReach} ${nextLevelName}: ${formatCurrency(levelInfo.amountToNext)}`}
                     </span>
                   </div>
                   <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
@@ -288,7 +299,6 @@ export default function SettingsPage() {
           <CardTitle className="flex items-center gap-2">
             <User className="h-5 w-5 text-emerald-500" /> {t.user.profilePhoto}
           </CardTitle>
-          <CardDescription>{t.user.photoHint}</CardDescription>
         </CardHeader>
         <CardContent>
           {user ? (
@@ -353,11 +363,10 @@ export default function SettingsPage() {
           </CardTitle>
           <CardDescription>English, Arabic and Urdu — Arabic and Urdu use right-to-left layout.</CardDescription>
         </CardHeader>
+        {/* Language switcher lives ONLY in the navbar (F-SETTINGS): this
+            card shows the current language as read-only text. */}
         <CardContent>
-          <div className="rounded-2xl bg-[#E8C15A]/15 p-3 dark:bg-[#0B2E26]">
-            <ZamzamLanguageSwitcher />
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">Current language: {lang.toUpperCase()}</p>
+          <p className="text-sm text-muted-foreground">Current language: {lang.toUpperCase()}</p>
         </CardContent>
       </Card>
 

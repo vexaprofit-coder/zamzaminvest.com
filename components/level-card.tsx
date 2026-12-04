@@ -38,9 +38,13 @@ export function LevelCard({ totalInvested }: { totalInvested: number }) {
           <span className="rounded-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] px-3 py-1 text-sm font-bold text-black">
             {levelName ?? "—"}
           </span>
+          {/* Spaces are inside template literals on purpose: JSX strips
+              whitespace between expressions, which rendered
+              "Total invested:$0.00" and "·$100 – $999" glued. */}
           <span className="text-sm text-black/70 dark:text-white/70">
-            {t.user.levelTotalInvested}: <span className="font-semibold text-black dark:text-white">{formatCurrency(totalInvested)}</span>
-            {bandLabel ? <span className="text-black/50 dark:text-white/50"> · {bandLabel}</span> : null}
+            {`${t.user.levelTotalInvested}: `}
+            <span className="font-semibold text-black dark:text-white">{formatCurrency(totalInvested)}</span>
+            {bandLabel ? <span className="text-black/50 dark:text-white/50">{` · ${bandLabel}`}</span> : null}
           </span>
         </div>
 

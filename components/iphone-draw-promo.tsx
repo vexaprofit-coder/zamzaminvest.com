@@ -70,6 +70,8 @@ export function IphoneDrawPromo() {
                   {status.spotsLeft > 0
                     ? `${status.spotsLeft} ${t.draw.spotsLeft}`
                     : t.draw.entered}
+                  {" · "}
+                  {t.draw.level3Explained}
                 </>
               ) : (
                 t.draw.level3Required

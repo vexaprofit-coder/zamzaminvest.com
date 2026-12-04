@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Mail, CheckCircle, Clock, AlertTriangle, RefreshCw, Send, User } from "lucide-react"
 import { getActivationStatus, requestEmailChange } from "@/lib/email-activation-service"
 import { getCurrentUser } from "@/lib/auth"
@@ -18,7 +19,13 @@ interface EmailActivationManagerProps {
 }
 
 export default function EmailActivationManager({ userId, onActivationComplete }: EmailActivationManagerProps) {
-  const [loading, setLoading] = useState(false)
+  // (Q2) loading starts TRUE: the old code started false with status null,
+  // so the first paint rendered the full card with status undefined —
+  // "Account Status: Inactive", "Email Status: Unverified", Resend button
+  // disabled — before the fetch landed and settled on "Verified & Active".
+  // The card must never render a status it has not loaded yet.
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [status, setStatus] = useState<{
     isActive: boolean
     emailVerified: boolean
@@ -37,6 +44,11 @@ export default function EmailActivationManager({ userId, onActivationComplete }:
   useEffect(() => {
     if (effectiveUserId) {
       loadActivationStatus()
+    } else {
+      // No signed-in user yet (parent redirects to /login) — stop the
+      // skeleton instead of spinning forever.
+      setLoading(false)
+      setLoadError(true)
     }
   }, [effectiveUserId])
 
@@ -45,6 +57,7 @@ export default function EmailActivationManager({ userId, onActivationComplete }:
 
     try {
       setLoading(true)
+      setLoadError(false)
       const activationStatus = await getActivationStatus(effectiveUserId)
       setStatus(activationStatus)
     } catch (error: any) {
@@ -55,13 +68,11 @@ export default function EmailActivationManager({ userId, onActivationComplete }:
         variant: "destructive",
       })
 
-      // Set default status to prevent UI issues
-      setStatus({
-        isActive: false,
-        emailVerified: false,
-        pendingActivation: false,
-        emailCount: 0,
-      })
+      // (Q2) NEVER fabricate a status on error: the old code set
+      // { isActive: false, emailVerified: false, … } here, which rendered
+      // "Inactive / Unverified" as if it were the real status. Show the
+      // error state with a retry instead; status stays null.
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
@@ -175,16 +186,53 @@ export default function EmailActivationManager({ userId, onActivationComplete }:
     return status.lastEmailSent < fiveMinutesAgo && status.emailCount < 3
   }
 
+  // (Q2) Until the real status is known, show a skeleton — never the
+  // status grid with a null status (which reads as Inactive/Unverified).
   if (loading && !status) {
     return (
-      <Card>
-        <CardContent className="flex items-center justify-center p-6">
-          <RefreshCw className="w-6 h-6 animate-spin mr-2" />
-          <span>Loading activation status...</span>
+      <Card className="border border-border/70 bg-card/85">
+        <CardHeader>
+          <Skeleton className="h-6 w-44" />
+          <Skeleton className="mt-2 h-4 w-72" />
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <Skeleton className="h-[62px] w-full rounded-lg" />
+            <Skeleton className="h-[62px] w-full rounded-lg" />
+            <Skeleton className="h-[62px] w-full rounded-lg" />
+          </div>
+          <Skeleton className="h-4 w-64" />
         </CardContent>
       </Card>
     )
   }
+
+  if (loadError && !status) {
+    return (
+      <Card className="border border-border/70 bg-card/85">
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Mail className="w-5 h-5" />
+            <span>Email Verification</span>
+          </CardTitle>
+          <CardDescription>Manage your email verification and activation status</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Alert>
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>Could not load your email verification status. Please try again.</AlertDescription>
+          </Alert>
+          <Button onClick={loadActivationStatus} disabled={loading} variant="outline">
+            {loading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
+            Try again
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // Safety net: the status card below must never render with a null status.
+  if (!status) return null
 
   return (
     <div className="space-y-6">

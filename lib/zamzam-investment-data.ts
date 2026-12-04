@@ -69,7 +69,7 @@ export type ZamzamTier = {
 export const ZAMZAM_TIERS: ZamzamTier[] = [
   { id: "starter", name: "Starter", minAmount: 100, maxAmount: 999, totalProfitRate: 0.6, dailyProfitRate: 0.6 / 60 },
   { id: "growth", name: "Growth", minAmount: 1000, maxAmount: 9999, totalProfitRate: 0.8, dailyProfitRate: 0.8 / 60, popular: true },
-  { id: "premium", name: "Premium", minAmount: 10000, maxAmount: 99999, totalProfitRate: 1.0, dailyProfitRate: 1.0 / 60, popular: true },
+  { id: "premium", name: "Premium", minAmount: 10000, maxAmount: 99999, totalProfitRate: 1.0, dailyProfitRate: 1.0 / 60 },
   { id: "elite", name: "Elite", minAmount: 100000, maxAmount: 1000000, totalProfitRate: 1.2, dailyProfitRate: 1.2 / 60 },
 ]
 

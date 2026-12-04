@@ -92,7 +92,7 @@ export default function CompliancePage() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
           <p>Passwords are handled by Firebase Authentication and are never stored by Zamzam Invest in readable form. Admin tools are restricted to authorised staff. Deposit screenshots are stored securely and used only for verification.</p>
-          <p>Office (per zamzam-properties.com): {ZAMZAM_CONTACT.propertyOffice}.</p>
+          <p>Office (per zamzam-properties.com):{" "}{ZAMZAM_CONTACT.propertyOffice}.</p>
           <p className="pt-2">
             Related: <Link href="/risk-disclosure" className="font-medium text-emerald-600 hover:underline dark:text-emerald-400">Risk Disclosure</Link>
             {" · "}

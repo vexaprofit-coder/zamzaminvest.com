@@ -20,7 +20,9 @@ import {
 import {
   CHAT_AUTO_CLOSE_AFTER_MS,
   ensureChatDoc,
+  filterMessagesForThread,
   getThreadLastActivityMs,
+  getThreadStartedAtMs,
   isChatThreadClosed,
   loadChatSnapshot,
   markChatReadByUser,
@@ -44,7 +46,7 @@ export function InvestmentAssistantChat() {
   const { user } = useAuth()
   const { t, lang } = useZamzamLanguage()
   const [open, setOpen] = useState(false)
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [allMessages, setAllMessages] = useState<ChatMessage[]>([])
   const [snapshot, setSnapshot] = useState<ChatSnapshot | null>(null)
   const [thread, setThread] = useState<ChatThread | null>(null)
   const [input, setInput] = useState("")
@@ -69,6 +71,15 @@ export function InvestmentAssistantChat() {
   const isClosed = isChatThreadClosed(thread)
   const alreadyRated = typeof thread?.rating === "number"
   const showRatingPrompt = isClosed && !alreadyRated && rating === null
+
+  // Item X: show only the CURRENT thread's messages. Messages older than
+  // the thread's threadStartedAt belong to an archived (closed) thread —
+  // hidden here, still visible in the admin inbox. A null start (legacy
+  // thread, never restarted) shows everything.
+  const messages = useMemo(
+    () => filterMessagesForThread(allMessages, getThreadStartedAtMs(thread)),
+    [allMessages, thread],
+  )
 
   useEffect(() => {
     if (!uid || !open) return
@@ -107,7 +118,7 @@ export function InvestmentAssistantChat() {
       uid,
       (rows) => {
         if (!cancelled) {
-          setMessages(rows)
+          setAllMessages(rows)
           setChatError(false)
         }
       },
@@ -215,9 +226,11 @@ export function InvestmentAssistantChat() {
     }
   }
 
-  // Start a new chat from a closed thread: reopens the thread (old
-  // messages stay visible as history) and clears the previous close +
-  // rating so the next close prompts for a fresh rating.
+  // Start a new chat from a closed thread (item X): startNewChat archives
+  // the closed thread (threadStartedAt = now) — the panel then shows an
+  // EMPTY thread with a fresh greeting, no old messages, and the bot
+  // answers from the live snapshot only. The closed thread stays visible
+  // in the admin inbox for records. No messages are deleted.
   const handleStartNewChat = async () => {
     if (!uid || startingNewChat || !isClosed) return
     setStartingNewChat(true)
@@ -243,10 +256,10 @@ export function InvestmentAssistantChat() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t.chat.title}
-          className="fixed bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+4.75rem))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-14 items-center justify-center gap-2 rounded-full bg-[#0B2E26] px-5 text-sm font-semibold text-white shadow-xl transition hover:scale-105 lg:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
+          className="fixed bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+4.75rem))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-12 max-w-[calc(100vw-2.5rem)] items-center justify-center gap-1.5 rounded-full bg-[#0B2E26] px-4 text-[13px] font-semibold text-white shadow-xl transition hover:scale-105 lg:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
         >
-          <MessageCircle className="h-6 w-6" />
-          <span>{t.chat.supportChat}</span>
+          <MessageCircle className="h-5 w-5 shrink-0" />
+          <span className="whitespace-nowrap">{t.chat.supportChat}</span>
         </button>
       ) : null}
 
@@ -363,13 +376,15 @@ export function InvestmentAssistantChat() {
                 {requestingHuman ? t.common.loading : t.chat.talkToPerson}
               </button>
             )}
-            <div className="mb-2 flex flex-wrap gap-1.5">
+            {/* Quick-reply chips: one scrollable row, never wrapped — a chip
+                must never sit alone on its own row (audit item S). */}
+            <div className="mb-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {suggestions.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="flex min-h-[44px] items-center rounded-full border border-border bg-muted/40 px-3.5 py-2 text-xs font-medium hover:border-[#C9A227] hover:text-[#C9A227]"
+                  className="flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-muted/40 px-3.5 py-2 text-xs font-medium hover:border-[#C9A227] hover:text-[#C9A227]"
                 >
                   {s}
                 </button>
@@ -386,10 +401,10 @@ export function InvestmentAssistantChat() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t.chat.placeholder}
-                className="h-10 flex-1"
+                className="h-10 min-w-0 flex-1 pr-4"
                 aria-label={t.chat.placeholder}
               />
-              <Button type="submit" disabled={sending || !input.trim()} className="h-10 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
+              <Button type="submit" disabled={sending || !input.trim()} className="h-10 shrink-0 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
                 <Send className="h-4 w-4" />
                 <span className="sr-only">{t.chat.send}</span>
               </Button>

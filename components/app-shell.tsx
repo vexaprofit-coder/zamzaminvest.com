@@ -29,6 +29,8 @@ const USER_ROUTES = [
   "/deposits",
   "/withdrawals",
   "/invest",
+  "/investments",
+  "/guides",
   "/referrals",
   "/settings",
   "/notifications",

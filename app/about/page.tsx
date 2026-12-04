@@ -51,7 +51,7 @@ export default function AboutPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">
           {ZAMZAM_BRAND.operator} · Dubai
         </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">About {ZAMZAM_BRAND.name}</h1>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">About{" "}{ZAMZAM_BRAND.name}</h1>
         <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {ZAMZAM_BRAND.tagline}. One investment in Zamzam Invest overall — the company allocates your money
           across its Dubai businesses and pays you daily for 60 days.
@@ -146,7 +146,7 @@ export default function AboutPage() {
             investors worldwide. The platform is available in English, Arabic and Urdu.
           </p>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Office (per zamzam-properties.com): {ZAMZAM_CONTACT.propertyOffice}.
+            Office (per zamzam-properties.com):{" "}{ZAMZAM_CONTACT.propertyOffice}.
           </p>
           <div className="flex flex-wrap gap-2 pt-2">
             <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">

@@ -20,7 +20,7 @@ import { User, Settings, LogOut, CreditCard, Users } from "lucide-react"
 import Link from "next/link"
 
 export function UserNav() {
-  const { user, logout } = useAuth()
+  const { user, logout, loading } = useAuth()
   // Preset avatar id lives on users/{uid} (`avatar` field) and is not part
   // of the auth-context user object, so subscribe to the doc here (2026-12-04,
   // Task F). The topbar updates live when the user picks a new avatar.
@@ -41,6 +41,13 @@ export function UserNav() {
     )
     return unsub
   }, [uid])
+
+  // While auth is resolving, hold the avatar's place with a same-size
+  // placeholder instead of rendering nothing — otherwise the top bar
+  // controls jump sideways when the avatar pops in (audit item H-1).
+  if (loading) {
+    return <span aria-hidden="true" className="h-11 w-11 animate-pulse rounded-full bg-black/10 dark:bg-white/10" />
+  }
 
   if (!user) return null
 
