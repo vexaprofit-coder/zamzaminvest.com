@@ -104,7 +104,7 @@ export function NotificationBell() {
       <Button
         variant="ghost"
         size="sm"
-        className="relative"
+        className="relative h-11 w-11 p-0"
         aria-label={pathname === "/notifications" ? "Hide notifications" : "Open notifications"}
         onClick={handleBellClick}
       >
@@ -117,7 +117,10 @@ export function NotificationBell() {
       </Button>
 
       {open ? (
-        <Card className="absolute right-0 top-12 z-[70] w-[350px] max-w-[calc(100vw-1rem)] border-border bg-background/95 shadow-2xl backdrop-blur">
+        // Viewport-anchored on phones (2026-12-04): anchored to the bell it
+        // sat ~36px off-screen at 360px wide. Fixed, inset-x-3, just below
+        // the 64px header on mobile; the old absolute panel on sm and up.
+        <Card className="fixed inset-x-3 top-[4.5rem] z-[70] border-border bg-background/95 shadow-2xl backdrop-blur sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[350px] sm:max-w-[calc(100vw-1rem)]">
           <CardContent className="p-0">
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <div>

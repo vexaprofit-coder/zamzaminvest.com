@@ -7,7 +7,7 @@
  * with logout). On mobile a menu button opens the labeled sidebar as a
  * drawer. Dark green + gold, matching the brand header.
  */
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Menu, X } from "lucide-react"
 
@@ -16,10 +16,22 @@ import { ZamzamLanguageSwitcher, useZamzamLanguage } from "@/components/zamzam-l
 import { NotificationBell } from "@/components/user-notifications"
 import { UserNav } from "@/components/user-nav"
 import { UserSidebar } from "@/components/user-sidebar"
+import { UserBottomNav } from "@/components/user-bottom-nav"
 
 export function UserTopbar() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const { t } = useZamzamLanguage()
+
+  // Escape closes the mobile drawer (2026-12-04: previously only the
+  // overlay tap, the X button or a link tap could close it).
+  useEffect(() => {
+    if (!drawerOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDrawerOpen(false)
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [drawerOpen])
 
   return (
     <>
@@ -29,12 +41,15 @@ export function UserTopbar() {
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label={t.user.menu}
-            className="rounded-full p-2 text-white/90 transition-colors hover:bg-white/10 lg:hidden"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full p-0 text-white/90 transition-colors hover:bg-white/10 lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
           <Link href="/dashboard" className="flex min-w-0 items-center" aria-label="Zamzam Invest — Dashboard">
-            <ZamzamLogo size="sm" showText={true} variant="light" />
+            {/* Wordmark hidden below 340px: at very small widths the logo
+                mark + bell + avatar already fill the bar, and the text
+                would push them off-screen. */}
+            <ZamzamLogo size="sm" showText={true} variant="light" textClassName="hidden min-[340px]:flex" />
           </Link>
           <div className="flex-1" />
           <div className="hidden sm:block">
@@ -44,6 +59,10 @@ export function UserTopbar() {
           <UserNav />
         </div>
       </header>
+
+      {/* Mobile bottom tab bar: the four main tabs are always visible on
+          phones (2026-12-04: they used to hide inside the hamburger). */}
+      <UserBottomNav onMenuClick={() => setDrawerOpen(true)} />
 
       {drawerOpen ? (
         <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label={t.user.menu}>
@@ -61,7 +80,7 @@ export function UserTopbar() {
               type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label={t.user.closeMenu}
-              className="absolute end-3 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+              className="absolute end-3 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 p-0 text-white hover:bg-white/20"
             >
               <X className="h-5 w-5" />
             </button>

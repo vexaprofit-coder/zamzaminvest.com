@@ -80,7 +80,7 @@ export function ZamzamLanguageSwitcher() {
           onClick={() => setLang(l.code)}
           aria-pressed={lang === l.code}
           title={l.label}
-          className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+          className={`min-h-11 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
             lang === l.code
               ? "bg-[#E8C15A] text-black shadow-sm"
               : "text-white/80 hover:text-white"

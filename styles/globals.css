@@ -88,6 +88,13 @@ body {
   * {
     @apply border-border;
   }
+  /* Backstop (2026-12-04): a single overflowing element must never cause
+     sideways scroll on phones. `clip` (not `hidden`) so it cannot break
+     position: sticky elements. */
+  html,
+  body {
+    overflow-x: clip;
+  }
   body {
     @apply bg-background text-foreground;
   }

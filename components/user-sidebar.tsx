@@ -25,7 +25,7 @@ import {
 } from "lucide-react"
 
 import { useAuth } from "@/contexts/auth-context"
-import { useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { ZamzamLanguageSwitcher, useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
@@ -72,6 +72,13 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
         <ZamzamLogo size="sm" showText={true} variant="light" />
       </div>
 
+      {/* Language switcher inside the drawer (2026-12-04): the top-bar
+          switcher is hidden below 640px, so without this mobile users had
+          no way to switch EN / عربي / اردو except via Settings. */}
+      <div className="border-b border-white/10 px-4 py-3">
+        <ZamzamLanguageSwitcher />
+      </div>
+
       <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Account">
         <ul className="space-y-1">
           {links.map((link) => {
@@ -83,7 +90,7 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
                   href={link.href}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
                     active
                       ? "border-s-2 border-[#E8C15A] bg-white/10 text-white"
                       : "text-white/75 hover:bg-white/5 hover:text-white"
@@ -116,7 +123,7 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/75 transition-colors hover:bg-white/5 hover:text-white"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-white/75 transition-colors hover:bg-white/5 hover:text-white"
         >
           <LogOut className="h-5 w-5 shrink-0" />
           <span>{t.nav.logout}</span>

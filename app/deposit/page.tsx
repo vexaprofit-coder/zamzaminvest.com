@@ -421,7 +421,7 @@ const DepositPage = () => {
                           variant="outline"
                           onClick={() => setAmount(String(quickAmount))}
                           disabled={!isWalletConfigured}
-                          className="h-10 text-xs"
+                          className="h-11 text-xs"
                         >
                           {formatCurrency(quickAmount)}
                         </Button>

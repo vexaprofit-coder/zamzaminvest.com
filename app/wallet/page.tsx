@@ -201,7 +201,7 @@ export default function WalletPage() {
                   type="button"
                   onClick={() => setTxFilter(f.key)}
                   aria-pressed={txFilter === f.key}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-11 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors ${
                     txFilter === f.key
                       ? "bg-[#0B2E26] text-[#E8C15A]"
                       : "border border-border bg-muted/40 text-muted-foreground hover:text-foreground"

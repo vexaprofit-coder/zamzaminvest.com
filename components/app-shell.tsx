@@ -84,7 +84,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <aside className="fixed bottom-0 start-0 top-16 z-40 hidden w-64 lg:block" aria-label="Account navigation">
           <UserSidebar />
         </aside>
-        <main className="flex-1 pb-10 pt-16 lg:ms-64">
+        <main className="flex-1 pb-28 pt-16 lg:ms-64 lg:pb-10">
+          {/* pb-28 on mobile clears the fixed bottom tab bar (56px +
+              safe-area) with room to spare; desktop keeps pb-10. */}
           <div className="container mx-auto space-y-4 px-3 py-4 sm:space-y-6 sm:px-4 sm:py-8">
             <ErrorBoundary>{children}</ErrorBoundary>
           </div>

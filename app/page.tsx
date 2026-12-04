@@ -192,7 +192,7 @@ export default function Home() {
                       key={preset}
                       type="button"
                       onClick={() => setCalcAmount(String(preset))}
-                      className="rounded-full border border-border bg-muted/40 px-3.5 py-1.5 text-xs font-bold hover:border-[#C9A227] hover:text-[#C9A227]"
+                      className="min-h-11 rounded-full border border-border bg-muted/40 px-4 py-2.5 text-xs font-bold hover:border-[#C9A227] hover:text-[#C9A227]"
                     >
                       {preset.toLocaleString()}
                     </button>

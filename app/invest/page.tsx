@@ -228,7 +228,7 @@ export default function InvestPage() {
                     key={quick}
                     type="button"
                     onClick={() => setAmount(String(quick))}
-                    className="rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-medium hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400"
+                    className="min-h-11 rounded-full border border-border bg-muted/40 px-4 py-2.5 text-xs font-medium hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400"
                   >
                     {formatUsd(quick)}
                   </button>
