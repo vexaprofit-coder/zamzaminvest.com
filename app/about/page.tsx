@@ -106,14 +106,11 @@ export default function AboutPage() {
               </CardHeader>
               <CardContent>
                 <p className="text-sm leading-relaxed text-muted-foreground">{b.text}</p>
-                <a
-                  href={b.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-block text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400"
-                >
-                  {b.url.replace("https://", "").replace("http://", "").replace(/\/$/, "")} →
-                </a>
+                {/* External sister-site link removed 2026-12-04 (Gamca: no
+                    off-site links for now) — shown as plain text. */}
+                <p className="mt-3 text-xs font-medium text-muted-foreground">
+                  {b.url.replace("https://", "").replace("http://", "").replace(/\/$/, "")}
+                </p>
               </CardContent>
             </Card>
           ))}
