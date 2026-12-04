@@ -294,6 +294,201 @@ export const login = async (email: string, password: string): Promise<{ user: Us
   }
 }
 
+/**
+ * Admin password login — same OTP + 24h-skip rule as the user login.
+ *
+ * ADMIN LOGIN — PASSWORD + PIN (2026-12-04, item G; supersedes the
+ * 2026-12-04 OTP version of this function).
+ * /admin-login used to sign in with signInWithEmailAndPassword directly
+ * and never asked for a second factor, so an admin account was protected
+ * by password alone while every user account needed a code. Admins now
+ * verify a 6-digit PIN after the password — the PIN is separate from the
+ * email OTP flow (users keep OTP; admins use password + PIN). Only a
+ * bcrypt hash of the PIN is stored, server-side in Firestore
+ * (`admins/{uid}.pinHash`, written by POST /api/admin/pin/set) — the PIN
+ * value itself is never written anywhere. The login gate (setOtpGateActive)
+ * is raised after the password is accepted so the auth listener cannot
+ * publish the user (and redirect to /admin) before the PIN step passes;
+ * verifyAdminPin() lowers it on success. If no PIN hash exists yet
+ * (bootstrap), the password-only login is allowed once and the admin is
+ * redirected to Admin Settings > Security to set a PIN.
+ * The /api/admin/login custom-token fallback is kept: it repairs admin
+ * accounts whose Auth password drifted out of sync.
+ */
+export const initiateAdminLogin = async (
+  email: string,
+  password: string,
+): Promise<{ userId: string; email: string }> => {
+  try {
+    const { db, auth, isFirebaseReady } = await import("./firebase")
+
+    if (!isFirebaseReady()) {
+      throw new Error("Firebase services not ready")
+    }
+    if (!db || !auth) {
+      throw new Error("Firebase services not available")
+    }
+    if (!email || !password) {
+      throw new Error("Email and password are required.")
+    }
+
+    // Password sign-in, with the server repair fallback for accounts whose
+    // Auth password drifted out of sync.
+    let firebaseUser
+    try {
+      const credential = await signInWithEmailAndPassword(auth, email, password)
+      firebaseUser = credential.user
+    } catch (authError: any) {
+      if (authError?.code !== "auth/invalid-credential" && authError?.code !== "auth/user-not-found") {
+        throw authError
+      }
+      const fallbackResponse = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      })
+      const fallbackResult = await fallbackResponse.json().catch(() => null)
+      if (!fallbackResponse.ok || !fallbackResult?.token) {
+        if (fallbackResult?.requiresPasswordReset) {
+          throw new Error("Admin account needs a password reset. Please use Forgot password once, then sign in again.")
+        }
+        throw authError
+      }
+      const session = await signInWithCustomToken(auth, fallbackResult.token)
+      firebaseUser = session.user
+    }
+
+    // Password accepted — raise the login gate FIRST so the auth listener
+    // cannot publish the user (and redirect to /admin) before the PIN
+    // step passes. verifyAdminPin() lowers it on success; the no-PIN
+    // bootstrap path lowers it in the caller.
+    setOtpGateActive(true)
+
+    // Must be an admin account (and not suspended). A read failure is
+    // treated as "not found" rather than leaking rule internals.
+    const userDoc = await getDoc(doc(db, "users", firebaseUser.uid)).catch(() => null)
+    if (!userDoc || !userDoc.exists()) {
+      await signOutUser()
+      throw new Error("User account not found. Please contact support.")
+    }
+    const userData = userDoc.data()
+    if (userData.accountStatus === "suspended") {
+      await signOutUser()
+      throw new Error("Your account has been suspended. Please contact support.")
+    }
+    if (userData.role !== "admin") {
+      await signOutUser()
+      throw new Error("This account does not have administrator privileges.")
+    }
+
+    // No email OTP for admins (item G): password + PIN. The caller checks
+    // the PIN status (GET /api/admin/pin/status) and shows the PIN form
+    // when a hash exists, or lets the admin through once to set a PIN.
+    return { userId: firebaseUser.uid, email: firebaseUser.email || email }
+  } catch (error: any) {
+    // Any failure after the password was accepted must lower the gate, or a
+    // later sign-in in this session could be wrongly held back.
+    setOtpGateActive(false)
+
+    if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password") {
+      throw new Error("Invalid email or password. Please try again.")
+    } else if (error.code === "auth/invalid-credential") {
+      throw new Error("Invalid email or password. Please check your credentials and try again.")
+    } else if (error.code === "auth/too-many-requests") {
+      throw new Error("Too many failed login attempts. Please try again later.")
+    } else if (error.code === "auth/user-disabled") {
+      throw new Error("This account has been disabled. Please contact support.")
+    } else if (error.code === "auth/network-request-failed") {
+      throw new Error("Network error. Please check your internet connection and try again.")
+    } else {
+      throw new Error(error.message || "Login failed. Please try again.")
+    }
+  }
+}
+
+// ---- Admin login PIN (2026-12-04, item G) ----
+// Admin login is password + PIN (not the email OTP users get). The PIN
+// value itself is NEVER stored anywhere: only a bcrypt hash lives in
+// Firestore (`admins/{uid}.pinHash`, written server-side by POST
+// /api/admin/pin/set). Comparison is server-side (bcrypt.compare, which
+// is timing-safe); 5 wrong attempts lock the PIN for 15 minutes.
+//
+// The PIN session marker below means "this browser passed the PIN gate
+// for this admin within the last 12h". logout() clears all `user_*`
+// localStorage keys, which includes this marker. The admin layout
+// redirects to /admin-login when the marker is missing, so a signed-in
+// admin session alone is not enough to open /admin.
+const ADMIN_PIN_MARKER_KEY = "user_admin_pin_verified"
+const ADMIN_PIN_SESSION_MS = 12 * 60 * 60 * 1000
+
+export const setAdminPinVerified = (uid: string): void => {
+  try {
+    localStorage.setItem(ADMIN_PIN_MARKER_KEY, JSON.stringify({ uid, at: Date.now() }))
+  } catch {
+    // Storage unavailable — the PIN will be asked again on next navigation.
+  }
+}
+
+export const isAdminPinVerified = (uid: string): boolean => {
+  try {
+    const raw = localStorage.getItem(ADMIN_PIN_MARKER_KEY)
+    if (!raw) return false
+    const parsed = JSON.parse(raw) as { uid?: string; at?: number }
+    return parsed.uid === uid && typeof parsed.at === "number" && Date.now() - parsed.at < ADMIN_PIN_SESSION_MS
+  } catch {
+    return false
+  }
+}
+
+const getAdminIdToken = async (): Promise<string> => {
+  const { auth } = await import("./firebase")
+  const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+  if (!token) throw new Error("Admin authentication required")
+  return token
+}
+
+/** Does this admin have a PIN hash stored yet? (Bootstrap: false until set.) */
+export const getAdminPinStatus = async (): Promise<{ hasPin: boolean; lockedUntil: string | null }> => {
+  const token = await getAdminIdToken()
+  const response = await fetch("/api/admin/pin/status", {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  const result = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(result?.error || "Could not check PIN status")
+  return { hasPin: Boolean(result?.hasPin), lockedUntil: result?.lockedUntil ?? null }
+}
+
+/**
+ * Verify the 6-digit PIN against the server-stored bcrypt hash. On success
+ * the PIN session marker is set and the login gate is lowered. On failure
+ * the server message is thrown (wrong PIN / locked out with a time).
+ */
+export const verifyAdminPin = async (pin: string, uid: string): Promise<{ attemptsLeft: number | null }> => {
+  const token = await getAdminIdToken()
+  const response = await fetch("/api/admin/pin/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ pin }),
+  })
+  const result = await response.json().catch(() => null)
+  if (!response.ok) {
+    const message = result?.error || "Incorrect PIN. Please try again."
+    const error = new Error(message) as Error & { attemptsLeft?: number | null; lockedUntil?: string | null }
+    error.attemptsLeft = typeof result?.attemptsLeft === "number" ? result.attemptsLeft : null
+    error.lockedUntil = result?.lockedUntil ?? null
+    throw error
+  }
+  setAdminPinVerified(uid)
+  setOtpGateActive(false)
+  return { attemptsLeft: null }
+}
+
+/** Back out of an admin login: sign out and lower the login gate. */
+export const cancelAdminLoginGate = async (): Promise<void> => {
+  setOtpGateActive(false)
+  await signOutUser()
+}
+
 export const verifyEmailOtpAndCompleteLogin = async (userId: string, otp: string): Promise<User> => {
   try {
     console.log("🚀 Verifying OTP and completing login for user:", userId)

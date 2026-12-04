@@ -42,6 +42,17 @@ export default function AdminChatsPage() {
   const [resolving, setResolving] = useState(false)
   const [closing, setClosing] = useState(false)
 
+  // Deep link from a user profile (/admin/users/[id] → "Open support chat"):
+  // preselect that user's thread once the list is open.
+  useEffect(() => {
+    try {
+      const target = new URLSearchParams(window.location.search).get("user")
+      if (target) setSelectedId(target)
+    } catch {
+      // ignore
+    }
+  }, [])
+
   useEffect(() => {
     const unsub = subscribeToAllChats((rows) => {
       setThreads(rows)

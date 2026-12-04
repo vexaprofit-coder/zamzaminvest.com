@@ -162,6 +162,18 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Site settings (admin settings page, 2026-12-04). The deposit page
+    // reads settings/deposit for the live minimum deposit (public values
+    // already shown on that page). Writes go through POST /api/admin/settings
+    // (Admin SDK); this rule also allows direct admin writes from the console.
+    // NOTE: a rules change only takes effect after publishing from the
+    // Firebase console — until then the deposit page falls back to the
+    // built-in 100 USDT minimum.
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Investments — server-side only for writes (API + cron).
     match /investments/{investmentId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());

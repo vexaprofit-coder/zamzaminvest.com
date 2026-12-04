@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { collection, onSnapshot, orderBy, query } from "firebase/firestore"
-import { Search, Share2, Sparkles, Users, Wallet } from "lucide-react"
+import { MousePointerClick, Search, Share2, Sparkles, Users, Wallet } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { useAuth } from "@/contexts/auth-context"
-import { getFirebaseFirestore } from "@/lib/firebase"
+import { getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase"
 import { getUserDirectory, type UserDirectoryEntry } from "@/lib/firestore-service"
 import { formatCurrency, formatDateTime, toNumber } from "@/lib/formatting"
 import { Badge } from "@/components/ui/badge"
@@ -41,6 +41,11 @@ export default function AdminReferralsPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [userDirectory, setUserDirectory] = useState<Record<string, UserDirectoryEntry>>({})
+  const [clickTotal, setClickTotal] = useState(0)
+  const [clicksByDay, setClicksByDay] = useState<{ date: string; count: number }[]>([])
+  const [clicksByReferrer, setClicksByReferrer] = useState<Record<string, number>>({})
+  const [recentClicks, setRecentClicks] = useState<{ id: string; code: string; referrerEmail: string; createdAt: string | null }[]>([])
+  const [clicksLoading, setClicksLoading] = useState(true)
 
   useEffect(() => {
     if (!user) {
@@ -54,6 +59,34 @@ export default function AdminReferralsPage() {
     }
 
     getUserDirectory().then(setUserDirectory).catch(() => undefined)
+
+    // Referral-link clicks (last 7 days) from /api/admin/referral-clicks.
+    // Supplementary stats only — a failure here never blocks the page.
+    const loadClicks = async () => {
+      try {
+        const auth = getFirebaseAuth()
+        const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+        if (!token) return
+        const res = await fetch("/api/admin/referral-clicks?days=7", {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const data = await res.json().catch(() => null)
+        if (!res.ok || !data) return
+        setClickTotal(Number(data.total || 0))
+        setClicksByDay(Array.isArray(data.byDay) ? data.byDay : [])
+        const byReferrer: Record<string, number> = {}
+        for (const row of Array.isArray(data.byReferrer) ? data.byReferrer : []) {
+          if (row?.referrerId) byReferrer[String(row.referrerId)] = Number(row.count || 0)
+        }
+        setClicksByReferrer(byReferrer)
+        setRecentClicks(Array.isArray(data.recent) ? data.recent.slice(0, 5) : [])
+      } catch {
+        // Ignore — click stats are supplementary.
+      } finally {
+        setClicksLoading(false)
+      }
+    }
+    void loadClicks()
 
     const firestore = getFirebaseFirestore()
     if (!firestore) {
@@ -161,6 +194,71 @@ export default function AdminReferralsPage() {
 
       <Card className="border-border/70 bg-card/80">
         <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <MousePointerClick className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            Link clicks (last 7 days)
+          </CardTitle>
+          <CardDescription>
+            Every visit to a referral link (/register?ref=...) — recorded server-side, Asia/Riyadh days. Clicks are
+            not signups: compare with the referral records below.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {clicksLoading ? (
+            <p className="text-sm text-muted-foreground">Loading clicks...</p>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-[160px_1fr_1fr]">
+              <div>
+                <div className="text-3xl font-semibold">{clickTotal}</div>
+                <div className="text-xs text-muted-foreground">total clicks</div>
+              </div>
+              <div>
+                <div className="mb-1 text-sm font-medium">Clicks per day</div>
+                {clicksByDay.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No clicks in the last 7 days.</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead className="text-right">Clicks</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {clicksByDay.map((day) => (
+                        <TableRow key={day.date}>
+                          <TableCell>{day.date}</TableCell>
+                          <TableCell className="text-right font-medium">{day.count}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </div>
+              <div>
+                <div className="mb-1 text-sm font-medium">Recent clicks</div>
+                {recentClicks.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No clicks yet.</p>
+                ) : (
+                  <ul className="space-y-1 text-sm">
+                    {recentClicks.map((click) => (
+                      <li key={click.id} className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium">{click.referrerEmail || click.code || "-"}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {click.createdAt ? formatDateTime(click.createdAt) : "-"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/70 bg-card/80">
+        <CardHeader>
           <CardTitle>Search and filter</CardTitle>
           <CardDescription>Find records by referred user, code, or package type.</CardDescription>
         </CardHeader>
@@ -204,6 +302,7 @@ export default function AdminReferralsPage() {
                 <TableRow>
                   <TableHead>Referred user</TableHead>
                   <TableHead>Referrer</TableHead>
+                  <TableHead>Clicks (7d)</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Package</TableHead>
                   <TableHead>Bonus</TableHead>
@@ -230,6 +329,9 @@ export default function AdminReferralsPage() {
                       <div className="text-xs text-muted-foreground">
                         {referrer?.displayName || `Code: ${ref.referralCode || "-"}`}
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-medium">{ref.referrerId ? clicksByReferrer[ref.referrerId] || 0 : 0}</span>
                     </TableCell>
                     <TableCell>{getStatusBadge(ref.status)}</TableCell>
                     <TableCell>

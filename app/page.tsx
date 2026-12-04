@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils"
 import { ZAMZAM_BRAND, ZAMZAM_POOLED_MODEL } from "@/lib/zamzam-config"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { IphoneDrawPromo } from "@/components/iphone-draw-promo"
 
 const GOLD_BUTTON =
   "bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
@@ -303,6 +304,9 @@ export default function Home() {
 
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-10 sm:gap-14 sm:py-14">
+        {/* ---------- iPhone 17 Pro Max lucky draw (2026-12-04, item I3) ---------- */}
+        <IphoneDrawPromo />
+
         {/* ---------- Businesses / allocation — photo cards, same as the design preview ---------- */}
         <section id="businesses" className="scroll-mt-28">
           <div className="mb-6 text-center">

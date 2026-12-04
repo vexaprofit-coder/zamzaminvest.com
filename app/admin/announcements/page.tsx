@@ -7,6 +7,7 @@ import { Bell, Send, Sparkles } from "lucide-react"
 
 import { getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase"
 import { formatDateTime } from "@/lib/formatting"
+import { IPHONE_DRAW_ANNOUNCEMENT } from "@/lib/gifts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -211,6 +212,21 @@ export default function AdminAnnouncementsPage() {
                 onChange={(event) => setMessage(event.target.value)}
               />
             </div>
+
+            {/* iPhone 17 Pro Max draw template (2026-12-04, item I3): fills
+                the form with the trilingual draw text. The admin can edit
+                it before sending — the broadcast flow itself is unchanged. */}
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => {
+                setTitle(IPHONE_DRAW_ANNOUNCEMENT.title)
+                setMessage(IPHONE_DRAW_ANNOUNCEMENT.message)
+              }}
+            >
+              Use iPhone 17 Pro Max draw template
+            </Button>
 
             <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-4 py-3">
               <div>

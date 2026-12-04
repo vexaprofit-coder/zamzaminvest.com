@@ -4,6 +4,8 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { isAdminPinVerified } from "@/lib/auth"
 import { getFirebaseAuth } from "@/lib/firebase"
 import { Sidebar, SidebarContent, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
@@ -13,6 +15,7 @@ import { Separator } from "@/components/ui/separator"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   LayoutDashboard,
+  BarChart3,
   Users,
   CheckSquare,
   DollarSign,
@@ -25,6 +28,7 @@ import {
   Mail,
   MessageCircle,
   MoonStar,
+  Settings,
 } from "lucide-react"
 import Link from "next/link"
 import { ZamzamLogo } from "@/components/zamzam-logo"
@@ -35,6 +39,12 @@ const adminMenuItems = [
     href: "/admin",
     icon: LayoutDashboard,
     description: "Overview and statistics",
+  },
+  {
+    title: "Analytics",
+    href: "/admin/analytics",
+    icon: BarChart3,
+    description: "Daily activity and trends",
   },
   {
     title: "Users",
@@ -96,13 +106,26 @@ const adminMenuItems = [
     icon: Mail,
     description: "Run reactivation campaigns",
   },
+  {
+    title: "Settings",
+    href: "/admin/settings",
+    icon: Settings,
+    description: "Deposit settings and programme",
+  },
 ]
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut } = useAuth()
+  const { t } = useZamzamLanguage()
   const router = useRouter()
   const pathname = usePathname()
   const [checkingAccess, setCheckingAccess] = useState(true)
+  // G (2026-12-04): PIN gate + "set your PIN" banner. The PIN marker is
+  // set at admin login (password + PIN); without it the admin panel does
+  // not render even for a signed-in admin. pinHas === false shows a
+  // banner until the admin sets a PIN in Settings > Security.
+  const [pinBlocked, setPinBlocked] = useState(false)
+  const [pinHas, setPinHas] = useState<boolean | null>(null)
 
   useEffect(() => {
     const checkAdminAccess = async () => {
@@ -121,6 +144,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           return
         }
 
+        // PIN gate: a signed-in admin session alone is not enough — the
+        // PIN must have been verified in this browser session (12h).
+        const uid = user.uid || user.id || ""
+        if (!isAdminPinVerified(uid)) {
+          setPinBlocked(true)
+          router.replace("/admin-login")
+          return
+        }
+
         const auth = getFirebaseAuth()
         const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
         if (!token) {
@@ -136,6 +168,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         if (!res.ok) {
           throw new Error("Admin authorization failed")
+        }
+
+        // Banner state: is a PIN set yet? (First login has none.)
+        try {
+          const pinRes = await fetch("/api/admin/pin/status", {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          const pinResult = await pinRes.json().catch(() => null)
+          if (pinRes.ok) setPinHas(Boolean(pinResult?.hasPin))
+        } catch {
+          // Status unknown — no banner; the settings page shows the state.
         }
       } catch (error) {
         await signOut().catch(() => undefined)
@@ -164,14 +207,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     )
   }
 
-  if (!user || user.role !== "admin") {
+  if (pinBlocked || !user || user.role !== "admin") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
         <Card className="w-full max-w-md border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
           <CardHeader>
-            <CardTitle className="text-red-600 dark:text-red-400">Access Denied</CardTitle>
+            <CardTitle className="text-red-600 dark:text-red-400">
+              {pinBlocked ? t.adminPin.title : "Access Denied"}
+            </CardTitle>
             <CardDescription className="text-slate-500 dark:text-slate-400">
-              You don't have permission to access the admin panel.
+              {pinBlocked
+                ? t.adminPin.enterPin
+                : "You don't have permission to access the admin panel."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -262,7 +309,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </div>
             </div>
           </div>
-          <div className="p-4 md:p-6">{children}</div>
+          <div className="p-4 md:p-6">
+            {pinHas === false ? (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
+                <span>{t.adminPin.noPinTitle} — {t.adminPin.noPinDescription}</span>
+                <Button asChild size="sm">
+                  <Link href="/admin/settings">{t.adminPin.setPin}</Link>
+                </Button>
+              </div>
+            ) : null}
+            {children}
+          </div>
         </main>
       </div>
     </SidebarProvider>

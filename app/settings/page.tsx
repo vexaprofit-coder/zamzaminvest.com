@@ -21,7 +21,8 @@ import {
 import { getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase"
 import { doc, getDoc } from "firebase/firestore"
 import { getUserInvestments } from "@/lib/investment-service"
-import { levelTotalInvested } from "@/lib/levels"
+import { levelTotalInvested, getLevel } from "@/lib/levels"
+import { formatCurrency } from "@/lib/formatting"
 import { resolveAvatarSrc } from "@/lib/avatar"
 import { AvatarPicker } from "@/components/avatar-picker"
 import { LevelCard } from "@/components/level-card"
@@ -241,6 +242,38 @@ export default function SettingsPage() {
                 Referral code: <span className="font-mono font-semibold text-[#b98a2f] dark:text-[#E8C15A]">{user.referralCode}</span>
               </p>
             ) : null}
+            {/* Level at the top of the profile (2026-12-04, item I1). */}
+            {(() => {
+              const levelInfo = getLevel(levelTotal)
+              const levelName =
+                levelInfo.levelNameKey === "level1"
+                  ? t.user.level1
+                  : levelInfo.levelNameKey === "level2"
+                    ? t.user.level2
+                    : levelInfo.levelNameKey === "level3"
+                      ? t.user.level3
+                      : null
+              return (
+                <div className="mt-3 max-w-sm">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="rounded-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] px-2.5 py-1 font-bold text-black">
+                      {levelName ?? t.user.levelTitle}
+                    </span>
+                    <span className="text-black/70 dark:text-white/70">
+                      {levelInfo.level >= 3
+                        ? `${formatCurrency(levelTotal)} ${t.user.levelTotalInvested.toLowerCase()}`
+                        : `${t.performance.investMoreToReach} ${levelInfo.nextLevelNameKey === "level2" ? t.user.level2 : t.user.level3}: ${formatCurrency(levelInfo.amountToNext)}`}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227]"
+                      style={{ width: `${Math.round(levelInfo.progress * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )
+            })()}
           </div>
           <span className="rounded-full bg-emerald-400/15 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
             Verified &amp; Active

@@ -2,10 +2,10 @@
 
 import type React from "react"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { signInWithCustomToken, signInWithEmailAndPassword, signOut, type User as FirebaseUser } from "firebase/auth"
+import { signOut, type User as FirebaseUser } from "firebase/auth"
 import { getDoc, doc } from "firebase/firestore"
 import { getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase"
 import { Button } from "@/components/ui/button"
@@ -13,18 +13,48 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Shield } from "lucide-react"
+import { Eye, EyeOff, Mail, Lock, ArrowRight, Shield, Loader2 } from "lucide-react"
 import { logSecurityEvent } from "@/lib/security-service"
 import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { OtpInput } from "@/components/otp-input"
+import {
+  cancelAdminLoginGate,
+  getAdminPinStatus,
+  initiateAdminLogin,
+  isAdminPinVerified,
+  setAdminPinVerified,
+  setOtpGateActive,
+  verifyAdminPin,
+} from "@/lib/auth"
 
+/**
+ * Admin login — password + 6-digit PIN (2026-12-04, item G).
+ * Admins do NOT use the email OTP flow (that is for users only). After the
+ * password is accepted, the login gate holds the session unpublished until
+ * the PIN verifies against the server-stored bcrypt hash. Bootstrap: if no
+ * PIN hash exists yet, the password-only login is allowed once and the
+ * admin is sent to Admin Settings > Security to set a PIN.
+ */
 export default function AdminLoginPage() {
   const router = useRouter()
   const { user, loading } = useAuth()
+  const { t } = useZamzamLanguage()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  // PIN step (2026-12-04, item G): 6-box input with paste support
+  // (OtpInput), 5 attempts then a 15-minute server-side lockout.
+  const [showPinForm, setShowPinForm] = useState(false)
+  const [pendingUid, setPendingUid] = useState("")
+  const [pin, setPin] = useState("")
+  const [pinLoading, setPinLoading] = useState(false)
+  const [pinNotice, setPinNotice] = useState("")
+  const [pinLockedUntil, setPinLockedUntil] = useState<string | null>(null)
+  const navigatingRef = useRef(false)
+  const restoredPinTried = useRef(false)
 
   const finalizeAdminSession = async (firebaseUser: FirebaseUser) => {
     const firestore = getFirebaseFirestore()
@@ -41,7 +71,6 @@ export default function AdminLoginPage() {
     }
 
     const userData = userDoc.data()
-    console.log("User data retrieved:", { role: userData.role, email: firebaseUser.email })
 
     if (userData.role !== "admin") {
       await logSecurityEvent(firebaseUser.uid, firebaseUser.email || "", "suspicious_activity", {
@@ -71,15 +100,42 @@ export default function AdminLoginPage() {
     })
   }
 
-  // Check if user is already logged in and is admin
+  // Already signed in (e.g. a restored session): only go straight to
+  // /admin when the PIN was verified in this browser session. Otherwise
+  // show the PIN form — the admin layout bounces PIN-less sessions here,
+  // and this effect must not bounce them back (no redirect loop).
   useEffect(() => {
-    console.log("Admin login page - Auth state:", { user: user?.email, role: user?.role, loading })
-
-    if (!loading && user && user.role === "admin") {
-      console.log("Admin user already logged in, redirecting to admin panel")
+    if (loading || !user || user.role !== "admin" || navigatingRef.current) return
+    const uid = user.uid || user.id || ""
+    if (!uid) return
+    if (isAdminPinVerified(uid)) {
+      navigatingRef.current = true
       router.replace("/admin")
+      return
     }
-  }, [user, loading, router])
+    if (restoredPinTried.current) return
+    restoredPinTried.current = true
+    void (async () => {
+      try {
+        const status = await getAdminPinStatus()
+        if (status.lockedUntil && new Date(status.lockedUntil).getTime() > Date.now()) {
+          setPinLockedUntil(status.lockedUntil)
+        }
+        setPendingUid(uid)
+        if (status.hasPin) {
+          setShowPinForm(true)
+        } else {
+          // No PIN yet — let the admin through once to set it.
+          setAdminPinVerified(uid)
+          setOtpGateActive(false)
+          navigatingRef.current = true
+          router.replace("/admin/settings")
+        }
+      } catch {
+        setError("Could not check PIN status. Please sign in again.")
+      }
+    })()
+  }, [loading, user, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -92,56 +148,40 @@ export default function AdminLoginPage() {
 
     try {
       setIsLoading(true)
-      console.log("Starting admin login process")
       const normalizedEmail = email.trim().toLowerCase()
       setEmail(normalizedEmail)
-      const auth = getFirebaseAuth()
-      if (!auth) {
-        throw new Error("Firebase authentication is not ready")
-      }
 
-      // Authenticate with Firebase
-      let firebaseUser
-
+      // Password accepted — the login gate is now raised (inside
+      // initiateAdminLogin) so the session stays unpublished until the
+      // PIN step passes. Then check whether a PIN hash exists.
+      const { userId } = await initiateAdminLogin(normalizedEmail, password)
+      let status: { hasPin: boolean; lockedUntil: string | null }
       try {
-        const userCredential = await signInWithEmailAndPassword(auth, normalizedEmail, password)
-        firebaseUser = userCredential.user
-        console.log("Firebase authentication successful, email verified:", firebaseUser.emailVerified)
-      } catch (authError: any) {
-        if (authError?.code !== "auth/invalid-credential" && authError?.code !== "auth/user-not-found") {
-          throw authError
-        }
-
-        const fallbackResponse = await fetch("/api/admin/login", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: normalizedEmail,
-            password,
-          }),
-        })
-
-        const fallbackResult = await fallbackResponse.json().catch(() => null)
-        if (!fallbackResponse.ok || !fallbackResult?.token) {
-          if (fallbackResult?.requiresPasswordReset) {
-            throw new Error("Admin account needs a password reset. Please use Forgot password once, then sign in again.")
-          }
-
-          throw authError
-        }
-
-        const session = await signInWithCustomToken(auth, fallbackResult.token)
-        firebaseUser = session.user
-        console.log("Admin login repaired through server-side auth sync")
+        status = await getAdminPinStatus()
+      } catch {
+        await cancelAdminLoginGate()
+        throw new Error("Could not check PIN status. Please try again.")
       }
 
-      await finalizeAdminSession(firebaseUser)
-      console.log("Admin login successful, auth context should update automatically")
+      if (!status.hasPin) {
+        // Bootstrap: no PIN set yet — allow this login once and send the
+        // admin to Settings > Security to set a PIN.
+        setAdminPinVerified(userId)
+        setOtpGateActive(false)
+        const auth = getFirebaseAuth()
+        const firebaseUser = auth?.currentUser
+        if (!firebaseUser) throw new Error("Login failed. Please try again.")
+        await finalizeAdminSession(firebaseUser)
+        navigatingRef.current = true
+        router.replace("/admin/settings")
+        return
+      }
 
-      // Let the auth context handle the redirect
-      // The useEffect above will handle the redirect once the auth state updates
+      if (status.lockedUntil && new Date(status.lockedUntil).getTime() > Date.now()) {
+        setPinLockedUntil(status.lockedUntil)
+      }
+      setPendingUid(userId)
+      setShowPinForm(true)
     } catch (err: any) {
       console.error("Admin login error:", err)
 
@@ -177,6 +217,43 @@ export default function AdminLoginPage() {
     }
   }
 
+  const handlePinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError("")
+    setPinNotice("")
+    setPinLoading(true)
+    try {
+      await verifyAdminPin(pin.trim(), pendingUid)
+      const auth = getFirebaseAuth()
+      const firebaseUser = auth?.currentUser
+      if (!firebaseUser) throw new Error("Login failed. Please try again.")
+      await finalizeAdminSession(firebaseUser)
+      navigatingRef.current = true
+      router.replace("/admin")
+    } catch (err: any) {
+      const attemptsLeft = typeof err?.attemptsLeft === "number" ? err.attemptsLeft : null
+      if (err?.lockedUntil) setPinLockedUntil(err.lockedUntil)
+      if (attemptsLeft !== null && attemptsLeft > 0) {
+        setPinNotice(`${attemptsLeft} ${t.adminPin.attemptsLeft}`)
+      }
+      setError(err instanceof Error ? err.message : "Incorrect PIN. Please try again.")
+      setPin("")
+    } finally {
+      setPinLoading(false)
+    }
+  }
+
+  const handleBackToPassword = async () => {
+    await cancelAdminLoginGate()
+    setShowPinForm(false)
+    setPendingUid("")
+    setPin("")
+    setPinNotice("")
+    setPinLockedUntil(null)
+    setError("")
+    setPassword("")
+  }
+
   // Show loading if auth is still loading
   if (loading) {
     return (
@@ -185,6 +262,8 @@ export default function AdminLoginPage() {
       </div>
     )
   }
+
+  const pinLocked = pinLockedUntil !== null && new Date(pinLockedUntil).getTime() > Date.now()
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
@@ -204,7 +283,55 @@ export default function AdminLoginPage() {
               </Alert>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            {showPinForm ? (
+              <form onSubmit={handlePinSubmit} className="space-y-4">
+                <Alert className="border-blue-800 bg-blue-900/30">
+                  <AlertDescription className="text-blue-200">{t.adminPin.enterPin}</AlertDescription>
+                </Alert>
+                {pinLocked ? (
+                  <Alert className="border-amber-800 bg-amber-900/30">
+                    <AlertDescription className="text-amber-200">
+                      {t.adminPin.pinLocked} {new Date(pinLockedUntil as string).toLocaleTimeString()}
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+                <div className="space-y-2">
+                  <Label htmlFor="admin-pin" className="text-sm font-medium text-gray-200">
+                    {t.adminPin.title}
+                  </Label>
+                  <OtpInput value={pin} onChange={setPin} onComplete={setPin} disabled={pinLoading || pinLocked} className="mt-1" />
+                </div>
+                {pinNotice ? (
+                  <Alert className="border-blue-800 bg-blue-900/30">
+                    <AlertDescription className="text-blue-200">{pinNotice}</AlertDescription>
+                  </Alert>
+                ) : null}
+                <Button
+                  type="submit"
+                  disabled={pinLoading || pinLocked || pin.length < 6}
+                  className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-all duration-300"
+                >
+                  {pinLoading ? (
+                    <div className="flex items-center justify-center space-x-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{t.adminPin.verifying}</span>
+                    </div>
+                  ) : (
+                    <span>{t.adminPin.verify}</span>
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full text-gray-300 hover:text-white hover:bg-white/10"
+                  onClick={handleBackToPassword}
+                  disabled={pinLoading}
+                >
+                  {t.adminPin.backToPassword}
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm font-medium text-gray-200">
                   Admin Email
@@ -266,6 +393,7 @@ export default function AdminLoginPage() {
                 )}
               </Button>
             </form>
+            )}
 
             <div className="text-center">
               <Link href="/auth/forgot-password" className="text-sm text-blue-300 hover:text-blue-200 underline underline-offset-4">

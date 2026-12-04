@@ -5,7 +5,7 @@ import type React from "react"
 import Image from "next/image"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { addDoc, collection, getDocs, query, where } from "firebase/firestore"
+import { addDoc, collection, doc, getDoc, getDocs, query, where } from "firebase/firestore"
 import { AlertTriangle, CheckCircle, Clock, Copy, Info, RefreshCw, ShieldCheck, Upload, Wallet, X, XCircle } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -36,7 +36,10 @@ const TRC20_WALLET_ADDRESS = getZamzamTrc20Wallet()
 const isWalletConfigured = isZamzamTrc20WalletConfigured()
 
 const QUICK_AMOUNTS = [100, 250, 500, 1000, 5000, 10000]
-const MIN_DEPOSIT_USDT = 100
+// Built-in fallback. The live value comes from Firestore `settings/deposit`
+// (Admin Settings page) when the doc exists and the published rules allow
+// the read; otherwise this default applies.
+const DEFAULT_MIN_DEPOSIT_USDT = 100
 
 interface DepositHistoryItem {
   id: string
@@ -70,6 +73,27 @@ const DepositPage = () => {
   const [history, setHistory] = useState<DepositHistoryItem[]>([])
   const [historyLoading, setHistoryLoading] = useState(true)
   const [historyRefreshing, setHistoryRefreshing] = useState(false)
+  // Live minimum deposit (Admin Settings → settings/deposit). Falls back to
+  // the built-in 100 USDT when the doc is missing or unreadable.
+  const [minDepositUsdt, setMinDepositUsdt] = useState(DEFAULT_MIN_DEPOSIT_USDT)
+
+  useEffect(() => {
+    let cancelled = false
+    getDoc(doc(db, "settings", "deposit"))
+      .then((snap) => {
+        if (cancelled || !snap.exists()) return
+        const value = Number((snap.data() as Record<string, unknown>).minDepositUsdt)
+        if (Number.isFinite(value) && value >= DEFAULT_MIN_DEPOSIT_USDT && value <= 1_000_000) {
+          setMinDepositUsdt(Math.floor(value))
+        }
+      })
+      .catch(() => {
+        // Rules not published yet or doc missing — keep the default.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const loadHistory = async () => {
     if (!user) return
@@ -95,7 +119,7 @@ const DepositPage = () => {
   }, [user])
 
   const depositAmount = Number.parseFloat(amount || "0")
-  const amountIsValid = Number.isFinite(depositAmount) && depositAmount >= MIN_DEPOSIT_USDT
+  const amountIsValid = Number.isFinite(depositAmount) && depositAmount >= minDepositUsdt
   const formReady = amountIsValid && !!screenshot && isWalletConfigured
 
   const logActivity = async (activityType: string, metadata?: Record<string, unknown>, totalAmount?: number) => {
@@ -220,7 +244,7 @@ const DepositPage = () => {
     if (!amountIsValid) {
       toast({
         title: "Amount too low",
-        description: `Minimum deposit amount is ${formatCurrency(MIN_DEPOSIT_USDT)}.`,
+        description: `Minimum deposit amount is ${formatCurrency(minDepositUsdt)}.`,
         variant: "destructive",
       })
       setLoading(false)
@@ -328,7 +352,7 @@ const DepositPage = () => {
         <Card className="border border-border/70 bg-card/80">
           <CardContent className="p-4">
             <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">{t.deposit.minLabel}</p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(MIN_DEPOSIT_USDT)}</p>
+            <p className="mt-2 text-2xl font-semibold">{formatCurrency(minDepositUsdt)}</p>
             <p className="mt-1 text-xs text-muted-foreground">{t.deposit.minHint}</p>
           </CardContent>
         </Card>
@@ -405,17 +429,17 @@ const DepositPage = () => {
                     <Input
                       id="amount"
                       type="number"
-                      min={MIN_DEPOSIT_USDT}
+                      min={minDepositUsdt}
                       step="0.01"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      placeholder={`Minimum $${MIN_DEPOSIT_USDT}`}
+                      placeholder={`Minimum $${minDepositUsdt}`}
                       disabled={!isWalletConfigured}
                       className="mt-2 h-12 text-lg font-semibold"
                     />
                     <p className="mt-2 text-sm text-muted-foreground">{t.deposit.amountHint}</p>
                     {amount && !amountIsValid ? (
-                      <p className="mt-2 text-sm text-destructive">Enter at least {formatCurrency(MIN_DEPOSIT_USDT)} to continue.</p>
+                      <p className="mt-2 text-sm text-destructive">Enter at least {formatCurrency(minDepositUsdt)} to continue.</p>
                     ) : null}
                   </div>
 

@@ -20,6 +20,7 @@ import { parseDate } from "@/lib/formatting"
 import { formatDistanceToNow } from "date-fns"
 import { PageShell } from "@/components/ui/page-shell"
 import { RowsSkeleton } from "@/components/ui/page-skeletons"
+import { UserAnnouncementsList } from "@/components/user-announcements"
 
 const typeMeta: Record<string, { icon: typeof Info; className: string }> = {
   success: { icon: CheckCircle2, className: "text-emerald-500" },
@@ -119,6 +120,8 @@ export default function NotificationsPage() {
           {t.user.markAllRead}
         </Button>
       </div>
+
+      <UserAnnouncementsList />
 
       <Card className="border border-border/70 bg-card/85">
         <CardHeader>

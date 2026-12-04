@@ -14,7 +14,7 @@ import {
   type AdminConsoleOverview,
   getAdminConsoleOverview,
 } from "@/lib/firestore-service"
-import { getFirebaseFirestore } from "@/lib/firebase"
+import { getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase"
 import { formatCurrency, formatDateTime, toNumber } from "@/lib/formatting"
 import { calculateZamzamProfit, ZAMZAM_POOLED_PLAN } from "@/lib/zamzam-investment-data"
 import { getZamzamTrc20Wallet, isZamzamTrc20WalletConfigured, ZAMZAM_RISK_WARNING } from "@/lib/zamzam-config"
@@ -127,7 +127,41 @@ export default function AdminDashboard() {
   const [allocationLoaded, setAllocationLoaded] = useState(false)
   const [savingAllocation, setSavingAllocation] = useState(false)
   const [firebaseReady, setFirebaseReady] = useState(false)
+  const [todayGlance, setTodayGlance] = useState<{
+    newUsers: number
+    deposits: number
+    depositTotal: number
+    withdrawals: number
+    withdrawalTotal: number
+    onlineNow: number
+  } | null>(null)
   const { toast } = useToast()
+
+  // Today at a glance (W3): live numbers from /api/admin/analytics?range=today.
+  const loadTodayGlance = async () => {
+    try {
+      const auth = getFirebaseAuth()
+      const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+      if (!token) return
+      const res = await fetch("/api/admin/analytics?range=today", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) return
+      const json = await res.json()
+      const day = json?.days?.[0]
+      if (!day) return
+      setTodayGlance({
+        newUsers: Number(day.newUsers) || 0,
+        deposits: Number(day.deposits) || 0,
+        depositTotal: Number(day.depositTotal) || 0,
+        withdrawals: Number(day.withdrawals) || 0,
+        withdrawalTotal: Number(day.withdrawalTotal) || 0,
+        onlineNow: Number(json.onlineNow) || 0,
+      })
+    } catch {
+      // Glance stays empty on failure; the rest of the dashboard still renders.
+    }
+  }
 
   const loadOverview = async () => {
     setLoading(true)
@@ -221,6 +255,7 @@ export default function AdminDashboard() {
     loadOverview()
     loadFunds()
     loadAllocation()
+    loadTodayGlance()
   }, [])
 
   const example = calculateZamzamProfit(1000)
@@ -235,7 +270,7 @@ export default function AdminDashboard() {
           <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300">
             Pooled plan only · {ZAMZAM_POOLED_PLAN.durationDays} days · 60–120% target by tier
           </Badge>
-          <Button variant="outline" size="sm" onClick={() => { loadOverview(); loadFunds() }} disabled={loading}>
+          <Button variant="outline" size="sm" onClick={() => { loadOverview(); loadFunds(); loadTodayGlance() }} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
@@ -244,6 +279,47 @@ export default function AdminDashboard() {
     >
       <Card className="border-emerald-500/40 bg-emerald-500/5 shadow-none">
         <CardContent className="pt-4 text-sm text-emerald-200">{ZAMZAM_RISK_WARNING.en}</CardContent>
+      </Card>
+
+      <Card className="border-slate-200/80 dark:border-slate-800/80 bg-white/55 dark:bg-slate-950/55 shadow-none">
+        <CardHeader className="flex flex-row items-start justify-between gap-4">
+          <div>
+            <CardTitle>Today at a glance</CardTitle>
+            <CardDescription>Live numbers for today (Asia/Riyadh, UTC+3) from the analytics API.</CardDescription>
+          </div>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/admin/analytics">View analytics</Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/40 dark:bg-slate-900/40 p-4">
+              <div className="text-xs uppercase tracking-[0.2em] text-slate-600 dark:text-slate-500">New users today</div>
+              <div className="mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-50">
+                {todayGlance ? todayGlance.newUsers : "…"}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/40 dark:bg-slate-900/40 p-4">
+              <div className="text-xs uppercase tracking-[0.2em] text-slate-600 dark:text-slate-500">Deposits today</div>
+              <div className="mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-50">
+                {todayGlance ? `${todayGlance.deposits} · ${formatCurrency(todayGlance.depositTotal)}` : "…"}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/40 dark:bg-slate-900/40 p-4">
+              <div className="text-xs uppercase tracking-[0.2em] text-slate-600 dark:text-slate-500">Withdrawals today</div>
+              <div className="mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-50">
+                {todayGlance ? `${todayGlance.withdrawals} · ${formatCurrency(todayGlance.withdrawalTotal)}` : "…"}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/40 dark:bg-slate-900/40 p-4">
+              <div className="text-xs uppercase tracking-[0.2em] text-slate-600 dark:text-slate-500">Online now</div>
+              <div className="mt-2 text-2xl font-semibold text-emerald-700 dark:text-emerald-300">
+                {todayGlance ? todayGlance.onlineNow : "…"}
+              </div>
+              <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Active in the last 5 min</div>
+            </div>
+          </div>
+        </CardContent>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

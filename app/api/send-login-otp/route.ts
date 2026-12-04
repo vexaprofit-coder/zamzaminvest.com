@@ -128,7 +128,13 @@ export async function POST(request: NextRequest) {
     } catch {
       // fall back to the production site URL
     }
-    const verifyUrl = `${origin}/login?code=${encodeURIComponent(otp)}&uid=${encodeURIComponent(accountId)}&email=${encodeURIComponent(accountEmail)}`
+    // One-tap auto-verify link: admins land on /admin-login (their OTP
+    // gate lives there), users on /login. The code in the URL is the same
+    // 6-digit code already in the email, and the server still enforces its
+    // 10-minute expiry + attempt limit on verify.
+    const isAdminAccount = String(userSnap.data()?.role || "").toLowerCase() === "admin"
+    const verifyPath = isAdminAccount ? "/admin-login" : "/login"
+    const verifyUrl = `${origin}${verifyPath}?code=${encodeURIComponent(otp)}&uid=${encodeURIComponent(accountId)}&email=${encodeURIComponent(accountEmail)}`
     const codeEmail = loginCodeEmail({
       name: accountEmail.split("@")[0],
       code: otp,

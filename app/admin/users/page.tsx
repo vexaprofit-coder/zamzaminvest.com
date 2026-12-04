@@ -41,6 +41,7 @@ import { ActivityLogger } from "@/lib/user-activities-service"
 import { useAuth } from "@/contexts/auth-context"
 import { useRouter } from "next/navigation"
 import { getFirebaseAuth } from "@/lib/firebase"
+import { isUserOnline, formatLastSeen } from "@/lib/presence"
 
 // Enhanced User type
 type User = {
@@ -61,6 +62,9 @@ type User = {
   bannedBy?: string
   emailVerified?: boolean
   accountStatus?: "pending_verification" | "pending_activation" | "active" | "suspended" | "banned"
+  // Presence (W1): written by POST /api/user/heartbeat.
+  lastSeenAt?: any
+  lastPage?: string
 }
 
 export default function UserManagementPage() {
@@ -272,6 +276,10 @@ export default function UserManagementPage() {
         return "secondary"
     }
   }
+
+  // Presence (W1): online = lastSeenAt within the last ~5 minutes.
+  // Computed from the already-loaded users list — no extra query.
+  const onlineCount = users.filter((u) => isUserOnline(u.lastSeenAt)).length
 
   // Filter users
   const filteredUsers = users.filter((user) => {
@@ -550,6 +558,13 @@ export default function UserManagementPage() {
         <div>
           <h1 className="text-3xl font-bold">User Management</h1>
           <p className="text-muted-foreground">Manage all users, ban/unban, and track activities</p>
+          <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-green-600 dark:text-green-400">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
+            </span>
+            {onlineCount} online now
+          </p>
         </div>
         <div className="flex gap-2">
           <Button onClick={handleExportUsers} variant="outline" size="sm">
@@ -651,6 +666,9 @@ export default function UserManagementPage() {
                   Status
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Presence
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Balance
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -699,6 +717,27 @@ export default function UserManagementPage() {
                       </Badge>
                       {user.isBanned && user.bannedReason && (
                         <div className="mt-1 text-xs text-red-600 dark:text-red-400">Reason: {user.bannedReason}</div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {isUserOnline(user.lastSeenAt) ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/40 dark:text-green-300">
+                          <span className="h-2 w-2 rounded-full bg-green-500" />
+                          Online
+                        </span>
+                      ) : (
+                        <div className="text-sm text-slate-500 dark:text-slate-400">
+                          {user.lastSeenAt ? (
+                            <span>Last seen {formatLastSeen(user.lastSeenAt)}</span>
+                          ) : (
+                            <span>—</span>
+                          )}
+                          {user.lastPage ? (
+                            <span className="block max-w-[160px] truncate text-xs text-slate-400 dark:text-slate-500">
+                              {user.lastPage}
+                            </span>
+                          ) : null}
+                        </div>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-slate-100">

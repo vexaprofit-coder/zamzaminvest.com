@@ -22,6 +22,7 @@ import {
   LogOut,
   Settings,
   TrendingUp,
+  Trophy,
   Users,
   Wallet,
   Bell,
@@ -33,6 +34,8 @@ import { ZamzamLanguageSwitcher, useZamzamLanguage } from "@/components/zamzam-l
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { getUserInvestments } from "@/lib/investment-service"
+import { getLevel, levelTotalInvested } from "@/lib/levels"
 
 export interface UserNavLink {
   href: string
@@ -49,6 +52,7 @@ export function useUserNavLinks(): UserNavLink[] {
     { href: "/withdrawals", label: t.user.withdrawTitle, icon: ArrowUpFromLine },
     { href: "/invest", label: t.nav.invest, icon: TrendingUp },
     { href: "/referrals", label: t.nav.referrals, icon: Users },
+    { href: "/performance", label: t.nav.performance, icon: Trophy },
     { href: "/notifications", label: t.nav.notifications, icon: Bell },
     { href: "/market-guides", label: t.nav.guides, icon: BookOpen },
     { href: "/settings", label: t.nav.settings, icon: Settings },
@@ -64,7 +68,21 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
   // Preset avatar id lives on users/{uid} (`avatar` field), same pattern as
   // UserNav (2026-12-04, Task F) — so the drawer shows the picked preset too.
   const [avatar, setAvatar] = useState<string | null>(null)
+  const [level, setLevel] = useState(0)
   const uid = user?.uid || user?.id
+
+  useEffect(() => {
+    if (!uid) return
+    let cancelled = false
+    getUserInvestments(uid)
+      .then((inv) => {
+        if (!cancelled) setLevel(getLevel(levelTotalInvested(inv as { amount?: unknown; status?: string }[])).level)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [uid])
 
   useEffect(() => {
     if (!uid) return
@@ -147,6 +165,11 @@ export function UserSidebar({ onNavigate }: { onNavigate?: () => void }) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{user.displayName || t.user.myAccount}</p>
               <p className="truncate text-xs text-black/60 dark:text-white/60">{user.email}</p>
+              {level > 0 ? (
+                <span className="mt-1 inline-block rounded-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] px-2 py-0.5 text-[11px] font-bold text-black">
+                  Level {level}
+                </span>
+              ) : null}
             </div>
           </div>
         ) : null}

@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { Suspense, useEffect, useRef, useState } from "react"
+import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { motion } from "framer-motion"
@@ -38,6 +38,35 @@ function LoginContent() {
   // not from the OTP-step state, because no password was typed on this visit.
   const [autoOtpUid, setAutoOtpUid] = useState("")
   const autoVerifyTried = useRef(false)
+  // (J) OTP auto-verify: guard against double submission while a
+  // verification is already in flight (typing, paste, email-link and the
+  // Verify button all funnel through verifyOtpCode).
+  const otpVerifyingRef = useRef(false)
+  const verifyOtpCode = useCallback(
+    async (code: string, explicitId?: string) => {
+      if (otpVerifyingRef.current) return
+      if (!/^\d{6}$/.test(code.trim())) return
+      otpVerifyingRef.current = true
+      setError("")
+      setOtpNotice("")
+      setOtpLoading(true)
+      try {
+        await completeLogin(
+          explicitId || pendingUserId || autoOtpUid || email.trim().toLowerCase(),
+          code.trim(),
+        )
+        router.push("/dashboard")
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Invalid code. Please try again.")
+        // Allow a retry: the user fixes a digit and the next auto-complete
+        // (or the Verify button) submits again.
+        otpVerifyingRef.current = false
+      } finally {
+        setOtpLoading(false)
+      }
+    },
+    [completeLogin, pendingUserId, autoOtpUid, email, router],
+  )
   const resetSuccess = searchParams.get("reset") === "success"
   const showOtpForm = otpStep || autoOtpUid !== ""
 
@@ -72,17 +101,13 @@ function LoginContent() {
     if (linkEmail) setEmail(linkEmail)
     setAutoOtpUid(uid)
     setOtp(code)
-    setOtpLoading(true)
-    setError("")
     // Drop the code from the address bar once consumed.
     router.replace("/login", { scroll: false })
-    completeLogin(uid, code)
-      .then(() => router.push("/dashboard"))
-      .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "Invalid code. Please try again.")
-        setOtpLoading(false)
-      })
-  }, [searchParams, authLoading, user, completeLogin, router])
+    // (J) Same guarded path as typed/pasted codes — the ref inside
+    // verifyOtpCode also blocks the duplicate auto-submit that fires when
+    // the filled boxes complete below.
+    verifyOtpCode(code, uid)
+  }, [searchParams, authLoading, user, completeLogin, router, verifyOtpCode])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -112,19 +137,12 @@ function LoginContent() {
     }
   }
 
+  // (J) Verify button = fallback only. Typing/pasting all 6 digits
+  // auto-submits via OtpInput onComplete -> verifyOtpCode (same guarded
+  // path, so a double-tap / Enter while verifying is a no-op).
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setError("")
-    setOtpNotice("")
-    setOtpLoading(true)
-    try {
-      await completeLogin(pendingUserId || autoOtpUid || email.trim().toLowerCase(), otp.trim())
-      router.push("/dashboard")
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Invalid code. Please try again.")
-    } finally {
-      setOtpLoading(false)
-    }
+    await verifyOtpCode(otp.trim())
   }
 
   const handlePasteCode = async () => {
@@ -189,11 +207,13 @@ function LoginContent() {
                 </Alert>
                 <div>
                   <Label htmlFor="login-otp">{t.auth.otpLabel}</Label>
-                  {/* Pasting 6 digits fills all boxes at once (see OtpInput). */}
+                  {/* (J) Typing or pasting all 6 digits auto-verifies
+                      (onComplete). The Verify button below stays as a
+                      fallback. */}
                   <OtpInput
                     value={otp}
                     onChange={setOtp}
-                    onComplete={setOtp}
+                    onComplete={verifyOtpCode}
                     disabled={otpLoading}
                     className="mt-3"
                   />

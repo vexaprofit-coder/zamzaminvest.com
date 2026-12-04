@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { Suspense, useEffect, useState } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { motion } from "framer-motion"
@@ -52,9 +52,24 @@ function RegisterForm() {
   const [success, setSuccess] = useState(false)
   const [verificationMailFailed, setVerificationMailFailed] = useState(false)
 
+  // Guard so the referral-click is recorded exactly once per mount.
+  const clickRecordedRef = useRef(false)
+
   useEffect(() => {
     const ref = searchParams.get("ref") || searchParams.get("referralCode") || ""
-    if (ref) setReferralCode(ref.trim().toUpperCase())
+    if (ref) {
+      setReferralCode(ref.trim().toUpperCase())
+      // Record the referral-link click (fire-and-forget; failures are
+      // ignored — the click endpoint never blocks signup).
+      if (!clickRecordedRef.current) {
+        clickRecordedRef.current = true
+        fetch("/api/referrals/click", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: ref }),
+        }).catch(() => undefined)
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

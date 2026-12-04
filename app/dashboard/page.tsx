@@ -18,6 +18,7 @@ import { levelTotalInvested } from "@/lib/levels"
 import { LevelCard } from "@/components/level-card"
 import { calculateZamzamProfit, ZAMZAM_MIN_INVEST } from "@/lib/zamzam-investment-data"
 import { formatCurrency, formatDate, toNumber, type DateLike } from "@/lib/formatting"
+import { UserAnnouncements } from "@/components/user-announcements"
 
 interface InvestmentItem {
   id: string
@@ -120,6 +121,7 @@ export default function DashboardPage() {
       description={t.user.dashboardSubtitle}
       className="max-w-6xl"
     >
+      <UserAnnouncements />
       {isLoading ? (
         <StatCardsSkeleton count={4} />
       ) : (
@@ -182,6 +184,9 @@ export default function DashboardPage() {
         </Button>
         <Button asChild variant="outline">
           <Link href="/wallet">{t.user.walletTitle}</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/performance">{t.nav.performance}</Link>
         </Button>
       </div>
 

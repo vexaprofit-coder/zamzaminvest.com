@@ -23,6 +23,9 @@ import {
 } from "@/lib/referral-service"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { formatCurrency, formatDate } from "@/lib/formatting"
+import { LevelLadder } from "@/components/level-ladder"
+import { getUserInvestments } from "@/lib/investment-service"
+import { levelTotalInvested } from "@/lib/levels"
 
 export default function ReferralsPage() {
   const { user, loading: authLoading } = useAuth()
@@ -33,6 +36,7 @@ export default function ReferralsPage() {
   const [stats, setStats] = useState<ReferralStats | null>(null)
   const [bonusTotals, setBonusTotals] = useState<ReferralBonusTotals | null>(null)
   const [loading, setLoading] = useState(true)
+  const [totalInvested, setTotalInvested] = useState(0)
   const { t } = useZamzamLanguage()
 
   const referralCode = user?.referralCode ?? ""
@@ -65,6 +69,10 @@ export default function ReferralsPage() {
     getReferralBonusTotals(uid)
       .then(setBonusTotals)
       .catch((error) => console.error("Failed to load referral bonus totals:", error))
+    // Level ladder (2026-12-04, item I2): the upgrade path lives here too.
+    getUserInvestments(uid)
+      .then((inv) => setTotalInvested(levelTotalInvested(inv as { amount?: unknown; status?: string }[])))
+      .catch((error) => console.error("Failed to load investments:", error))
     return () => {
       window.clearTimeout(safetyTimer)
       if (typeof unsubscribe === "function") unsubscribe()
@@ -125,6 +133,8 @@ export default function ReferralsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <LevelLadder totalInvested={totalInvested} />
 
       {isLoading ? (
         <>

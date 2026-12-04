@@ -1,0 +1,106 @@
+"use client"
+
+/**
+ * Zamzam Invest — iPhone lucky draw promo (2026-12-04, item I).
+ * Homepage section: the first 10 Level 3 customers are entered
+ * automatically to win an iPhone 17 Pro Max. The live count (N/10) comes
+ * from GET /api/draw/status; when signed in, the same call says whether
+ * THIS user is entered. Draw date: to be announced.
+ */
+import { useEffect, useState } from "react"
+import Image from "next/image"
+import Link from "next/link"
+
+import { useAuth } from "@/contexts/auth-context"
+import { getFirebaseAuth } from "@/lib/firebase"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Smartphone } from "lucide-react"
+
+interface DrawStatus {
+  level3Count: number
+  maxEntries: number
+  spotsLeft: number
+  entered: boolean
+  rank: number | null
+}
+
+export function IphoneDrawPromo() {
+  const { user } = useAuth()
+  const { t } = useZamzamLanguage()
+  const [status, setStatus] = useState<DrawStatus | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const auth = getFirebaseAuth()
+        const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+        const response = await fetch("/api/draw/status", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
+        const result = await response.json().catch(() => null)
+        if (!cancelled && response.ok && result) setStatus(result)
+      } catch {
+        // Promo stays visible with the copy even if the count fails.
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
+  return (
+    <section id="lucky-draw" className="scroll-mt-28">
+      <div className="overflow-hidden rounded-3xl border border-[#C9A227]/40 bg-gradient-to-br from-[#052E28] via-[#0B2E26] to-[#052E28] text-white">
+        <div className="grid items-center gap-6 p-6 sm:p-10 md:grid-cols-[1fr_320px]">
+          <div>
+            <Badge className="bg-[#E8C15A] text-black hover:bg-[#E8C15A]">{t.draw.title}</Badge>
+            <h2 className="mt-4 text-2xl font-bold leading-tight sm:text-3xl">{t.draw.description}</h2>
+            <p className="mt-3 text-sm leading-relaxed text-white/75">
+              {status ? (
+                <>
+                  {t.draw.countSoFar}:{" "}
+                  <span className="font-semibold text-white">
+                    {status.level3Count}/{status.maxEntries}
+                  </span>
+                  {" · "}
+                  {status.spotsLeft > 0
+                    ? `${status.spotsLeft} ${t.draw.spotsLeft}`
+                    : t.draw.entered}
+                </>
+              ) : (
+                t.draw.level3Required
+              )}
+            </p>
+            {status?.entered ? (
+              <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-400/20 px-3 py-1.5 text-sm font-semibold text-emerald-300">
+                <Smartphone className="h-4 w-4" /> {t.draw.entered}
+              </p>
+            ) : (
+              <p className="mt-3 text-sm text-white/75">{t.draw.notEntered}</p>
+            )}
+            <p className="mt-2 text-xs text-white/60">{t.draw.drawDateTba}</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
+                <Link href={user ? "/performance" : "/invest"}>{user ? t.draw.checkPerformance : t.nav.invest}</Link>
+              </Button>
+            </div>
+          </div>
+          <div className="relative mx-auto w-full max-w-[320px]">
+            <Image
+              src="/images/iphone-17-pro-max.webp"
+              alt="iPhone 17 Pro Max"
+              width={640}
+              height={640}
+              className="h-auto w-full rounded-2xl object-cover"
+              priority={false}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

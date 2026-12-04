@@ -11,6 +11,7 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { UserTopbar } from "@/components/user-topbar"
 import { UserSidebar } from "@/components/user-sidebar"
 import { InvestmentAssistantChat } from "@/components/investment-assistant-chat"
+import { usePresenceHeartbeat } from "@/components/use-presence-heartbeat"
 import { useAuth } from "@/contexts/auth-context"
 
 /**
@@ -43,6 +44,8 @@ const isUserRoute = (pathname: string) =>
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { user } = useAuth()
+  // Presence heartbeat (W1): no-ops when signed out or on admin pages.
+  usePresenceHeartbeat()
   const isAdminChromeRoute = pathname.startsWith("/admin") || pathname === "/admin-login"
 
   if (isAdminChromeRoute) {
