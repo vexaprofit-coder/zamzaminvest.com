@@ -26,6 +26,17 @@ import { formatCurrency, formatDate, toNumber } from "@/lib/formatting"
 const MIN_WITHDRAWAL = 10
 const NETWORK_FEE = 1 // $1 TRC20 network fee (see lib/withdrawal-service.ts)
 
+// Human-readable status labels for the history list. A fresh request is
+// "pending" in Firestore (waiting for admin review) — shown as such so it
+// reads as a normal history record, not a stuck banner.
+const WITHDRAWAL_STATUS_LABELS: Record<WithdrawalHistory["status"], string> = {
+  pending: "Pending review",
+  processing: "Processing",
+  approved: "Approved",
+  completed: "Completed",
+  rejected: "Rejected",
+}
+
 export default function WithdrawalsPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
@@ -94,7 +105,9 @@ export default function WithdrawalsPage() {
         toast({ title: "Withdrawal failed", description: result.message, variant: "destructive" })
         return
       }
-      toast({ title: "Withdrawal requested", description: result.message })
+      // Auto-dismisses after 4.5s (see components/ui/use-toast.ts) — no popup is
+      // left stuck on screen after submit.
+      toast({ title: "Withdrawal requested", description: result.message, duration: 4500 })
 
       // (h) Withdrawal-requested email — best-effort, never blocks the flow.
       try {
@@ -113,7 +126,10 @@ export default function WithdrawalsPage() {
 
       setAmount("")
       setAddress("")
-      load()
+      // Await the refresh so the new request is already in history exactly
+      // once (status "pending" = Pending review) by the time the
+      // confirmation toast dismisses, and the balance is up to date.
+      await load()
     } catch (error: unknown) {
       toast({
         title: "Withdrawal failed",
@@ -273,7 +289,7 @@ export default function WithdrawalsPage() {
                           : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                     }`}
                   >
-                    {wd.status}
+                    {WITHDRAWAL_STATUS_LABELS[wd.status] ?? wd.status}
                   </span>
                 </div>
               ))

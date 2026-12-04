@@ -5,7 +5,15 @@ import * as React from "react"
 import type { ToastActionElement, ToastProps } from "@/components/ui/toast"
 
 const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 1000000
+// Dismissed toasts unmount shortly after their close animation (~200-300ms),
+// instead of lingering in state for ~17 minutes as before.
+const TOAST_REMOVE_DELAY = 1000
+// Default auto-dismiss for every toast. The Radix close timer alone is NOT
+// reliable on mobile: it pauses on pointer/focus events and the resume event
+// does not always fire on touch, so a toast could stay on screen forever
+// (seen live on the Withdrawals page after submitting a request). The
+// fallback timer below fires regardless of Radix's pause state.
+const TOAST_AUTO_DISMISS_MS = 4500
 
 type ToasterToast = ToastProps & {
   id: string
@@ -54,6 +62,31 @@ interface State {
 
 const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
 
+// Fallback auto-dismiss timers. Unlike Radix's own close timer (which pauses
+// on pointer/focus and can get stuck on touch screens), these always fire,
+// so no toast can stay on screen forever.
+const toastDismissTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
+
+const clearAutoDismiss = (toastId: string) => {
+  const timeout = toastDismissTimeouts.get(toastId)
+  if (timeout) {
+    clearTimeout(timeout)
+    toastDismissTimeouts.delete(toastId)
+  }
+}
+
+const scheduleAutoDismiss = (toastId: string, duration: number) => {
+  // An explicit non-finite duration (e.g. Infinity) opts out of auto-dismiss;
+  // 0 means "no timer" in Radix too.
+  if (!Number.isFinite(duration) || duration <= 0) return
+  clearAutoDismiss(toastId)
+  const timeout = setTimeout(() => {
+    toastDismissTimeouts.delete(toastId)
+    dispatch({ type: "DISMISS_TOAST", toastId })
+  }, duration)
+  toastDismissTimeouts.set(toastId, timeout)
+}
+
 const addToRemoveQueue = (toastId: string) => {
   if (toastTimeouts.has(toastId)) {
     return
@@ -90,9 +123,11 @@ export const reducer = (state: State, action: Action): State => {
       // ! Side effects ! - This could be extracted into a dismissToast() action,
       // but I'll keep it here for simplicity
       if (toastId) {
+        clearAutoDismiss(toastId)
         addToRemoveQueue(toastId)
       } else {
         state.toasts.forEach((toast) => {
+          clearAutoDismiss(toast.id)
           addToRemoveQueue(toast.id)
         })
       }
@@ -111,11 +146,14 @@ export const reducer = (state: State, action: Action): State => {
     }
     case "REMOVE_TOAST":
       if (action.toastId === undefined) {
+        toastDismissTimeouts.forEach((timeout) => clearTimeout(timeout))
+        toastDismissTimeouts.clear()
         return {
           ...state,
           toasts: [],
         }
       }
+      clearAutoDismiss(action.toastId)
       return {
         ...state,
         toasts: state.toasts.filter((t) => t.id !== action.toastId),
@@ -139,6 +177,14 @@ type Toast = Omit<ToasterToast, "id">
 function toast({ ...props }: Toast) {
   const id = genId()
 
+  // Every toast auto-dismisses (default 4.5s) unless the caller passes an
+  // explicit duration. The fallback timer is the guarantee: Radix's own
+  // close timer can be paused indefinitely by pointer/focus events on
+  // touch screens, which is how a toast got stuck on screen after a
+  // withdrawal submit. The duration is also passed to Radix so both timers
+  // agree; an explicit Infinity duration opts out of auto-dismiss.
+  const duration = props.duration ?? TOAST_AUTO_DISMISS_MS
+
   const update = (props: ToasterToast) =>
     dispatch({
       type: "UPDATE_TOAST",
@@ -151,12 +197,15 @@ function toast({ ...props }: Toast) {
     toast: {
       ...props,
       id,
+      duration,
       open: true,
       onOpenChange: (open) => {
         if (!open) dismiss()
       },
     },
   })
+
+  scheduleAutoDismiss(id, duration)
 
   return {
     id: id,
