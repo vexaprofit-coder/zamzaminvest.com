@@ -197,7 +197,7 @@ export const checkAndCreatePendingSalary = async (
     return { success: true, message: "Pending salary created", salaryData }
   } catch (error) {
     console.error("[v0] Error checking salary eligibility:", error)
-    return { success: false, message: error instanceof Error ? error.message : "Unknown error" }
+    return { success: false, message: String(error || "Unknown error") }
   }
 }
 

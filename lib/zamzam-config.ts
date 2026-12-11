@@ -22,8 +22,8 @@ export const ZAMZAM_BRAND = {
   tagline: "Invest once in Zamzam Invest — the company invests across its Dubai businesses and pays you daily",
   model: "pooled" as const,
   modelDescription: "Pooled / overall invest: one investment in Zamzam Invest, company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes, returns paid daily for 60 days.",
-  domain: "zamzaminvest.com",
-  url: "https://zamzaminvest.com",
+  domain: "www.zamzaminvest.com",
+  url: "https://www.zamzaminvest.com",
   // Logo: unique gold-Z mark installed 2026-12-01 (public/zamzam-logo.png/.webp).
   logoPath: "/zamzam-logo.png",
 } as const

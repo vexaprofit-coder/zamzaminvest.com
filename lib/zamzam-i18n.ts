@@ -127,8 +127,8 @@ export const en = {
     profitCol: "Profit credited so far",
   },
   earning: {
-    title: "Clients are already earning",
-    subtitle: "This is how daily credits build into real earnings over a single cycle — examples from investors across the Gulf and beyond:",
+    title: "Illustrative earnings examples",
+    subtitle: "Hypothetical examples show how target credits could build over one cycle. These are not real client outcomes.",
     note: "Illustrative examples calculated from each tier's target (60–120%) over 60 days, to show how daily credits build up. They are not a record of any individual client's account, and targets are not guaranteed — actual results vary.",
     investedLabel: "Invested",
     dailyLabel: "Daily credit",
@@ -770,8 +770,8 @@ export const ar: ZamzamDict = {
     profitCol: "الربح المضاف حتى الآن",
   },
   earning: {
-    title: "عملاء يربحون بالفعل",
-    subtitle: "هكذا تتحول الإضافات اليومية إلى أرباح حقيقية خلال دورة واحدة — أمثلة من مستثمرين في أنحاء الخليج وخارجه:",
+    title: "أمثلة توضيحية للأرباح",
+    subtitle: "توضح هذه الأمثلة الافتراضية كيف قد تتراكم الأرباح المستهدفة، ولا تمثل نتائج عملاء حقيقية.",
     note: "أمثلة توضيحية محسوبة من هدف كل فئة (60–120%) خلال 60 يومًا، لبيان كيفية تراكم الإضافات اليومية. ليست سجلًا لحساب عميل بعينه، والأهداف ليست مضمونة — النتائج الفعلية قد تختلف.",
     investedLabel: "المبلغ المستثمر",
     dailyLabel: "الإضافة اليومية",
@@ -1413,8 +1413,8 @@ export const ur: ZamzamDict = {
     profitCol: "اب تک جمع شدہ منافع",
   },
   earning: {
-    title: "کلائنٹس پہلے سے کما رہے ہیں",
-    subtitle: "دیکھیں ایک سائیکل میں روزانہ جمع کیسے اصل کمائی میں بدلتا ہے — خلیج اور اس سے باہر کے سرمایہ کاروں کی مثالیں:",
+    title: "منافع کی فرضی مثالیں",
+    subtitle: "یہ فرضی مثالیں ایک مدت میں ہدف منافع کی وضاحت کرتی ہیں۔ یہ حقیقی صارفین کے نتائج نہیں ہیں۔",
     note: "یہ مثالیں ہر ٹیئر کے ہدف (60–120%) / 60 دن سے گنی گئی تصویری مثالیں ہیں، تاکہ روزانہ جمع کا بڑھنا سمجھ آئے۔ یہ کسی ایک کلائنٹ کے اکاؤنٹ کا ریکارڈ نہیں ہیں، اور اہداف کی ضمانت نہیں — اصل نتائج مختلف ہو سکتے ہیں۔",
     investedLabel: "لگائی گئی رقم",
     dailyLabel: "روزانہ جمع",

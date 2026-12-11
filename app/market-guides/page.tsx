@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ZAMZAM_INVESTMENT_PRODUCTS, calculateZamzamProfit } from "@/lib/zamzam-investment-data"
 import { ZAMZAM_RISK_WARNING } from "@/lib/zamzam-config"
+import { publicMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = {
-  title: "Guides - Zamzam Invest | Pooled Investing, Property, Electronics, Perfumes, Citizenship",
-  description:
-    "Read the Zamzam Invest guides before you invest: how pooled investing works, what the Property, Mobile & Electronics Trading, Trading and Perfumes businesses do, and how the Citizenship service works.",
-  keywords: "zamzam invest guide, pooled investing guide, dubai property investment, electronics trading, zamzam perfumes, citizenship by investment",
-}
+export const metadata: Metadata = publicMetadata(
+  "/market-guides",
+  "Zamzam Invest Guides | Plan, Businesses and Risks",
+  "Read Zamzam Invest's guide to pooled investing and distinguish the Dubai property, electronics, perfume and citizenship businesses.",
+)
 
 const GUIDE_ICONS: Record<string, typeof Building2> = {
   property: Building2,

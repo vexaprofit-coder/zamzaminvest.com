@@ -1,11 +1,13 @@
 import type { Metadata } from "next"
+import { publicMetadata } from "@/lib/seo"
 import Link from "next/link"
 import { ArrowLeft, Clock, DollarSign, Shield, Users } from "lucide-react"
 
-export const metadata: Metadata = {
-  title: "Terms of Service - Zamzam Invest",
-  description: "Terms of Service for the Zamzam Invest pooled investment platform.",
-}
+export const metadata: Metadata = publicMetadata(
+  "/terms-of-service",
+  "Terms of Service | Zamzam Invest",
+  "Read the terms for Zamzam Invest accounts, the pooled plan, deposits, withdrawals, referrals and account responsibilities.",
+)
 
 const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {

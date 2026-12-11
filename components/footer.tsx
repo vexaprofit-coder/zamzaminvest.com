@@ -29,7 +29,7 @@ export function Footer() {
 
     { href: "/referrals", label: t.nav.referrals },
 
-    { href: "/guides", label: t.nav.guides },
+    { href: "/market-guides", label: t.nav.guides },
 
   ]
 
@@ -37,6 +37,14 @@ export function Footer() {
   const companyLinks = [
 
     { href: "/about", label: t.nav.about },
+
+    { href: "/zamzam-brothers", label: "Zamzam Brothers" },
+
+    { href: "/investment-plan", label: t.nav.howItWorks },
+
+    { href: "/help/sign-in", label: "Sign-in help" },
+
+    { href: "/help/payment-status", label: "Payment status help" },
 
     { href: "/contact", label: t.nav.contact },
 

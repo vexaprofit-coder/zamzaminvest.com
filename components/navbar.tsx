@@ -93,9 +93,9 @@ export function Navbar() {
         scrolled ? "shadow-lg shadow-black/10 dark:shadow-black/30" : ""
       }`}
     >
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:h-20">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-1.5 px-3 sm:h-20 sm:gap-2 sm:px-4">
         <Link href="/" aria-label="Zamzam Invest — Home">
-          <ZamzamLogo size="sm" showText={true} variant="colored" />
+          <ZamzamLogo size="sm" showText={true} variant="colored" textClassName="hidden min-[480px]:flex" />
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
@@ -120,7 +120,7 @@ export function Navbar() {
           ) : null}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div className="hidden md:block">
             <ZamzamLanguageSwitcher />
           </div>
@@ -152,9 +152,11 @@ export function Navbar() {
           <Button
             variant="ghost"
             size="icon"
-            className="text-black hover:bg-black/5 hover:text-black dark:text-white dark:hover:bg-white/10 dark:hover:text-white lg:hidden"
+            className="h-11 w-11 shrink-0 text-black hover:bg-black/5 hover:text-black dark:text-white dark:hover:bg-white/10 dark:hover:text-white lg:hidden"
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Menu"
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? "public-mobile-menu" : undefined}
           >
             {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
@@ -162,14 +164,14 @@ export function Navbar() {
       </div>
 
       {isOpen ? (
-        <div className="border-t border-black/10 bg-white px-4 pb-6 pt-3 dark:border-white/10 dark:bg-[#0B2E26] lg:hidden">
+        <div id="public-mobile-menu" className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-black/10 bg-white px-4 pb-6 pt-3 dark:border-white/10 dark:bg-[#0B2E26] sm:max-h-[calc(100dvh-5rem)] lg:hidden">
           <nav className="flex flex-col gap-1" aria-label="Mobile">
             {previewLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={closeMenu}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
+                className="flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm font-medium text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {link.label}
               </Link>
@@ -179,7 +181,7 @@ export function Navbar() {
                 key={link.href}
                 href={link.href}
                 onClick={closeMenu}
-                className={`rounded-xl px-3 py-2.5 text-sm font-medium ${
+                className={`flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm font-medium ${
                   isActive(link.href) ? "bg-black/5 text-black dark:bg-white/10 dark:text-white" : "text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
                 }`}
               >
@@ -192,7 +194,7 @@ export function Navbar() {
                     key={link.href}
                     href={link.href}
                     onClick={closeMenu}
-                    className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ${
+                    className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ${
                       isActive(link.href) ? "bg-black/5 text-black dark:bg-white/10 dark:text-white" : "text-black/80 hover:bg-black/5 hover:text-black dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
                     }`}
                   >
@@ -202,22 +204,22 @@ export function Navbar() {
                 ))
               : null}
           </nav>
-          <div className="mt-4 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          <div className="mt-4 grid gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <ZamzamLanguageSwitcher />
               <ThemeToggle />
             </div>
             {loading ? null : user ? (
-              <Button variant="outline" size="sm" onClick={handleLogout} disabled={loggingOut} className="border-black/30 bg-transparent text-black hover:bg-black/5 hover:text-black dark:border-white/30 dark:text-white dark:hover:bg-white/10 dark:hover:text-white">
+              <Button variant="outline" size="sm" onClick={handleLogout} disabled={loggingOut} className="min-h-11 border-black/30 bg-transparent text-black hover:bg-black/5 hover:text-black dark:border-white/30 dark:text-white dark:hover:bg-white/10 dark:hover:text-white">
                 <LogOut className="mr-2 h-4 w-4" />
                 {t.nav.logout}
               </Button>
             ) : (
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" asChild className="border-black/30 bg-transparent text-black hover:bg-black/5 hover:text-black dark:border-white/30 dark:text-white dark:hover:bg-white/10 dark:hover:text-white">
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" asChild className="min-h-11 border-black/30 bg-transparent text-black hover:bg-black/5 hover:text-black dark:border-white/30 dark:text-white dark:hover:bg-white/10 dark:hover:text-white">
                   <Link href="/login">{t.nav.login}</Link>
                 </Button>
-                <Button size="sm" asChild className={GOLD_BUTTON}>
+                <Button size="sm" asChild className={`${GOLD_BUTTON} min-h-11`}>
                   <Link href="/invest">{t.hero.ctaInvest}</Link>
                 </Button>
               </div>

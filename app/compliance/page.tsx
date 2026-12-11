@@ -3,13 +3,13 @@ import Link from "next/link"
 import { AlertTriangle, CheckCircle, FileText, Lock, Shield } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ZAMZAM_CONTACT } from "@/lib/zamzam-config"
+import { publicMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = {
-  title: "Compliance & Regulatory Information - Zamzam Invest",
-  description:
-    "How Zamzam Invest handles compliance, security and transparency. Business details are published as they are confirmed by Zamzam.",
-  keywords: "zamzam invest compliance, regulatory information, security, transparency",
-}
+export const metadata: Metadata = publicMetadata(
+  "/compliance",
+  "Compliance and Transparency | Zamzam Invest",
+  "Read about Zamzam Invest's safeguards, risk disclosures and the business and regulatory details that are still being confirmed.",
+)
 
 export default function CompliancePage() {
   return (
@@ -51,6 +51,10 @@ export default function CompliancePage() {
                 <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                 A published risk disclosure: returns of 60% to 120% are expected / target returns depending on your tier, never a guarantee.
               </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                Referral bonuses pay 5% / 2% / 1% of referred users’ profit (levels 1–3), credited daily with their daily profit.
+              </li>
             </ul>
           </CardContent>
         </Card>
@@ -64,9 +68,8 @@ export default function CompliancePage() {
           <CardContent>
             <ul className="space-y-2 text-sm leading-relaxed text-muted-foreground">
               <li>Business registration / licence details for the Zamzam Invest platform entity — to be published once Zamzam confirms them.</li>
-              <li>Referral bonus rates and payout rules — not yet confirmed; no referral earnings are promised until they are published.</li>
               <li>Support email and phone / WhatsApp — to be confirmed by Zamzam.</li>
-              <li>Real client earning proof — the figures on the homepage are illustrative until Zamzam provides real proof.</li>
+              <li>Homepage earnings examples are hypothetical and illustrative; they are not evidence of actual client earnings.</li>
             </ul>
           </CardContent>
         </Card>

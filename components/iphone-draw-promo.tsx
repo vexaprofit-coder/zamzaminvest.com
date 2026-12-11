@@ -41,9 +41,9 @@ export function IphoneDrawPromo() {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         })
         const result = await response.json().catch(() => null)
-        if (!cancelled && response.ok && result) setStatus(result)
+        if (!cancelled) setStatus(response.ok && result ? result : null)
       } catch {
-        // Promo stays visible with the copy even if the count fails.
+        if (!cancelled) setStatus(null)
       }
     }
     void load()
@@ -81,9 +81,9 @@ export function IphoneDrawPromo() {
               <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-400/20 px-3 py-1.5 text-sm font-semibold text-emerald-300">
                 <Smartphone className="h-4 w-4" /> {t.draw.entered}
               </p>
-            ) : (
+          ) : status && user ? (
               <p className="mt-3 text-sm text-white/75">{t.draw.notEntered}</p>
-            )}
+            ) : null}
             <p className="mt-2 text-xs text-white/60">{t.draw.drawDateTba}</p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">

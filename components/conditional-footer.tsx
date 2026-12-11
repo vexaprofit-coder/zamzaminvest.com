@@ -5,7 +5,7 @@ import { Footer } from "./footer"
 
 export function ConditionalFooter() {
   const pathname = usePathname()
-  const footerRoutes = ["/", "/invest", "/market-guides", "/guides", "/referrals", "/risk-disclosure", "/about", "/contact"]
+  const footerRoutes = ["/", "/invest", "/market-guides", "/guides", "/referrals", "/risk-disclosure", "/about", "/contact", "/zamzam-brothers", "/investment-plan", "/help/sign-in", "/help/payment-status", "/deposit/guide", "/compliance", "/terms-of-service", "/privacy-policy"]
 
   if (!footerRoutes.includes(pathname)) {
     return null

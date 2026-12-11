@@ -1,11 +1,13 @@
 import type { Metadata } from "next"
+import { publicMetadata } from "@/lib/seo"
 import Link from "next/link"
 import { ArrowLeft, Database, Eye, Lock, Shield, Users } from "lucide-react"
 
-export const metadata: Metadata = {
-  title: "Privacy Policy - Zamzam Invest",
-  description: "Privacy Policy for the Zamzam Invest platform — what data we collect and how it is used.",
-}
+export const metadata: Metadata = publicMetadata(
+  "/privacy-policy",
+  "Privacy Policy | Zamzam Invest",
+  "Learn how Zamzam Invest collects, uses, protects and retains account, payment, support and technical data.",
+)
 
 const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {

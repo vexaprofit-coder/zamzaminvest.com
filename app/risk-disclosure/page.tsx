@@ -4,13 +4,13 @@ import { AlertTriangle, Clock, DollarSign, FileText, Shield, TrendingDown } from
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { ZAMZAM_RISK_WARNING } from "@/lib/zamzam-config"
+import { publicMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = {
-  title: "Risk Disclosure - Zamzam Invest",
-  description:
-    "Important risk disclosure for Zamzam Invest investors. Returns of 60% to 120% over 60 days (by tier) are expected / target returns, not a guarantee. Capital is locked for 60 days and at risk.",
-  keywords: "investment risks, risk disclosure, zamzam invest risks, investment warnings, financial risk",
-}
+export const metadata: Metadata = publicMetadata(
+  "/risk-disclosure",
+  "Investment Risks | Zamzam Invest",
+  "Read about the risk of loss, the capital lock, USDT funding and why target returns are not guaranteed.",
+)
 
 const SECTIONS = [
   {

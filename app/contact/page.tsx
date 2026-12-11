@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+import Link from "next/link"
 import { useState } from "react"
 import { addDoc, collection, serverTimestamp } from "firebase/firestore"
 import { CheckCircle2, Clock, Loader2, Mail, MapPin, Send } from "lucide-react"
@@ -76,6 +77,19 @@ export default function ContactPage() {
             </CardContent>
           </Card>
           <Card className="border border-border/70 bg-card/85">
+            <CardContent className="p-5">
+              <p className="font-semibold">Quick help</p>
+              <div className="mt-2 grid gap-1 text-sm">
+                <Link href="/help/sign-in" className="inline-flex min-h-11 items-center underline underline-offset-4">
+                  Sign-in or email code help
+                </Link>
+                <Link href="/help/payment-status" className="inline-flex min-h-11 items-center underline underline-offset-4">
+                  Deposit or withdrawal status help
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border border-border/70 bg-card/85">
             <CardContent className="flex items-start gap-3 p-5">
               <Mail className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
               <div>
@@ -120,11 +134,11 @@ export default function ContactPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="contact-name">Your name</Label>
-                    <Input id="contact-name" value={name} onChange={(e) => setName(e.target.value)} className="mt-2 h-11" required />
+                    <Input id="contact-name" autoComplete="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className="mt-2 h-11" required />
                   </div>
                   <div>
                     <Label htmlFor="contact-email">Email</Label>
-                    <Input id="contact-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 h-11" required />
+                    <Input id="contact-email" type="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 h-11" required />
                   </div>
                 </div>
                 <div>
@@ -149,12 +163,13 @@ export default function ContactPage() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={6}
+                    maxLength={3000}
                     placeholder="Write your question here…"
                     className="mt-2"
                     required
                   />
                 </div>
-                {error ? <p className="text-sm text-destructive">{error}</p> : null}
+                {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
                 <Button
                   type="submit"
                   disabled={loading}

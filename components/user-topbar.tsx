@@ -61,7 +61,7 @@ export function UserTopbar() {
 
       {/* Mobile bottom tab bar: the four main tabs are always visible on
           phones (2026-12-04: they used to hide inside the hamburger). */}
-      <UserBottomNav onMenuClick={() => setDrawerOpen(true)} />
+      <UserBottomNav onMenuClick={() => setDrawerOpen(true)} menuOpen={drawerOpen} />
 
       {drawerOpen ? (
         <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label={t.user.menu}>
@@ -71,7 +71,7 @@ export function UserTopbar() {
             onClick={() => setDrawerOpen(false)}
             className="absolute inset-0 bg-black/60"
           />
-          <div className="absolute inset-y-0 start-0 flex w-72 max-w-[85vw] flex-col shadow-2xl">
+          <div id="account-mobile-menu" className="absolute inset-y-0 start-0 flex w-72 max-w-[85vw] flex-col shadow-2xl">
             <div className="flex h-full min-h-0 flex-col">
               <UserSidebar onNavigate={() => setDrawerOpen(false)} inDrawer />
             </div>

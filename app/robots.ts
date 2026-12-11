@@ -1,12 +1,14 @@
 import type { MetadataRoute } from "next"
+import { SEO_ORIGIN } from "@/lib/seo"
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin/", "/api/", "/dashboard/", "/wallet/", "/settings/"],
+      // Let crawlers see noindex on account routes.
+      disallow: ["/api/"],
     },
-    sitemap: "https://zamzaminvest.com/sitemap.xml",
+    sitemap: `${SEO_ORIGIN}/sitemap.xml`,
   }
 }

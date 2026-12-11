@@ -285,13 +285,13 @@ function LoginContent() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t.auth.passwordPlaceholder}
-                      className="h-12 pe-10 ps-10"
+                      className="h-12 pe-12 ps-10"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      className="absolute end-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
                       aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -326,6 +326,9 @@ function LoginContent() {
                 {t.auth.createAccount}
               </Link>
             </div>
+            <p className="mt-3 text-center text-sm">
+              <Link href="/help/sign-in" className="inline-flex min-h-11 items-center underline underline-offset-4">Sign-in and email code help</Link>
+            </p>
 
           </CardContent>
         </Card>

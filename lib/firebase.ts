@@ -62,7 +62,7 @@ function initServer() {
   }
 
   // Use Firestore only on the server for now
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { getFirestore } = require("firebase/firestore")
   db = getFirestore(app)
 }

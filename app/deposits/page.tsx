@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { useAuth } from "@/contexts/auth-context"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { collection, query, where, getDocs } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { RefreshCw, CreditCard, CheckCircle, Clock, XCircle } from "lucide-react"
@@ -36,6 +37,7 @@ const statusMeta: Record<string, { label: string; className: string; icon: typeo
 
 export default function DepositsPage() {
   const { user, loading: authLoading } = useAuth()
+  const router = useRouter()
   const [deposits, setDeposits] = useState<Deposit[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -60,12 +62,14 @@ export default function DepositsPage() {
   useEffect(() => {
     if (authLoading) return
     if (!user) {
-      setLoading(false)
+      router.replace("/login")
       return
     }
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading])
+  }, [user, authLoading, router])
+
+  if (authLoading || !user) return <RowsSkeleton count={3} />
 
   return (
     <PageShell

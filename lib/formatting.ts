@@ -32,14 +32,14 @@ export const toNumber = (value: unknown) => {
   return 0
 }
 
-export const parseDate = (value: DateLike) => {
+export const parseDate = (value: unknown) => {
   if (!value) return null
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
-  if (typeof value === "object" && typeof value.toDate === "function") {
+  if (typeof value === "object" && "toDate" in value && typeof value.toDate === "function") {
     const converted = value.toDate()
-    return Number.isNaN(converted.getTime()) ? null : converted
+    return converted instanceof Date && !Number.isNaN(converted.getTime()) ? converted : null
   }
-  if (typeof value === "object" && typeof value.seconds === "number") {
+  if (typeof value === "object" && "seconds" in value && typeof value.seconds === "number") {
     const converted = new Date(value.seconds * 1000)
     return Number.isNaN(converted.getTime()) ? null : converted
   }
@@ -52,7 +52,7 @@ export const parseDate = (value: DateLike) => {
   return null
 }
 
-export const formatDate = (value: DateLike, options?: Intl.DateTimeFormatOptions) => {
+export const formatDate = (value: unknown, options?: Intl.DateTimeFormatOptions) => {
   const parsed = parseDate(value)
   if (!parsed) return "N/A"
 
@@ -66,7 +66,7 @@ export const formatDate = (value: DateLike, options?: Intl.DateTimeFormatOptions
   )
 }
 
-export const formatDateTime = (value: DateLike, options?: Intl.DateTimeFormatOptions) => {
+export const formatDateTime = (value: unknown, options?: Intl.DateTimeFormatOptions) => {
   const parsed = parseDate(value)
   if (!parsed) return "N/A"
 

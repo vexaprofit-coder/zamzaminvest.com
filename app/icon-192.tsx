@@ -18,7 +18,7 @@ export default async function Icon() {
         }}
       >
         <img
-          src="https://zamzaminvest.com/zamzam-logo.png"
+          src="https://www.zamzaminvest.com/zamzam-logo.png"
           alt="Zamzam Invest Logo"
           width="192"
           height="192"

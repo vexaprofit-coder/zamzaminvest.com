@@ -133,7 +133,7 @@ export function UserSidebar({ onNavigate, inDrawer = false }: { onNavigate?: () 
           drawer the nav is NOT flex-1, so the user card follows the links
           directly instead of leaving a large empty gap in the middle. */}
       <nav
-        className={inDrawer ? "shrink-0 px-3 py-4" : "min-h-0 flex-1 overflow-y-auto px-3 py-4"}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4"
         aria-label="Account"
       >
         <ul className="space-y-1">

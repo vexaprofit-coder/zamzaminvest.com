@@ -466,7 +466,7 @@ export default function SettingsPage() {
                 {changingPassword ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 {t.user.changePassword}
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowPasswords(!showPasswords)}>
+              <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => setShowPasswords(!showPasswords)}>
                 {showPasswords ? <EyeOff className="mr-2 h-4 w-4" /> : <Eye className="mr-2 h-4 w-4" />}
                 {showPasswords ? "Hide passwords" : "Show passwords"}
               </Button>

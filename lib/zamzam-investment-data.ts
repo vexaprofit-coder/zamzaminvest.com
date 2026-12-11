@@ -76,7 +76,9 @@ export const ZAMZAM_TIERS: ZamzamTier[] = [
 /** Tier for an amount. Amounts below the minimum fall back to Starter. */
 export const getZamzamTier = (amount: number): ZamzamTier => {
   const safe = Number.isFinite(amount) ? Math.max(0, amount) : 0
-  return ZAMZAM_TIERS.find((t) => safe >= t.minAmount && safe <= t.maxAmount) ?? ZAMZAM_TIERS[0]
+  // Display ranges end in whole USDT; tier boundaries are lower bounds.
+  // 9,999.99 is still Growth, and 10,000 starts Premium.
+  return [...ZAMZAM_TIERS].reverse().find((t) => safe >= t.minAmount) ?? ZAMZAM_TIERS[0]
 }
 
 export const getZamzamTierById = (id: string): ZamzamTier =>

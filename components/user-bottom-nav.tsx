@@ -26,7 +26,7 @@ interface BottomTab {
   icon: LucideIcon
 }
 
-export function UserBottomNav({ onMenuClick }: { onMenuClick: () => void }) {
+export function UserBottomNav({ onMenuClick, menuOpen = false }: { onMenuClick: () => void; menuOpen?: boolean }) {
   const pathname = usePathname()
   const { t } = useZamzamLanguage()
 
@@ -65,6 +65,8 @@ export function UserBottomNav({ onMenuClick }: { onMenuClick: () => void }) {
           type="button"
           onClick={onMenuClick}
           aria-label={t.user.menu}
+          aria-expanded={menuOpen}
+          aria-controls={menuOpen ? "account-mobile-menu" : undefined}
           className="relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-2 text-black/60 transition-colors hover:text-black dark:text-white/70 dark:hover:text-white"
         >
           <Menu className="h-5 w-5 shrink-0" />

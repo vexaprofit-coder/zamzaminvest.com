@@ -12,18 +12,17 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { ConsoleInit } from "./console-init"
 import { PWAInit } from "@/components/pwa-init"
 import { AppShell } from "@/components/app-shell"
+import { SEO_ORIGIN } from "@/lib/seo"
 
 const inter = Inter({ subsets: ["latin"] })
 const appBuildVersion =
   process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) || process.env.NEXT_PUBLIC_BUILD_VERSION || "local-dev"
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://zamzaminvest.com"),
+  metadataBase: new URL(SEO_ORIGIN),
   title: "Zamzam Invest - Invest in Zamzam Brothers Projects | Dubai",
   description: "Invest in Zamzam Brothers projects in Dubai and the Gulf — Property, Mobile & Electronics Trading, Trading, Perfumes and Dual Nationality / Citizenship. Expected target return 60% to 120% over 60 days depending on your tier. Returns are not guaranteed and capital is at risk.",
-  keywords: "zamzam invest, dubai investment, property investment dubai, zamzam brothers, usdt investment, citizenship by investment, perfumes investment, electronics trading",
   authors: [{ name: "Zamzam Invest" }],
-  robots: "index, follow",
   icons: {
     icon: [
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
@@ -39,7 +38,7 @@ export const metadata: Metadata = {
     title: "Zamzam Invest - Invest in Zamzam Brothers Projects | Dubai",
     description: "Invest once in Zamzam Invest — the company allocates across Property, Mobile & Electronics Trading, Trading Fund and Perfumes and pays an expected target return of 60% to 120% over 60 days depending on your tier, credited daily. Returns are not guaranteed and capital is at risk.",
     type: "website",
-    url: "https://zamzaminvest.com",
+    url: `${SEO_ORIGIN}/`,
     siteName: "Zamzam Invest",
     images: [
       {

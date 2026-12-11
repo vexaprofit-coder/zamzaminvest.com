@@ -4,18 +4,13 @@ import { Building2, Clock, Gem, Globe2, LineChart, Lock, ShieldCheck, Smartphone
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { ZAMZAM_BRAND, ZAMZAM_CONTACT, ZAMZAM_REFERENCE_SITES } from "@/lib/zamzam-config"
+import { publicMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = {
-  title: "About Zamzam Invest — Pooled Investing by Zamzam Brothers, Dubai",
-  description:
-    "Zamzam Invest is the pooled investment platform of Zamzam Brothers, Dubai. Invest once — the company allocates across Property, Mobile & Electronics Trading, Trading and Perfumes, and pays an expected target return of 60% to 120% over 60 days depending on your tier.",
-  keywords: "about zamzam invest, zamzam brothers dubai, pooled investment dubai, usdt investment",
-  openGraph: {
-    title: "About Zamzam Invest — Zamzam Brothers, Dubai",
-    description:
-      "One pooled investment, allocated across the Zamzam Brothers businesses in Dubai, with daily profit credits for 60 days.",
-  },
-}
+export const metadata: Metadata = publicMetadata(
+  "/about",
+  "About Zamzam Invest | Zamzam Brothers, Dubai",
+  "Find out what Zamzam Invest is, how its pooled investment differs from other Zamzam Brothers businesses, and where to read the plan terms.",
+)
 
 const BUSINESSES = [
   {
