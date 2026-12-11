@@ -42,6 +42,8 @@ export function Footer() {
 
     { href: "/investment-plan", label: t.nav.howItWorks },
 
+    { href: "/iphone-draw", label: t.draw.footerLabel },
+
     { href: "/help/sign-in", label: "Sign-in help" },
 
     { href: "/help/payment-status", label: "Payment status help" },

@@ -16,6 +16,7 @@ import { getFirebaseAuth } from "@/lib/firebase"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { DrawShareButtons } from "@/components/draw-share-buttons"
 import { Smartphone } from "lucide-react"
 
 interface DrawStatus {
@@ -86,9 +87,18 @@ export function IphoneDrawPromo() {
             ) : null}
             <p className="mt-2 text-xs text-white/60">{t.draw.drawDateTba}</p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
+              <Button asChild size="lg" className="min-h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
                 <Link href={user ? "/performance" : "/invest"}>{user ? t.draw.checkPerformance : t.nav.invest}</Link>
               </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="min-h-11 border-white/40 bg-transparent font-semibold text-white hover:bg-white/10 hover:text-white"
+              >
+                <Link href="/iphone-draw">{t.draw.viewOffer}</Link>
+              </Button>
+              <DrawShareButtons showCopy={false} />
             </div>
           </div>
           <div className="relative mx-auto w-full max-w-[320px]">
