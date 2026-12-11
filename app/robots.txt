@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-Disallow: /debug/
-
-Sitemap: https://zamzaminvest.com/sitemap.xml
