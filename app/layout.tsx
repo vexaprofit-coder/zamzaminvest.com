@@ -105,7 +105,7 @@ export default function RootLayout({
         <PWAInit buildVersion={appBuildVersion} />
         <ErrorBoundary>
           <ZamzamLanguageProvider>
-            <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+            <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
               <FirebaseProvider>
                 <AuthProvider>
                   <AppShell>{children}</AppShell>
