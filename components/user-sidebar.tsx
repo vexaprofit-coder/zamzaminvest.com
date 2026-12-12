@@ -17,6 +17,7 @@ import { usePathname, useRouter } from "next/navigation"
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  BarChart3,
   BookOpen,
   Briefcase,
   LayoutDashboard,
@@ -55,6 +56,7 @@ export function useUserNavLinks(): UserNavLink[] {
     { href: "/investments", label: t.user.myInvestments, icon: Briefcase },
     { href: "/referrals", label: t.nav.referrals, icon: Users },
     { href: "/performance", label: t.nav.performance, icon: Trophy },
+    { href: "/analytics", label: t.nav.analytics, icon: BarChart3 },
     { href: "/notifications", label: t.nav.notifications, icon: Bell },
     { href: "/guides", label: t.nav.guides, icon: BookOpen },
     { href: "/settings", label: t.nav.settings, icon: Settings },

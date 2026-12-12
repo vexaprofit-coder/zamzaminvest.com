@@ -36,6 +36,7 @@ const USER_ROUTES = [
   "/notifications",
   "/market-guides",
   "/performance",
+  "/analytics",
   "/packages",
 ]
 
