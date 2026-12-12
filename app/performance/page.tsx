@@ -4,7 +4,7 @@
  * Zamzam Invest — user Performance page (2026-12-04, item I).
  * /performance: total invested, total earned, active referrals, referral
  * earnings, current level + progress, the gift ladder (claimable gifts)
- * and the iPhone 17 Pro Max lucky draw status. All numbers come from
+ * and the iPhone lucky draw status (8 phones, 8 winners). Numbers from
  * GET /api/user/performance (real Firestore data, server-side).
  *
  * Gift claims: a claim writes a PENDING row to `user_gift_claims` for
@@ -30,6 +30,7 @@ import { useToast } from "@/components/ui/use-toast"
 import { LevelCard } from "@/components/level-card"
 import { LevelLadder } from "@/components/level-ladder"
 import { IPHONE_DRAW } from "@/lib/gifts"
+import { IPHONE_18_IMAGE_DATA_URI } from "@/lib/iphone18-image"
 import { DrawProgress, type DrawProgressData } from "@/components/draw-progress"
 
 interface GiftState {
@@ -179,16 +180,28 @@ export default function PerformancePage() {
             <LevelCard totalInvested={data.totalInvested} />
             <Card className="overflow-hidden border border-[#C9A227]/40 bg-gradient-to-br from-[#052E28] to-[#0B2E26] text-white">
               <CardContent className="flex flex-wrap items-center gap-4 p-5">
-                <Image
-                  src={IPHONE_DRAW.image}
-                  alt={IPHONE_DRAW.prize}
-                  width={160}
-                  height={160}
-                  className="h-28 w-28 rounded-2xl object-cover"
-                />
+                <div className="flex shrink-0 gap-2">
+                  <Image
+                    src={IPHONE_DRAW.image}
+                    alt="iPhone 17 Pro Max"
+                    width={160}
+                    height={160}
+                    className="h-24 w-24 rounded-2xl object-cover"
+                  />
+                  {/* Plain img: owner photo embedded as data URI until binary upload. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={IPHONE_18_IMAGE_DATA_URI}
+                    alt="iPhone 18 Pro Max colours"
+                    width={447}
+                    height={447}
+                    className="h-24 w-24 rounded-2xl object-cover"
+                  />
+                </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold leading-snug">{t.draw.title}</p>
                   <p className="mt-1 text-sm text-white/75">{t.draw.description}</p>
+                  <p className="mt-2 inline-flex rounded-full bg-[#E8C15A]/15 px-3 py-1 text-xs font-semibold text-[#E8C15A]">{t.draw.prizeLine}</p>
                   <p className="mt-2 text-sm font-semibold">
                     {t.draw.enteredCount.replace("{count}", String(data.draw.enteredCount))}
                   </p>

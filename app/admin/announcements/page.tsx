@@ -213,7 +213,7 @@ export default function AdminAnnouncementsPage() {
               />
             </div>
 
-            {/* iPhone 17 Pro Max draw template (2026-12-04, item I3): fills
+            {/* iPhone lucky draw template (2026-12-04, item I3): fills
                 the form with the trilingual draw text. The admin can edit
                 it before sending — the broadcast flow itself is unchanged. */}
             <Button
@@ -225,7 +225,7 @@ export default function AdminAnnouncementsPage() {
                 setMessage(IPHONE_DRAW_ANNOUNCEMENT.message)
               }}
             >
-              Use iPhone 17 Pro Max draw template
+              Use iPhone lucky draw template
             </Button>
 
             <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-4 py-3">

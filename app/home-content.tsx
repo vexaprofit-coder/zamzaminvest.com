@@ -310,7 +310,7 @@ export default function HomeContent() {
 
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-10 sm:gap-14 sm:py-14">
-        {/* ---------- iPhone 17 Pro Max lucky draw (2026-12-04, item I3) ---------- */}
+        {/* ---------- iPhone lucky draw, 8 phones (2026-12-04, item I3) ---------- */}
         <IphoneDrawPromo />
 
         {/* ---------- Live investor activity — real events only, hides itself when empty ---------- */}

@@ -8,6 +8,9 @@
  * Privacy: first name only (fallback "Investor"), country code only
  * when stored on the user doc, investor level from cumulative invested.
  * Never email, full name, wallet address, userId or per-person totals.
+ * Test/admin accounts are excluded (owner decision 2026-12-12) so only
+ * real customer activity is shown; until real activity exists the feed
+ * is empty and the homepage section hides itself.
  *
  * Cost: three bounded ordered reads (40 docs each, single-field index)
  * plus batched user/investment lookups for the ~12 shown events.
@@ -28,6 +31,20 @@ interface RawEvent {
   userId: string
   amount: number
   at: Date
+}
+
+/** Owner/test accounts whose activity must never appear as investor activity. */
+const EXCLUDED_EMAILS = new Set([
+  "vexaprofit@gmail.com",
+  "testadmin@vexa.com",
+  "gamcaalerts+test100@gmail.com",
+])
+
+const isExcludedUser = (user: Record<string, unknown> | undefined): boolean => {
+  if (!user) return false
+  const email = String(user.email ?? "").trim().toLowerCase()
+  if (email && EXCLUDED_EMAILS.has(email)) return true
+  return String(user.role ?? "").trim().toLowerCase() === "admin"
 }
 
 const num = (value: unknown): number => {
@@ -101,7 +118,20 @@ export async function GET() {
     )
 
     events.sort((a, b) => b.at.getTime() - a.at.getTime())
-    const latest = events.slice(0, 12)
+
+    // Exclude test/admin accounts BEFORE slicing to 12, so their events
+    // cannot crowd real customer activity out of the feed.
+    const candidateUserIds = [...new Set(events.map((e) => e.userId))]
+    const candidateDocs =
+      candidateUserIds.length > 0
+        ? await db.getAll(...candidateUserIds.map((id) => db.collection("users").doc(id)))
+        : []
+    const userById = new Map<string, Record<string, unknown>>()
+    candidateDocs.forEach((snap, i) => {
+      if (snap.exists) userById.set(candidateUserIds[i], snap.data() as Record<string, unknown>)
+    })
+    const visible = events.filter((e) => !isExcludedUser(userById.get(e.userId)))
+    const latest = visible.slice(0, 12)
 
     if (latest.length === 0) {
       return NextResponse.json(
@@ -126,12 +156,6 @@ export async function GET() {
       const uid = String(d.userId ?? "")
       investedByUser.set(uid, (investedByUser.get(uid) ?? 0) + num(d.amount))
     }
-
-    const userDocs = await db.getAll(...userIds.map((id) => db.collection("users").doc(id)))
-    const userById = new Map<string, Record<string, unknown>>()
-    userDocs.forEach((snap, i) => {
-      if (snap.exists) userById.set(userIds[i], snap.data() as Record<string, unknown>)
-    })
 
     return NextResponse.json(
       {

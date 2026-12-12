@@ -3,8 +3,9 @@
 /**
  * Zamzam Invest — iPhone lucky draw promo (2026-12-04, item I).
  * Homepage section: every eligible customer ($500+ total invested OR
- * 5+ paid referrals) is entered automatically to win a Cosmic Orange
- * iPhone 17 Pro Max — no entry cap. The live entered count comes from
+ * 5+ paid referrals) is entered automatically. Prize (upgraded
+ * 2026-12-12): 8 phones — 4x iPhone 17 Pro Max + 4x iPhone 18 Pro Max
+ * in different colours, 8 winners; no entry cap. Live count comes from
  * GET /api/draw/status; when signed in, the same call says whether THIS
  * user is entered and their progress. Draw date: to be announced.
  */
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { DrawShareButtons } from "@/components/draw-share-buttons"
 import { DrawProgress, type DrawProgressData } from "@/components/draw-progress"
+import { IPHONE_18_IMAGE_DATA_URI } from "@/lib/iphone18-image"
 import { Smartphone } from "lucide-react"
 
 interface DrawStatus {
@@ -60,6 +62,7 @@ export function IphoneDrawPromo() {
           <div>
             <Badge className="bg-[#E8C15A] text-black hover:bg-[#E8C15A]">{t.draw.title}</Badge>
             <h2 className="mt-4 text-2xl font-bold leading-tight sm:text-3xl">{t.draw.description}</h2>
+            <p className="mt-3 inline-flex rounded-full bg-[#E8C15A]/15 px-3 py-1.5 text-sm font-semibold text-[#E8C15A]">{t.draw.prizeLine}</p>
             <p className="mt-3 text-sm leading-relaxed text-white/75">
               {status ? (
                 <>
@@ -99,15 +102,30 @@ export function IphoneDrawPromo() {
               <DrawShareButtons showCopy={false} />
             </div>
           </div>
-          <div className="relative mx-auto w-full max-w-[320px]">
-            <Image
-              src="/images/iphone-17-pro-max.webp"
-              alt="iPhone 17 Pro Max"
-              width={640}
-              height={640}
-              className="h-auto w-full rounded-2xl object-cover"
-              priority={false}
-            />
+          <div className="relative mx-auto grid w-full max-w-[320px] grid-cols-2 gap-3">
+            <figure>
+              <Image
+                src="/images/iphone-17-pro-max.webp"
+                alt="iPhone 17 Pro Max"
+                width={640}
+                height={640}
+                className="aspect-square h-auto w-full rounded-2xl object-cover"
+                priority={false}
+              />
+              <figcaption className="mt-2 text-center text-xs font-semibold text-white/80">4× iPhone 17 Pro Max</figcaption>
+            </figure>
+            <figure>
+              {/* Plain img: owner photo embedded as data URI until binary upload. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={IPHONE_18_IMAGE_DATA_URI}
+                alt="iPhone 18 Pro Max colours"
+                width={447}
+                height={447}
+                className="aspect-square h-auto w-full rounded-2xl object-cover"
+              />
+              <figcaption className="mt-2 text-center text-xs font-semibold text-white/80">4× iPhone 18 Pro Max</figcaption>
+            </figure>
           </div>
         </div>
       </div>

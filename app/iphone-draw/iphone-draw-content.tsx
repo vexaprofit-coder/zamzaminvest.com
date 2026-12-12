@@ -1,8 +1,9 @@
 "use client"
 
 /**
- * Public, shareable iPhone 17 Pro Max draw offer page. Anyone can open
- * it without login (e.g. from a WhatsApp share). Every eligible customer
+ * Public, shareable iPhone lucky draw offer page (8 phones: 4x iPhone
+ * 17 Pro Max + 4x iPhone 18 Pro Max, 8 winners). Anyone can open it
+ * without login (e.g. from a WhatsApp share). Every eligible customer
  * ($500+ total invested OR 5+ paid referrals) is entered — no cap. The
  * live entered count comes from GET /api/draw/status; if that fails we
  * show neutral copy instead of a wrong number. Draw/gift stay live and
@@ -18,6 +19,7 @@ import { getFirebaseAuth } from "@/lib/firebase"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { DrawShareButtons } from "@/components/draw-share-buttons"
 import { DrawProgress, type DrawProgressData } from "@/components/draw-progress"
+import { IPHONE_18_IMAGE_DATA_URI } from "@/lib/iphone18-image"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
@@ -73,6 +75,8 @@ export function IphoneDrawContent() {
             <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">
               {t.draw.description}
             </h1>
+            <p className="mt-3 inline-flex rounded-full bg-[#E8C15A]/15 px-3 py-1.5 text-sm font-semibold text-[#E8C15A]">{t.draw.prizeLine}</p>
+            <p className="mt-2 text-xs text-white/60">{t.draw.prizeNote}</p>
 
             {status ? (
               <div className="mt-5">
@@ -116,15 +120,30 @@ export function IphoneDrawContent() {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[320px]">
-            <Image
-              src="/images/iphone-17-pro-max.webp"
-              alt="iPhone 17 Pro Max"
-              width={768}
-              height={768}
-              className="h-auto w-full rounded-2xl object-cover"
-              priority
-            />
+          <div className="relative mx-auto grid w-full max-w-[320px] grid-cols-2 gap-3">
+            <figure>
+              <Image
+                src="/images/iphone-17-pro-max.webp"
+                alt="iPhone 17 Pro Max"
+                width={768}
+                height={768}
+                className="aspect-square h-auto w-full rounded-2xl object-cover"
+                priority
+              />
+              <figcaption className="mt-2 text-center text-xs font-semibold text-white/80">4× iPhone 17 Pro Max</figcaption>
+            </figure>
+            <figure>
+              {/* Plain img: owner photo embedded as data URI until binary upload. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={IPHONE_18_IMAGE_DATA_URI}
+                alt="iPhone 18 Pro Max colours"
+                width={447}
+                height={447}
+                className="aspect-square h-auto w-full rounded-2xl object-cover"
+              />
+              <figcaption className="mt-2 text-center text-xs font-semibold text-white/80">4× iPhone 18 Pro Max</figcaption>
+            </figure>
           </div>
         </div>
       </header>

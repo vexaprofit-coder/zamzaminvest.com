@@ -20,8 +20,10 @@
  * `user_gift_claims` for admin review, and NO money moves automatically.
  * The admin approves/credits from the claim record.
  *
- * Lucky draw: EVERY eligible customer is entered automatically to win a
- * Cosmic Orange iPhone 17 Pro Max — there is no entry cap. Eligible =
+ * Lucky draw (prize upgraded 2026-12-12 by owner decision): 8 phones
+ * total — 4x iPhone 17 Pro Max + 4x iPhone 18 Pro Max, in different
+ * colours, 8 winners. EVERY eligible customer is entered automatically
+ * — there is no entry cap. Eligible =
  * total invested (active + completed) >= $500 OR >= 5 active referrals
  * (referred users with an activated investment, same definition as the
  * gift ladder). This replaced the old capped Level 3 ($10,000+) rule,
@@ -47,12 +49,19 @@ export const GIFT_TIERS: GiftTier[] = [
 ]
 
 export const IPHONE_DRAW = {
-  prize: "iPhone 17 Pro Max",
+  prize: "8 iPhones — 4× iPhone 17 Pro Max + 4× iPhone 18 Pro Max",
+  /** Total prizes / winners. */
+  winners: 8,
+  phones17ProMax: 4,
+  phones18ProMax: 4,
   /** Total invested (active + completed) that qualifies on its own. */
   investedRequired: 500,
   /** Active referrals (referred users who invested) that qualify on their own. */
   activeReferralsRequired: 5,
   image: "/images/iphone-17-pro-max.webp",
+  /** Owner-supplied 18 Pro Max colours photo; embedded data URI in
+   * lib/iphone18-image.ts until the binary is uploaded via GitHub web. */
+  image18: "/images/iphone-18-pro-max.jpg",
   /** No admin-settable draw date exists yet — shown as "to be announced". */
   drawDate: null as string | null,
 } as const
@@ -64,10 +73,10 @@ export const IPHONE_DRAW = {
  * announcements render as stored and are never auto-translated.
  */
 export const IPHONE_DRAW_ANNOUNCEMENT = {
-  title: "Lucky Draw — Win an iPhone 17 Pro Max!",
+  title: "Lucky Draw — 8 iPhones to Win!",
   message: [
-    "EN: Every eligible customer is entered automatically into our lucky draw to win a Cosmic Orange iPhone 17 Pro Max! Qualify either way: invest $500 or more in total, OR bring 5 paid referrals (referrals who invested). There is no limit on entries. Winning is a chance, not a guarantee. Draw date: to be announced.",
-    "AR: كل عميل مؤهل يدخل تلقائيًا في السحب للفوز بجهاز iPhone 17 Pro Max بلون Cosmic Orange! تأهل بأي من الطريقتين: استثمر 500 دولار أو أكثر إجمالًا، أو أحضر 5 إحالات مدفوعة (مُحالين استثمروا بالفعل). لا يوجد حد لعدد المشتركين. الفوز فرصة وليس مضمونًا. موعد السحب: سيُعلن لاحقًا.",
-    "UR: ہر اہل صارف خودکار طور پر Cosmic Orange iPhone 17 Pro Max جیتنے کے لکی ڈرا میں شامل ہو جاتا ہے! کسی بھی ایک طریقے سے اہل ہوں: مجموعی طور پر $500 یا زیادہ سرمایہ کاری کریں، یا 5 پیڈ ریفرلز لائیں (وہ ریفرلز جنہوں نے سرمایہ کاری کی)۔ اندراجات کی کوئی حد نہیں۔ جیتنا ایک موقع ہے، ضمانت نہیں۔ ڈرا کی تاریخ: بعد میں اعلان کی جائے گی۔",
+    "EN: Every eligible customer is entered automatically into our lucky draw — 8 phones to win: 4 iPhone 17 Pro Max and 4 iPhone 18 Pro Max, in different colours, with 8 winners! Qualify either way: invest $500 or more in total, OR bring 5 paid referrals (referrals who invested). There is no limit on entries. Winning is a chance, not a guarantee. Draw date: to be announced.",
+    "AR: كل عميل مؤهل يدخل تلقائيًا في السحب — 8 هواتف للفوز: 4 أجهزة iPhone 17 Pro Max و4 أجهزة iPhone 18 Pro Max، بألوان مختلفة، و8 فائزين! تأهل بأي من الطريقتين: استثمر 500 دولار أو أكثر إجمالًا، أو أحضر 5 إحالات مدفوعة (مُحالين استثمروا بالفعل). لا يوجد حد لعدد المشتركين. الفوز فرصة وليس مضمونًا. موعد السحب: سيُعلن لاحقًا.",
+    "UR: ہر اہل صارف خودکار طور پر لکی ڈرا میں شامل ہو جاتا ہے — 8 فون جیتنے کا موقع: 4 عدد iPhone 17 Pro Max اور 4 عدد iPhone 18 Pro Max، مختلف رنگوں میں، اور 8 فاتحین! کسی بھی ایک طریقے سے اہل ہوں: مجموعی طور پر $500 یا زیادہ سرمایہ کاری کریں، یا 5 پیڈ ریفرلز لائیں (وہ ریفرلز جنہوں نے سرمایہ کاری کی)۔ اندراجات کی کوئی حد نہیں۔ جیتنا ایک موقع ہے، ضمانت نہیں۔ ڈرا کی تاریخ: بعد میں اعلان کی جائے گی۔",
   ].join("\n\n"),
 } as const

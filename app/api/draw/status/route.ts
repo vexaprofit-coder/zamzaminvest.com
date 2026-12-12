@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       prize: IPHONE_DRAW.prize,
+      winners: IPHONE_DRAW.winners,
       enteredCount: draw.enteredCount,
       investedRequired: IPHONE_DRAW.investedRequired,
       activeReferralsRequired: IPHONE_DRAW.activeReferralsRequired,

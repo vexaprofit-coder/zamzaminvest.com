@@ -170,6 +170,7 @@ export default function ReferralsPage() {
             <Smartphone className="h-5 w-5 text-[#C9A227]" /> {t.draw.guideTitle}
           </CardTitle>
           <CardDescription>{t.draw.guideText}</CardDescription>
+          <p className="mt-2 inline-flex rounded-full bg-[#052E28]/5 px-3 py-1 text-xs font-semibold text-[#765615] dark:bg-[#E8C15A]/15 dark:text-[#E8C15A]">{t.draw.prizeLine}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
