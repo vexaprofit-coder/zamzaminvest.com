@@ -1,7 +1,7 @@
 /**
- * Zamzam Invest — gift ladder + iPhone lucky draw (2026-12-04, item I).
- * Configurable data for the referral gift milestones and the Level 3
- * lucky draw. Trilingual labels live in lib/zamzam-i18n.ts
+ * Zamzam Invest — gift ladder + iPhone lucky draw (2026-12-04, item I;
+ * draw eligibility changed 2026-12-12 by owner decision).
+ * Configurable data for the referral gift milestones and the lucky draw. Trilingual labels live in lib/zamzam-i18n.ts
  * (t.performance / t.gifts / t.draw); this file holds only numbers,
  * thresholds and image paths.
  *
@@ -20,9 +20,16 @@
  * `user_gift_claims` for admin review, and NO money moves automatically.
  * The admin approves/credits from the claim record.
  *
- * Lucky draw: the FIRST 10 Level 3 customers are entered automatically
- * to win an iPhone 17 Pro Max. No winner-picker is built (future admin
- * action); draw date is "to be announced".
+ * Lucky draw: EVERY eligible customer is entered automatically to win a
+ * Cosmic Orange iPhone 17 Pro Max — there is no entry cap. Eligible =
+ * total invested (active + completed) >= $500 OR >= 5 active referrals
+ * (referred users with an activated investment, same definition as the
+ * gift ladder). This replaced the old capped Level 3 ($10,000+) rule,
+ * which the owner judged too high; old Level 3 customers remain
+ * eligible under the $500 path. Investor levels are unchanged (Level 3
+ * badge is still $10,000+; only draw eligibility changed). No
+ * winner-picker is built (future admin action); draw date is "to be
+ * announced".
  */
 export interface GiftTier {
   id: string
@@ -41,8 +48,10 @@ export const GIFT_TIERS: GiftTier[] = [
 
 export const IPHONE_DRAW = {
   prize: "iPhone 17 Pro Max",
-  levelRequired: 3,
-  maxEntries: 10,
+  /** Total invested (active + completed) that qualifies on its own. */
+  investedRequired: 500,
+  /** Active referrals (referred users who invested) that qualify on their own. */
+  activeReferralsRequired: 5,
   image: "/images/iphone-17-pro-max.webp",
   /** No admin-settable draw date exists yet — shown as "to be announced". */
   drawDate: null as string | null,
@@ -57,8 +66,8 @@ export const IPHONE_DRAW = {
 export const IPHONE_DRAW_ANNOUNCEMENT = {
   title: "Lucky Draw — Win an iPhone 17 Pro Max!",
   message: [
-    "EN: The first 10 Level 3 customers are entered automatically into our lucky draw to win an iPhone 17 Pro Max! Reach Level 3 (invest $10,000+) and you are in. Draw date: to be announced.",
-    "AR: أول 10 عملاء من المستوى 3 يدخلون تلقائيًا في السحب للفوز بجهاز iPhone 17 Pro Max! وصِل إلى المستوى 3 (استثمر 10,000 دولار أو أكثر) وستكون ضمن السحب. موعد السحب: سيُعلن لاحقًا.",
-    "UR: پہلے 10 لیول 3 صارفین خودکار طور پر iPhone 17 Pro Max جیتنے کے لکی ڈرا میں شامل ہو جائیں گے! لیول 3 تک پہنچیں (10,000 ڈالر یا زیادہ سرمایہ کاری کریں) اور آپ شامل ہیں۔ ڈرا کی تاریخ: بعد میں اعلان کی جائے گی۔",
+    "EN: Every eligible customer is entered automatically into our lucky draw to win a Cosmic Orange iPhone 17 Pro Max! Qualify either way: invest $500 or more in total, OR bring 5 paid referrals (referrals who invested). There is no limit on entries. Winning is a chance, not a guarantee. Draw date: to be announced.",
+    "AR: كل عميل مؤهل يدخل تلقائيًا في السحب للفوز بجهاز iPhone 17 Pro Max بلون Cosmic Orange! تأهل بأي من الطريقتين: استثمر 500 دولار أو أكثر إجمالًا، أو أحضر 5 إحالات مدفوعة (مُحالين استثمروا بالفعل). لا يوجد حد لعدد المشتركين. الفوز فرصة وليس مضمونًا. موعد السحب: سيُعلن لاحقًا.",
+    "UR: ہر اہل صارف خودکار طور پر Cosmic Orange iPhone 17 Pro Max جیتنے کے لکی ڈرا میں شامل ہو جاتا ہے! کسی بھی ایک طریقے سے اہل ہوں: مجموعی طور پر $500 یا زیادہ سرمایہ کاری کریں، یا 5 پیڈ ریفرلز لائیں (وہ ریفرلز جنہوں نے سرمایہ کاری کی)۔ اندراجات کی کوئی حد نہیں۔ جیتنا ایک موقع ہے، ضمانت نہیں۔ ڈرا کی تاریخ: بعد میں اعلان کی جائے گی۔",
   ].join("\n\n"),
 } as const

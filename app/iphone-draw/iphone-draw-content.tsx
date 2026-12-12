@@ -2,9 +2,11 @@
 
 /**
  * Public, shareable iPhone 17 Pro Max draw offer page. Anyone can open
- * it without login (e.g. from a WhatsApp share). The live N/10 count
- * comes from GET /api/draw/status; if that fails we show neutral copy
- * instead of a wrong number. Draw/gift stay live and ungated.
+ * it without login (e.g. from a WhatsApp share). Every eligible customer
+ * ($500+ total invested OR 5+ paid referrals) is entered — no cap. The
+ * live entered count comes from GET /api/draw/status; if that fails we
+ * show neutral copy instead of a wrong number. Draw/gift stay live and
+ * ungated.
  */
 import { useEffect, useState } from "react"
 import Image from "next/image"
@@ -15,15 +17,14 @@ import { useAuth } from "@/contexts/auth-context"
 import { getFirebaseAuth } from "@/lib/firebase"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { DrawShareButtons } from "@/components/draw-share-buttons"
+import { DrawProgress, type DrawProgressData } from "@/components/draw-progress"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
 interface DrawStatus {
-  level3Count: number
-  maxEntries: number
-  spotsLeft: number
+  enteredCount: number
   entered: boolean
-  rank: number | null
+  progress: DrawProgressData | null
 }
 
 export function IphoneDrawContent() {
@@ -43,7 +44,7 @@ export function IphoneDrawContent() {
         const result = await response.json().catch(() => null)
         if (!cancelled) {
           setStatus(
-            response.ok && result && typeof result.level3Count === "number" ? result : null,
+            response.ok && result && typeof result.enteredCount === "number" ? result : null,
           )
         }
       } catch {
@@ -63,10 +64,6 @@ export function IphoneDrawContent() {
     { title: t.draw.step4Title, text: t.draw.step4Text },
   ]
 
-  const filledPercent = status
-    ? Math.min(100, Math.max(0, (status.level3Count / status.maxEntries) * 100))
-    : 0
-
   return (
     <article className="mx-auto w-full max-w-4xl space-y-8">
       <header className="overflow-hidden rounded-3xl border border-[#C9A227]/40 bg-gradient-to-br from-[#052E28] via-[#0B2E26] to-[#052E28] text-white">
@@ -81,37 +78,21 @@ export function IphoneDrawContent() {
               <div className="mt-5">
                 <p className="text-sm text-white/80">
                   <span className="text-base font-bold text-[#E8C15A]">
-                    {status.level3Count}/{status.maxEntries}
-                  </span>{" "}
-                  {t.draw.spotsFilled}
-                  {" · "}
-                  {status.spotsLeft > 0
-                    ? `${status.spotsLeft} ${t.draw.spotsLeft}`
-                    : t.draw.spotsFull}
+                    {t.draw.enteredCount.replace("{count}", String(status.enteredCount))}
+                  </span>
                 </p>
-                <div
-                  className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white/15"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={status.maxEntries}
-                  aria-valuenow={Math.min(status.level3Count, status.maxEntries)}
-                  aria-label={`${status.level3Count}/${status.maxEntries} ${t.draw.spotsFilled}`}
-                >
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] motion-safe:transition-[width] motion-safe:duration-500"
-                    style={{ width: `${filledPercent}%` }}
-                  />
-                </div>
-                <p className="mt-2 text-xs text-white/60">{t.draw.level3Explained}</p>
+                <p className="mt-2 text-xs text-white/60">{t.draw.eligibilityExplained}</p>
               </div>
             ) : (
-              <p className="mt-5 text-sm text-white/80">{t.draw.level3Required}</p>
+              <p className="mt-5 text-sm text-white/80">{t.draw.eligibilityRequired}</p>
             )}
 
             {status?.entered ? (
               <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-400/20 px-3 py-1.5 text-sm font-semibold text-emerald-300">
                 <Smartphone className="h-4 w-4" aria-hidden="true" /> {t.draw.entered}
               </p>
+            ) : status?.progress ? (
+              <DrawProgress progress={status.progress} />
             ) : null}
 
             <p className="mt-3 text-xs text-white/60">{t.draw.drawDateTba}</p>

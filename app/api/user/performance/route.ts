@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
 import { getActiveReferrals } from "@/lib/server-active-referrals"
-import { getDrawStatus } from "@/lib/draw"
+import { drawProgressFor, getDrawStatus } from "@/lib/draw"
 import { GIFT_TIERS } from "@/lib/gifts"
 
 export const runtime = "nodejs"
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
       claims[giftId] = { status: String(data.status || "pending") }
     })
 
-    const enteredEntry = draw.entered.find((entry) => entry.userId === uid)
+    const drawProgress = drawProgressFor(draw, uid)
     const gifts = GIFT_TIERS.map((tier) => ({
       ...tier,
       unlocked: referrals.active >= tier.referralsRequired,
@@ -83,10 +83,9 @@ export async function GET(request: NextRequest) {
       referralEarnings: bonusTotals,
       gifts,
       draw: {
-        level3Count: draw.level3Count,
-        maxEntries: draw.maxEntries,
-        entered: Boolean(enteredEntry),
-        rank: enteredEntry ? draw.entered.indexOf(enteredEntry) + 1 : null,
+        enteredCount: draw.enteredCount,
+        entered: drawProgress.entered,
+        progress: drawProgress,
       },
     })
   } catch (error: any) {

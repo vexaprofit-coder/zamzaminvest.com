@@ -1,76 +1,125 @@
 /**
- * Zamzam Invest — iPhone lucky draw entry computation (2026-12-04, item I).
- * Server-side only (Admin SDK). Used by GET /api/draw/status and
- * GET /api/user/performance.
+ * Zamzam Invest — iPhone lucky draw entry computation (2026-12-04, item I;
+ * eligibility changed 2026-12-12 by owner decision). Server-side only
+ * (Admin SDK). Used by GET /api/draw/status and GET /api/user/performance.
  *
- * Entry rule: the FIRST 10 Level 3 customers are entered. Level 3 =
- * total invested (active + completed investments) >= $10,000. A user's
- * "reached Level 3" date is the createdAt of the investment that first
- * pushed their cumulative total to $10,000+ (investments sorted by
- * createdAt). Users are ordered by that date; the first 10 are entered.
- * Count = number of Level 3 users (may exceed 10; the display caps at
- * "N/10").
+ * Entry rule: EVERY eligible customer is entered automatically — there is
+ * no cap and no first-come ordering, so no entry date is computed.
+ * Eligible = either of:
+ *   - total invested >= $500, summed over investments with status
+ *     "active" or "completed" (same basis as the investor levels), OR
+ *   - >= 5 active referrals, where an active referral is a referred user
+ *     with an activated investment (status active/completed) — the same
+ *     definition as the gift ladder (lib/server-active-referrals.ts).
+ * This replaced the old capped Level 3 ($10,000+) rule;
+ * anyone who qualified under it still qualifies via the $500 path.
+ *
+ * Method / query cost: two collection reads, same scale as the previous
+ * implementation (which read all active/completed investments plus all
+ * users): (1) investments where status in [active, completed], selecting
+ * only userId + amount; (2) referrals, selecting only referrerId +
+ * referredUserId. Everything else is in-memory aggregation, so the
+ * signed-in user's progress comes from the same pass — no extra queries.
+ *
+ * Counting details: active referrals are counted as DISTINCT referred
+ * users (duplicate referral docs for the same person count once, and a
+ * self-referral never counts). The gift-ladder helper counts referral
+ * docs, so in the presence of duplicate docs the draw progress can read
+ * one lower than the gift count; distinct people is the defensible basis
+ * for "5 paid referrals".
  */
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
+import { IPHONE_DRAW } from "@/lib/gifts"
 
-export interface DrawEntry {
-  userId: string
-  email: string
-  reachedLevel3At: number
+export interface DrawProgress {
+  /** Total invested over active + completed investments. */
+  totalInvested: number
+  investedRequired: number
+  /** Distinct referred users with an activated investment. */
+  activeReferrals: number
+  activeReferralsRequired: number
+  /** True when either threshold is met — the user is in the draw. */
+  entered: boolean
 }
 
 export interface DrawStatus {
-  level3Count: number
-  maxEntries: number
-  entered: DrawEntry[]
+  /** Total number of eligible (entered) customers. No cap. */
+  enteredCount: number
+  /** Per-user progress for every user seen in investments/referrals. */
+  progressByUser: Map<string, DrawProgress>
 }
 
-const toMillis = (value: any): number => {
-  if (!value) return 0
-  if (typeof value?.toMillis === "function") return value.toMillis()
-  if (value?.seconds) return value.seconds * 1000
-  const parsed = new Date(value).getTime()
-  return Number.isFinite(parsed) ? parsed : 0
-}
+const emptyProgress = (): DrawProgress => ({
+  totalInvested: 0,
+  investedRequired: IPHONE_DRAW.investedRequired,
+  activeReferrals: 0,
+  activeReferralsRequired: IPHONE_DRAW.activeReferralsRequired,
+  entered: false,
+})
+
+/** Progress for a user with no investments/referrals on record. */
+export const drawProgressFor = (draw: DrawStatus, userId: string): DrawProgress =>
+  draw.progressByUser.get(userId) ?? emptyProgress()
 
 export const getDrawStatus = async (): Promise<DrawStatus> => {
   const { db } = ensureAdminInitialized()
-  const snap = await db
-    .collection("investments")
-    .where("status", "in", ["active", "completed"])
-    .get()
+  const [invSnap, refSnap] = await Promise.all([
+    db
+      .collection("investments")
+      .where("status", "in", ["active", "completed"])
+      .select("userId", "amount")
+      .get(),
+    db.collection("referrals").select("referrerId", "referredUserId").get(),
+  ])
 
-  const byUser = new Map<string, { amount: number; createdAt: number }[]>()
-  snap.docs.forEach((docSnap) => {
+  const progressByUser = new Map<string, DrawProgress>()
+  const progressFor = (userId: string): DrawProgress => {
+    let progress = progressByUser.get(userId)
+    if (!progress) {
+      progress = emptyProgress()
+      progressByUser.set(userId, progress)
+    }
+    return progress
+  }
+
+  // $500 path + the set of users who have an activated investment.
+  const investedUserIds = new Set<string>()
+  invSnap.docs.forEach((docSnap) => {
     const data = docSnap.data() || {}
     const userId = String(data.userId || "")
     if (!userId) return
     const amount = Number(data.amount || 0)
     if (!Number.isFinite(amount) || amount <= 0) return
-    const list = byUser.get(userId) ?? []
-    list.push({ amount, createdAt: toMillis(data.createdAt) })
-    byUser.set(userId, list)
+    investedUserIds.add(userId)
+    progressFor(userId).totalInvested += amount
   })
 
-  const usersSnap = await db.collection("users").select("email").get()
-  const emailById = new Map<string, string>()
-  usersSnap.docs.forEach((docSnap) => {
-    emailById.set(docSnap.id, String((docSnap.data() || {}).email || ""))
-  })
-
-  const reached: DrawEntry[] = []
-  byUser.forEach((investments, userId) => {
-    investments.sort((a, b) => a.createdAt - b.createdAt)
-    let cumulative = 0
-    for (const inv of investments) {
-      cumulative += inv.amount
-      if (cumulative >= 10000) {
-        reached.push({ userId, email: emailById.get(userId) || "", reachedLevel3At: inv.createdAt })
-        break
-      }
+  // 5-active-referrals path: distinct referred users who invested.
+  const activeReferredByReferrer = new Map<string, Set<string>>()
+  refSnap.docs.forEach((docSnap) => {
+    const data = docSnap.data() || {}
+    const referrerId = String(data.referrerId || "")
+    const referredUserId = String(data.referredUserId || "")
+    if (!referrerId || !referredUserId || referrerId === referredUserId) return
+    if (!investedUserIds.has(referredUserId)) return
+    let referred = activeReferredByReferrer.get(referrerId)
+    if (!referred) {
+      referred = new Set<string>()
+      activeReferredByReferrer.set(referrerId, referred)
     }
+    referred.add(referredUserId)
+  })
+  activeReferredByReferrer.forEach((referred, referrerId) => {
+    progressFor(referrerId).activeReferrals = referred.size
   })
 
-  reached.sort((a, b) => a.reachedLevel3At - b.reachedLevel3At)
-  return { level3Count: reached.length, maxEntries: 10, entered: reached.slice(0, 10) }
+  let enteredCount = 0
+  progressByUser.forEach((progress) => {
+    progress.entered =
+      progress.totalInvested >= IPHONE_DRAW.investedRequired ||
+      progress.activeReferrals >= IPHONE_DRAW.activeReferralsRequired
+    if (progress.entered) enteredCount += 1
+  })
+
+  return { enteredCount, progressByUser }
 }

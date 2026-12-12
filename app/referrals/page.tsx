@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Check, Copy, Gift, Share2, Users } from "lucide-react"
+import { Check, Copy, Gift, Share2, Smartphone, Users } from "lucide-react"
 
 import { PageShell } from "@/components/ui/page-shell"
 import { RowsSkeleton, StatCardsSkeleton } from "@/components/ui/page-skeletons"
@@ -27,6 +27,8 @@ import { formatCurrency, formatDate } from "@/lib/formatting"
 import { LevelLadder } from "@/components/level-ladder"
 import { getUserInvestments } from "@/lib/investment-service"
 import { levelTotalInvested } from "@/lib/levels"
+import { getFirebaseAuth } from "@/lib/firebase"
+import { DrawProgress, type DrawProgressData } from "@/components/draw-progress"
 
 export default function ReferralsPage() {
   const { user, loading: authLoading } = useAuth()
@@ -38,6 +40,7 @@ export default function ReferralsPage() {
   const [bonusTotals, setBonusTotals] = useState<ReferralBonusTotals | null>(null)
   const [loading, setLoading] = useState(true)
   const [totalInvested, setTotalInvested] = useState(0)
+  const [draw, setDraw] = useState<{ entered: boolean; progress: DrawProgressData | null } | null>(null)
   const { t } = useZamzamLanguage()
 
   // The link comes from the auth user, not Firestore — but older user docs
@@ -75,6 +78,24 @@ export default function ReferralsPage() {
     getReferralBonusTotals(uid)
       .then(setBonusTotals)
       .catch((error) => console.error("Failed to load referral bonus totals:", error))
+    // iPhone draw guide progress (2026-12-12): exact server numbers from
+    // the same endpoint as the homepage promo; failure just hides the
+    // entered badge and falls back to page data for the progress bars.
+    void (async () => {
+      try {
+        const auth = getFirebaseAuth()
+        const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+        const response = await fetch("/api/draw/status", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
+        const result = await response.json().catch(() => null)
+        if (response.ok && result) {
+          setDraw({ entered: result.entered === true, progress: result.progress ?? null })
+        }
+      } catch {
+        // Guide copy still renders without live progress.
+      }
+    })()
     // Level ladder (2026-12-04, item I2): the upgrade path lives here too.
     getUserInvestments(uid)
       .then((inv) => setTotalInvested(levelTotalInvested(inv as { amount?: unknown; status?: string }[])))
@@ -137,6 +158,51 @@ export default function ReferralsPage() {
             <p className="font-medium text-foreground">{t.referrals.ratesTitle}</p>
             <p className="mt-1">{t.referrals.ratesText}</p>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* iPhone draw guide (2026-12-12, owner request): two ways to enter —
+          $500+ total invested OR 5 paid referrals. Every eligible customer
+          is entered; no cap. */}
+      <Card className="border border-[#C9A227]/40 bg-card/85">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Smartphone className="h-5 w-5 text-[#C9A227]" /> {t.draw.guideTitle}
+          </CardTitle>
+          <CardDescription>{t.draw.guideText}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-border/60 bg-muted/20 p-4">
+              <p className="font-semibold">{t.draw.guideInvestTitle}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t.draw.guideInvestText}</p>
+            </div>
+            <div className="rounded-2xl border border-border/60 bg-muted/20 p-4">
+              <p className="font-semibold">{t.draw.guideReferralTitle}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t.draw.guideReferralText}</p>
+            </div>
+          </div>
+          {draw?.entered ? (
+            <p className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3 py-1.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+              <Smartphone className="h-4 w-4" /> {t.draw.entered}
+            </p>
+          ) : draw?.progress ? (
+            <DrawProgress progress={draw.progress} variant="light" />
+          ) : stats ? (
+            <DrawProgress
+              variant="light"
+              progress={{
+                totalInvested,
+                investedRequired: 500,
+                activeReferrals: stats.activeReferrals,
+                activeReferralsRequired: 5,
+                entered: false,
+              }}
+            />
+          ) : null}
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href="/iphone-draw">{t.draw.viewOffer}</Link>
+          </Button>
         </CardContent>
       </Card>
 

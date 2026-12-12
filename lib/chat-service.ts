@@ -306,17 +306,19 @@ export const loadChatSnapshot = async (userId: string): Promise<ChatSnapshot> =>
     level: levelInfo.level,
     amountToNextLevel: levelInfo.amountToNext,
     nextLevel: levelInfo.level >= 3 ? null : levelInfo.level + 1,
-    drawLevel3Count: perf.drawLevel3Count,
+    drawEnteredCount: perf.drawEnteredCount,
     drawEntered: perf.drawEntered,
-    drawRank: perf.drawRank,
+    drawTotalInvested: perf.drawTotalInvested,
+    drawActiveReferrals: perf.drawActiveReferrals,
   }
 }
 
 const PERF_DEFAULTS = {
   activeReferrals: 0,
-  drawLevel3Count: null as number | null,
+  drawEnteredCount: null as number | null,
   drawEntered: false,
-  drawRank: null as number | null,
+  drawTotalInvested: null as number | null,
+  drawActiveReferrals: null as number | null,
 }
 
 /**
@@ -343,9 +345,17 @@ const loadPerformanceExtras = async (
         if (data && typeof data === "object") {
           return {
             activeReferrals: Number(data.activeReferrals || 0),
-            drawLevel3Count: typeof data.draw?.level3Count === "number" ? data.draw.level3Count : null,
+            drawEnteredCount:
+              typeof data.draw?.enteredCount === "number" ? data.draw.enteredCount : null,
             drawEntered: data.draw?.entered === true,
-            drawRank: typeof data.draw?.rank === "number" ? data.draw.rank : null,
+            drawTotalInvested:
+              typeof data.draw?.progress?.totalInvested === "number"
+                ? data.draw.progress.totalInvested
+                : null,
+            drawActiveReferrals:
+              typeof data.draw?.progress?.activeReferrals === "number"
+                ? data.draw.progress.activeReferrals
+                : null,
           }
         }
       }
@@ -355,16 +365,17 @@ const loadPerformanceExtras = async (
       getReferralStats(userId).catch(() => null),
       fetch("/api/draw/status").catch(() => null),
     ])
-    let drawLevel3Count: number | null = null
+    let drawEnteredCount: number | null = null
     if (drawRes?.ok) {
       const draw = await drawRes.json().catch(() => null)
-      if (draw && typeof draw.level3Count === "number") drawLevel3Count = draw.level3Count
+      if (draw && typeof draw.enteredCount === "number") drawEnteredCount = draw.enteredCount
     }
     return {
       activeReferrals: stats?.activeReferrals ?? 0,
-      drawLevel3Count,
+      drawEnteredCount,
       drawEntered: false,
-      drawRank: null,
+      drawTotalInvested: null,
+      drawActiveReferrals: null,
     }
   } catch {
     return fallback

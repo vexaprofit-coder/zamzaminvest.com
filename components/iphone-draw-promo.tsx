@@ -2,10 +2,11 @@
 
 /**
  * Zamzam Invest — iPhone lucky draw promo (2026-12-04, item I).
- * Homepage section: the first 10 Level 3 customers are entered
- * automatically to win an iPhone 17 Pro Max. The live count (N/10) comes
- * from GET /api/draw/status; when signed in, the same call says whether
- * THIS user is entered. Draw date: to be announced.
+ * Homepage section: every eligible customer ($500+ total invested OR
+ * 5+ paid referrals) is entered automatically to win a Cosmic Orange
+ * iPhone 17 Pro Max — no entry cap. The live entered count comes from
+ * GET /api/draw/status; when signed in, the same call says whether THIS
+ * user is entered and their progress. Draw date: to be announced.
  */
 import { useEffect, useState } from "react"
 import Image from "next/image"
@@ -17,14 +18,13 @@ import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { DrawShareButtons } from "@/components/draw-share-buttons"
+import { DrawProgress, type DrawProgressData } from "@/components/draw-progress"
 import { Smartphone } from "lucide-react"
 
 interface DrawStatus {
-  level3Count: number
-  maxEntries: number
-  spotsLeft: number
+  enteredCount: number
   entered: boolean
-  rank: number | null
+  progress: DrawProgressData | null
 }
 
 export function IphoneDrawPromo() {
@@ -63,19 +63,14 @@ export function IphoneDrawPromo() {
             <p className="mt-3 text-sm leading-relaxed text-white/75">
               {status ? (
                 <>
-                  {t.draw.countSoFar}:{" "}
                   <span className="font-semibold text-white">
-                    {status.level3Count}/{status.maxEntries}
+                    {t.draw.enteredCount.replace("{count}", String(status.enteredCount))}
                   </span>
                   {" · "}
-                  {status.spotsLeft > 0
-                    ? `${status.spotsLeft} ${t.draw.spotsLeft}`
-                    : t.draw.entered}
-                  {" · "}
-                  {t.draw.level3Explained}
+                  {t.draw.eligibilityExplained}
                 </>
               ) : (
-                t.draw.level3Required
+                t.draw.eligibilityRequired
               )}
             </p>
             {status?.entered ? (
@@ -84,6 +79,9 @@ export function IphoneDrawPromo() {
               </p>
           ) : status && user ? (
               <p className="mt-3 text-sm text-white/75">{t.draw.notEntered}</p>
+            ) : null}
+            {status?.progress && !status.entered ? (
+              <DrawProgress progress={status.progress} />
             ) : null}
             <p className="mt-2 text-xs text-white/60">{t.draw.drawDateTba}</p>
             <div className="mt-5 flex flex-wrap gap-2">

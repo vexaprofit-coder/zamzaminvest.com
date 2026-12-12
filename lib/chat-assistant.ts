@@ -47,12 +47,14 @@ export type ChatSnapshot = {
   amountToNextLevel: number
   /** Next level number, null at the top level. */
   nextLevel: number | null
-  /** iPhone draw: Level 3 customers so far (null = live count unavailable). */
-  drawLevel3Count: number | null
-  /** True when this user is one of the first 10 Level 3 customers. */
+  /** iPhone draw: customers entered so far (null = live count unavailable). */
+  drawEnteredCount: number | null
+  /** True when this user is eligible ($500+ invested or 5+ paid referrals). */
   drawEntered: boolean
-  /** Rank among the first 10 Level 3 customers, null when not entered. */
-  drawRank: number | null
+  /** Draw-basis total invested (active + completed), null if unavailable. */
+  drawTotalInvested: number | null
+  /** Draw-basis active referrals, null if unavailable. */
+  drawActiveReferrals: number | null
 }
 
 export type ChatLang = "en" | "ar" | "ur"
@@ -77,8 +79,7 @@ export type ChatTemplates = {
   allGiftsLine: string
   iphoneReply: string
   drawEnteredLine: string
-  drawFullLine: string
-  drawNeedLevelLine: string
+  drawProgressLine: string
   drawStatusUnknownLine: string
   tiersReply: string
   levelsReply: string
@@ -278,16 +279,15 @@ export const generateAssistantReply = (
     }
     case "iphone": {
       let drawLine: string
-      if (snapshot.drawLevel3Count === null) {
+      if (snapshot.drawEnteredCount === null) {
         drawLine = t.drawStatusUnknownLine
       } else if (snapshot.drawEntered) {
-        drawLine = fill(t.drawEnteredLine, { count: String(snapshot.drawLevel3Count) })
-      } else if (snapshot.level >= 3) {
-        drawLine = fill(t.drawFullLine, { count: String(snapshot.drawLevel3Count) })
+        drawLine = fill(t.drawEnteredLine, { count: String(snapshot.drawEnteredCount) })
       } else {
-        drawLine = fill(t.drawNeedLevelLine, {
-          level: String(snapshot.level),
-          count: String(snapshot.drawLevel3Count),
+        drawLine = fill(t.drawProgressLine, {
+          invested: fmtUsd(snapshot.drawTotalInvested ?? snapshot.investedTotal),
+          activeReferrals: String(snapshot.drawActiveReferrals ?? snapshot.activeReferrals),
+          count: String(snapshot.drawEnteredCount),
         })
       }
       return fill(t.iphoneReply, { drawLine })
