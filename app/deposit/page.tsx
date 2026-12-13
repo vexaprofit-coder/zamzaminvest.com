@@ -6,7 +6,7 @@ import Image from "next/image"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { addDoc, collection, doc, getDoc, getDocs, query, where } from "firebase/firestore"
-import { AlertTriangle, CheckCircle, Clock, Copy, Info, RefreshCw, Wallet, XCircle } from "lucide-react"
+import { AlertTriangle, Check, CheckCircle, ClipboardPaste, Clock, Copy, Info, Loader2, MessageCircle, RefreshCw, Wallet, XCircle } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,7 +19,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { db, getFirebaseAuth } from "@/lib/firebase"
 import { formatCurrency, formatDate } from "@/lib/formatting"
-import { ZAMZAM_DEPOSIT, ZAMZAM_PROGRAMME, getZamzamTrc20Wallet, isZamzamTrc20WalletConfigured } from "@/lib/zamzam-config"
+import { ZAMZAM_DEPOSIT, getZamzamTrc20Wallet, isZamzamTrc20WalletConfigured } from "@/lib/zamzam-config"
 
 /**
  * TRC20 wallet — SINGLE SOURCE OF TRUTH.
@@ -88,6 +88,7 @@ const DepositPage = () => {
   const [verifyTxids, setVerifyTxids] = useState<Record<string, string>>({})
   const [verifyingId, setVerifyingId] = useState<string | null>(null)
   const [verifyMessages, setVerifyMessages] = useState<Record<string, { ok: boolean; text: string }>>({})
+  const [submittedBanner, setSubmittedBanner] = useState<{ ok: boolean; text: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -180,18 +181,24 @@ const DepositPage = () => {
     try {
       await navigator.clipboard.writeText(TRC20_WALLET_ADDRESS)
       setCopied(true)
-      toast({
-        title: "Copied",
-        description: "TRC20 address copied to clipboard.",
-        duration: 2000,
-      })
+      toast({ title: t.deposit.copiedToast, duration: 2000 })
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast({
-        title: "Copy failed",
-        description: "Please copy the address manually.",
-        variant: "destructive",
-      })
+      toast({ title: t.deposit.copyFailedToast, variant: "destructive" })
+    }
+  }
+
+  const pasteTransactionId = async () => {
+    try {
+      const text = await navigator.clipboard.readText()
+      const match = text.match(/[0-9a-fA-F]{64}/)
+      if (match) {
+        setTransactionId(match[0])
+      } else {
+        toast({ title: t.deposit.pasteTxFailed, variant: "destructive" })
+      }
+    } catch {
+      toast({ title: t.deposit.pasteTxFailed, variant: "destructive" })
     }
   }
 
@@ -258,11 +265,7 @@ const DepositPage = () => {
     setLoading(true)
 
     if (!isWalletConfigured) {
-      toast({
-        title: "Wallet not configured",
-        description: "The Zamzam Invest TRC20 wallet address is misconfigured. Please contact support.",
-        variant: "destructive",
-      })
+      toast({ title: t.deposit.walletMisconfigured, variant: "destructive" })
       setLoading(false)
       return
     }
@@ -279,8 +282,7 @@ const DepositPage = () => {
 
     if (!amountIsValid) {
       toast({
-        title: "Amount too low",
-        description: `Minimum deposit amount is ${formatCurrency(minDepositUsdt)}.`,
+        title: t.deposit.amountTooLow.replace("{min}", formatCurrency(minDepositUsdt)),
         variant: "destructive",
       })
       setLoading(false)
@@ -331,9 +333,11 @@ const DepositPage = () => {
         verifyStatus = result.status
         const text = verifyStatusText(result.status, result.reason)
         setVerifyMessages((prev) => ({ ...prev, [depositRef.id]: { ok: result.status === "approved", text } }))
+        setSubmittedBanner({ ok: result.status === "approved", text })
         toast({ title: text, duration: 6000 })
       } catch {
         setVerifyMessages((prev) => ({ ...prev, [depositRef.id]: { ok: false, text: t.deposit.autoRetry } }))
+        setSubmittedBanner({ ok: false, text: t.deposit.autoRetry })
         toast({ title: t.deposit.autoRetry, duration: 6000 })
       }
 
@@ -367,11 +371,7 @@ const DepositPage = () => {
       }
     } catch (error) {
       console.error("Error creating deposit:", error)
-      toast({
-        title: "Submission failed",
-        description: "Please try again in a moment.",
-        variant: "destructive",
-      })
+      toast({ title: t.deposit.submitFailedToast, variant: "destructive" })
     } finally {
       setLoading(false)
     }
@@ -400,31 +400,44 @@ const DepositPage = () => {
       description={t.user.depositSubtitle}
       className="max-w-6xl"
     >
-      <div className="grid gap-3 md:grid-cols-3">
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">{t.deposit.minLabel}</p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(minDepositUsdt)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.deposit.minHint}</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">{t.deposit.networkLabel}</p>
-            <p className="mt-2 text-2xl font-semibold">TRC20</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.deposit.networkHint}</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">{t.deposit.investMinLabel}</p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(ZAMZAM_PROGRAMME.minInvestUsdt)} USDT</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.deposit.investMinHint}</p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* One obvious path: send -> transaction ID -> submit. */}
+      <ol className="mb-6 grid grid-cols-3 gap-2" aria-label="Deposit steps">
+        {[
+          { label: t.deposit.flowSend, done: amountIsValid },
+          { label: t.deposit.flowTx, done: txidIsValid },
+          { label: t.deposit.flowSubmit, done: formReady },
+        ].map((step, i) => (
+          <li
+            key={step.label}
+            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-full border-2 px-2 py-2 text-center text-xs font-semibold sm:text-sm ${
+              step.done
+                ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : "border-border bg-card/80 text-muted-foreground"
+            }`}
+          >
+            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${step.done ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground"}`}>
+              {step.done ? <Check className="h-3 w-3" /> : i + 1}
+            </span>
+            <span className="truncate">{step.label}</span>
+          </li>
+        ))}
+      </ol>
 
-      <form onSubmit={handleSubmit} className="mt-6 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+      {submittedBanner ? (
+        <div
+          role="status"
+          className={`mb-6 flex items-start gap-3 rounded-2xl border-2 p-4 text-sm font-medium ${
+            submittedBanner.ok
+              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+              : "border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+          }`}
+        >
+          {submittedBanner.ok ? <CheckCircle className="mt-0.5 h-5 w-5 shrink-0" /> : <Clock className="mt-0.5 h-5 w-5 shrink-0" />}
+          <p>{submittedBanner.text}</p>
+        </div>
+      ) : null}
+
+      <form onSubmit={handleSubmit} className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <div className="space-y-6">
           <Card className="overflow-hidden border border-border/70 bg-card/85 shadow-lg">
             <CardHeader className="border-b border-border/60 bg-muted/20">
@@ -454,7 +467,8 @@ const DepositPage = () => {
                       <Input
                         value={TRC20_WALLET_ADDRESS}
                         readOnly
-                        className={`h-12 font-mono text-[11px] sm:text-xs ${DEPOSIT_INPUT_CLASS}`}
+                        dir="ltr"
+                        className={`h-12 text-left font-mono text-[11px] sm:text-xs ${DEPOSIT_INPUT_CLASS}`}
                       />
                       <Button
                         type="button"
@@ -468,9 +482,7 @@ const DepositPage = () => {
                       </Button>
                     </div>
                     {!isWalletConfigured ? (
-                      <p className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
-                        Wallet address misconfigured — please contact support before sending.
-                      </p>
+                      <p className="mt-2 text-sm font-medium text-destructive">{t.deposit.walletMisconfigured}</p>
                     ) : null}
                   </div>
 
@@ -478,20 +490,27 @@ const DepositPage = () => {
                     <Label htmlFor="amount" className="text-base font-semibold">
                       {t.deposit.amountLabel}
                     </Label>
+                    <div className="relative mt-2">
+                      <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-lg font-semibold text-muted-foreground">$</span>
                     <Input
                       id="amount"
                       type="number"
+                      inputMode="decimal"
                       min={minDepositUsdt}
                       step="0.01"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
                       placeholder={`Minimum $${minDepositUsdt}`}
                       disabled={!isWalletConfigured}
-                      className={`mt-2 h-12 text-lg font-semibold ${DEPOSIT_INPUT_CLASS}`}
+                      aria-invalid={amount !== "" && !amountIsValid}
+                      className={`h-12 ps-8 text-lg font-semibold ${DEPOSIT_INPUT_CLASS}`}
                     />
+                    </div>
                     <p className="mt-2 text-sm text-muted-foreground">{t.deposit.amountHint}</p>
                     {amount && !amountIsValid ? (
-                      <p className="mt-2 text-sm text-destructive">Enter at least {formatCurrency(minDepositUsdt)} to continue.</p>
+                      <p className="mt-2 text-sm font-medium text-destructive">
+                        {t.deposit.amountTooLow.replace("{min}", formatCurrency(minDepositUsdt))}
+                      </p>
                     ) : null}
                   </div>
 
@@ -523,6 +542,7 @@ const DepositPage = () => {
                 <Label htmlFor="transactionId" className="text-base font-semibold">
                   {t.deposit.txLabel}
                 </Label>
+                <div className="mt-2 flex gap-2">
                 <Input
                   id="transactionId"
                   value={transactionId}
@@ -532,15 +552,31 @@ const DepositPage = () => {
                   required
                   aria-invalid={transactionId.trim() !== "" && !txidIsValid}
                   disabled={!isWalletConfigured}
-                  className={`mt-2 h-12 font-mono text-sm ${DEPOSIT_INPUT_CLASS}`}
+                  className={`h-12 flex-1 font-mono text-sm ${DEPOSIT_INPUT_CLASS}`}
                 />
+                <Button type="button" variant="outline" onClick={() => void pasteTransactionId()} className="h-12 shrink-0 px-4 text-sm font-semibold">
+                  <ClipboardPaste className="h-4 w-4" />
+                  <span className="ms-1.5">{t.deposit.pasteTxBtn}</span>
+                </Button>
+                </div>
                 <div className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
                   <Info className="mt-0.5 h-4 w-4 shrink-0" />
                   <p>{t.deposit.txHint}</p>
                 </div>
-                {transactionId.trim() !== "" && !txidIsValid ? (
-                  <p className="mt-2 text-sm text-destructive">{t.deposit.autoInvalidTxid}</p>
-                ) : null}
+                <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+                  {txidIsValid ? (
+                    <p className="flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle className="h-4 w-4" /> {t.deposit.txValid}
+                    </p>
+                  ) : transactionId.trim() !== "" ? (
+                    <p className="font-medium text-destructive">{t.deposit.autoInvalidTxid}</p>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground" dir="ltr">
+                    {transactionId.trim().length}/64
+                  </span>
+                </div>
               </div>
 
             </CardContent>
@@ -552,23 +588,25 @@ const DepositPage = () => {
               <CardDescription className="text-base">{t.deposit.step3Text}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 p-5 sm:p-6">
-              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
-                <div className="flex items-center justify-between">
+              <div className="divide-y divide-border/60 rounded-2xl border border-border/70 bg-muted/30">
+                <div className="flex items-center justify-between gap-3 p-4">
                   <span className="text-base text-muted-foreground">{t.deposit.summaryAmount}</span>
-                  <span className="text-lg font-semibold">{amountIsValid ? `${formatCurrency(depositAmount)} USDT` : t.deposit.summaryPending}</span>
+                  <span className="flex items-center gap-1.5 text-lg font-semibold">
+                    {amountIsValid ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : null}
+                    {amountIsValid ? `${formatCurrency(depositAmount)} USDT` : t.deposit.summaryPending}
+                  </span>
                 </div>
-              </div>
-              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3 p-4">
                   <span className="text-base text-muted-foreground">{t.deposit.summaryNetwork}</span>
                   <span className="text-lg font-semibold">TRC20</span>
                 </div>
-              </div>
-              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center justify-between gap-3 p-4">
                   <span className="text-base text-muted-foreground">{t.deposit.summaryTx}</span>
-                  <span className="max-w-[180px] truncate font-mono text-xs sm:max-w-[240px]">
-                    {transactionId.trim() || t.deposit.summaryPending}
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {txidIsValid ? <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" /> : null}
+                    <span className="max-w-[160px] truncate font-mono text-xs sm:max-w-[220px]" dir="ltr">
+                      {transactionId.trim() || t.deposit.summaryPending}
+                    </span>
                   </span>
                 </div>
               </div>
@@ -583,13 +621,23 @@ const DepositPage = () => {
                 </div>
               </div>
 
-              <Button type="submit" disabled={!formReady || loading} className="h-12 w-full text-base font-semibold">
+              <Button type="submit" disabled={!formReady || loading} className="h-14 w-full text-lg font-bold shadow-md">
+                {loading ? <Loader2 className="me-2 h-5 w-5 animate-spin" /> : null}
                 {loading ? t.deposit.submittingBtn : t.deposit.submitBtn}
               </Button>
+              <p className="text-center text-sm text-muted-foreground" role="status">
+                {!amountIsValid
+                  ? t.deposit.needAmount.replace("{min}", formatCurrency(minDepositUsdt))
+                  : !txidIsValid
+                    ? t.deposit.needTx
+                    : t.deposit.readyToSubmit}
+              </p>
+              <p className="flex items-start justify-center gap-1.5 text-center text-sm text-muted-foreground">
+                <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{t.deposit.supportHint}</span>
+              </p>
               {!isWalletConfigured ? (
-                <p className="text-center text-xs text-muted-foreground">
-                  The deposit wallet is misconfigured — please contact support before sending.
-                </p>
+                <p className="text-center text-sm font-medium text-destructive">{t.deposit.walletMisconfigured}</p>
               ) : null}
             </CardContent>
           </Card>
@@ -605,7 +653,7 @@ const DepositPage = () => {
           </div>
           <Button
             variant="ghost"
-            size="sm"
+            className="h-11 shrink-0 px-3"
             disabled={historyRefreshing}
             onClick={() => {
               setHistoryRefreshing(true)
@@ -621,7 +669,9 @@ const DepositPage = () => {
             <RowsSkeleton count={3} />
           ) : history.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center">
-              <p className="text-sm text-muted-foreground">{t.user.noDeposits}</p>
+              <Wallet className="mx-auto h-8 w-8 text-muted-foreground" />
+              <p className="mt-2 font-medium">{t.user.noDeposits}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t.deposit.emptyHistoryHint}</p>
             </div>
           ) : (
             history.slice(0, 8).map((d) => {
@@ -641,15 +691,32 @@ const DepositPage = () => {
                     <p className="font-semibold">{formatCurrency(Number(d.amount || 0))} USDT</p>
                     <p className="text-xs text-muted-foreground">
                       {formatDate(d.createdAt ?? d.submittedAt)} · {d.method || "TRC20"}
-                      {d.transactionId ? ` · ${String(d.transactionId).slice(0, 18)}…` : ""}
+                      {d.transactionId ? (
+                        <>
+                          {" · "}
+                          <span dir="ltr" className="font-mono">{String(d.transactionId).slice(0, 18)}…</span>
+                        </>
+                      ) : null}
                     </p>
+                    {d.receivedAmount !== undefined && Number(d.receivedAmount) !== Number(d.amount) ? (
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {t.deposit.receivedLabel}: {formatCurrency(Number(d.receivedAmount))} USDT
+                      </p>
+                    ) : null}
                   </div>
-                  <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${DEPOSIT_STATUS_STYLE[status] || DEPOSIT_STATUS_STYLE.pending}`}>
-                    <StatusIcon className="h-3.5 w-3.5" />
-                    {statusLabel}
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {(status === "approved" || status === "completed") && d.approvalSource ? (
+                      <span className="rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                        {d.approvalSource === "auto_trc20" ? t.deposit.sourceAuto : t.deposit.sourceManual}
+                      </span>
+                    ) : null}
+                    <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${DEPOSIT_STATUS_STYLE[status] || DEPOSIT_STATUS_STYLE.pending}`}>
+                      <StatusIcon className="h-3.5 w-3.5" />
+                      {statusLabel}
+                    </span>
                   </span>
                   {status === "pending" ? (
-                    <div className="w-full space-y-2 border-t border-border/50 pt-3">
+                    <div className="w-full space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
                       <p className="text-sm font-semibold">{t.deposit.autoVerifyTitle}</p>
                       <p className="text-xs text-muted-foreground">{t.deposit.autoVerifyHint}</p>
                       <div className="flex flex-col gap-2 sm:flex-row">
@@ -666,6 +733,7 @@ const DepositPage = () => {
                           disabled={verifyingId === d.id}
                           className="h-11 shrink-0 px-4 text-sm font-semibold"
                         >
+                          {verifyingId === d.id ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
                           {verifyingId === d.id
                             ? t.deposit.autoVerifying
                             : d.txid || d.transactionId

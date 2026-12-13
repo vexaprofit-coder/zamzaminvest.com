@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/components/ui/use-toast"
 import { collection, orderBy, query, onSnapshot } from "firebase/firestore"
 import { getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase"
-import { CheckCircle, XCircle, Clock, CreditCard, User, Calendar } from "lucide-react"
+import { AlertTriangle, CheckCircle, XCircle, Clock, Copy, CreditCard, ExternalLink, User, Calendar, Zap } from "lucide-react"
 import Image from "next/image"
 import { formatCurrency, formatDateTime, pickTimelineDate } from "@/lib/formatting"
 import { getUserDirectory, type UserDirectoryEntry } from "@/lib/firestore-service"
@@ -66,6 +66,8 @@ export default function AdminDepositsPage() {
   const [notes, setNotes] = useState("")
   const [selectedScreenshot, setSelectedScreenshot] = useState<string | null>(null)
   const [userDirectory, setUserDirectory] = useState<Record<string, UserDirectoryEntry>>({})
+  const [filter, setFilter] = useState<"all" | "pending" | "review" | "auto" | "manual" | "rejected">("all")
+  const [copiedTxid, setCopiedTxid] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user) {
@@ -162,6 +164,62 @@ export default function AdminDepositsPage() {
     }
   }
 
+  const needsReview = (d: Deposit) => d.status === "pending" && d.autoVerifyFlag === "manual_review"
+  const isAuto = (d: Deposit) => d.status === "approved" && d.approvalSource === "auto_trc20"
+  const isManual = (d: Deposit) => d.status === "approved" && d.approvalSource !== "auto_trc20"
+  const toMillis = (v: any): number => {
+    if (!v) return 0
+    if (typeof v?.toMillis === "function") return v.toMillis()
+    if (typeof v?.seconds === "number") return v.seconds * 1000
+    const n = new Date(v).getTime()
+    return Number.isFinite(n) ? n : 0
+  }
+  const startOfToday = new Date().setHours(0, 0, 0, 0)
+  const counts = {
+    all: deposits.length,
+    pending: deposits.filter((d) => d.status === "pending").length,
+    review: deposits.filter(needsReview).length,
+    auto: deposits.filter(isAuto).length,
+    manual: deposits.filter(isManual).length,
+    rejected: deposits.filter((d) => d.status === "rejected").length,
+    autoToday: deposits.filter((d) => isAuto(d) && toMillis(d.processedAt) >= startOfToday).length,
+  }
+  const filtered =
+    filter === "all"
+      ? deposits
+      : filter === "pending"
+        ? deposits.filter((d) => d.status === "pending")
+        : filter === "review"
+          ? deposits.filter(needsReview)
+          : filter === "auto"
+            ? deposits.filter(isAuto)
+            : filter === "manual"
+              ? deposits.filter(isManual)
+              : deposits.filter((d) => d.status === "rejected")
+  const copyTxid = async (txid: string) => {
+    try {
+      await navigator.clipboard.writeText(txid)
+      setCopiedTxid(txid)
+      window.setTimeout(() => setCopiedTxid(null), 2000)
+    } catch {
+      toast({ title: "Copy failed", variant: "destructive" })
+    }
+  }
+  const getSourceBadge = (deposit: Deposit) =>
+    isAuto(deposit) ? (
+      <Badge className="border-emerald-600 bg-emerald-600 text-white">
+        <Zap className="w-3 h-3 mr-1" /> Auto TRC20
+      </Badge>
+    ) : deposit.status === "approved" ? (
+      <Badge variant="outline">Manual</Badge>
+    ) : needsReview(deposit) ? (
+      <Badge className="border-amber-500 bg-amber-500 text-white">
+        <AlertTriangle className="w-3 h-3 mr-1" /> Needs review
+      </Badge>
+    ) : (
+      <Badge variant="outline" className="text-amber-600 border-amber-600">Pending</Badge>
+    )
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "pending":
@@ -222,8 +280,50 @@ export default function AdminDepositsPage() {
       }
       className="max-w-6xl"
     >
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          { label: "Pending", value: counts.pending },
+          { label: "Needs manual review", value: counts.review },
+          { label: "Auto-approved today", value: counts.autoToday },
+          { label: "Auto-approved total", value: counts.auto },
+        ].map((stat) => (
+          <Card key={stat.label} className={stat.label === "Needs manual review" && stat.value > 0 ? "border-amber-500/60 bg-amber-500/10" : ""}>
+            <CardContent className="p-4">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{stat.label}</p>
+              <p className="mt-1 text-3xl font-bold">{stat.value}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Deposit filters">
+        {(
+          [
+            ["all", "All", counts.all],
+            ["pending", "Pending", counts.pending],
+            ["review", "Needs manual review", counts.review],
+            ["auto", "Auto-approved", counts.auto],
+            ["manual", "Manually approved", counts.manual],
+            ["rejected", "Rejected", counts.rejected],
+          ] as const
+        ).map(([key, label, count]) => (
+          <Button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={filter === key}
+            variant={filter === key ? "default" : "outline"}
+            onClick={() => setFilter(key)}
+            className="h-11 px-4 text-sm font-semibold"
+          >
+            {label}
+            <span className="ms-2 rounded-full bg-black/15 px-2 py-0.5 text-xs font-bold dark:bg-white/20">{count}</span>
+          </Button>
+        ))}
+      </div>
+
       <div className="grid grid-cols-1 gap-6">
-        {deposits.map((deposit) => {
+        {filtered.map((deposit) => {
           const owner = userDirectory[deposit.userId]
           const processedByUser = deposit.processedBy ? userDirectory[deposit.processedBy] : undefined
 
@@ -242,29 +342,69 @@ export default function AdminDepositsPage() {
                   </CardDescription>
                 </div>
                 <div className="text-right">
-                  {getStatusBadge(deposit.status)}
-                  <div className="text-2xl font-bold text-green-600 mt-1">{formatCurrency(deposit.amount)}</div>
+                  <div className="flex flex-wrap justify-end gap-1.5">
+                    {getSourceBadge(deposit)}
+                    {getStatusBadge(deposit.status)}
+                  </div>
+                  <div className="text-2xl font-bold text-green-600 mt-1">{formatCurrency(deposit.amount)} USDT</div>
+                  {deposit.receivedAmount !== undefined ? (
+                    <p className="text-xs text-muted-foreground">
+                      Received {formatCurrency(deposit.receivedAmount)} · Requested{" "}
+                      {formatCurrency(deposit.requestedAmount ?? deposit.amount)}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </CardHeader>
             <CardContent>
+              {needsReview(deposit) ? (
+                <div className="mb-4 flex items-start gap-3 rounded-xl border-2 border-amber-500/60 bg-amber-500/10 p-4">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <div>
+                    <p className="font-semibold text-amber-800 dark:text-amber-200">Needs manual review — auto-verify could not approve this deposit</p>
+                    <p className="mt-0.5 text-sm text-amber-800 dark:text-amber-200">
+                      Reason: {deposit.autoVerifyReason || "not recorded"}
+                      {deposit.receivedAmount !== undefined
+                        ? ` · Received on-chain ${formatCurrency(deposit.receivedAmount)} USDT vs requested ${formatCurrency(deposit.requestedAmount ?? deposit.amount)} USDT`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
               {/* User & Transaction Details in Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
                 {/* Transaction Info */}
                 <div className="space-y-3">
-                  <h4 className="font-semibold text-gray-800 border-b pb-1">Transaction Details</h4>
+                  <h4 className="font-semibold text-foreground border-b pb-1">Transaction Details</h4>
                   <div>
-                    <p className="text-xs text-gray-500">Transaction ID</p>
-                    <p className="font-mono text-sm break-all bg-gray-50 p-2 rounded">
-                      {deposit.txid || deposit.transactionId || "Not provided"}
-                    </p>
+                    <p className="text-xs text-muted-foreground">Transaction ID</p>
+                    {deposit.txid || deposit.transactionId ? (
+                      <>
+                        <p className="font-mono text-sm break-all bg-muted/50 p-2 rounded" dir="ltr">
+                          {deposit.txid || deposit.transactionId}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button type="button" variant="outline" className="h-11 px-3 text-sm" onClick={() => void copyTxid(String(deposit.txid || deposit.transactionId))}>
+                            <Copy className="w-4 h-4 mr-1.5" />
+                            {copiedTxid === (deposit.txid || deposit.transactionId) ? "Copied" : "Copy txid"}
+                          </Button>
+                          <Button type="button" variant="outline" className="h-11 px-3 text-sm" asChild>
+                            <a href={`https://tronscan.org/#/transaction/${deposit.txid || deposit.transactionId}`} target="_blank" rel="noreferrer">
+                              <ExternalLink className="w-4 h-4 mr-1.5" /> Tronscan
+                            </a>
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Not provided</p>
+                    )}
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Method</p>
+                    <p className="text-xs text-muted-foreground">Method</p>
                     <p className="text-sm font-medium">{deposit.method || "TRC20"}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Approval source</p>
+                    <p className="text-xs text-muted-foreground">Approval source</p>
                     <p className="text-sm font-medium">
                       {deposit.approvalSource === "auto_trc20"
                         ? "Auto (TRC20 verified)"
@@ -275,7 +415,7 @@ export default function AdminDepositsPage() {
                   </div>
                   {deposit.receivedAmount !== undefined && (
                     <div>
-                      <p className="text-xs text-gray-500">Received on-chain</p>
+                      <p className="text-xs text-muted-foreground">Received on-chain</p>
                       <p className="text-sm font-medium">
                         {formatCurrency(deposit.receivedAmount)} USDT
                         {deposit.requestedAmount !== undefined && deposit.requestedAmount !== deposit.receivedAmount
@@ -284,15 +424,9 @@ export default function AdminDepositsPage() {
                       </p>
                     </div>
                   )}
-                  {deposit.autoVerifyFlag === "manual_review" && deposit.status === "pending" && (
-                    <div className="rounded bg-amber-50 p-2">
-                      <p className="text-xs font-semibold text-amber-700">Auto-verify flagged for manual review</p>
-                      <p className="text-xs text-amber-700">{deposit.autoVerifyReason || "reason not recorded"}</p>
-                    </div>
-                  )}
                   <div>
-                    <p className="text-xs text-gray-500">Wallet Address</p>
-                    <p className="font-mono text-xs break-all text-gray-600">
+                    <p className="text-xs text-muted-foreground">Wallet Address</p>
+                    <p className="font-mono text-xs break-all text-muted-foreground">
                       {deposit.walletAddress || ZAMZAM_TRC20_WALLET}
                     </p>
                   </div>
@@ -300,11 +434,11 @@ export default function AdminDepositsPage() {
 
                 {/* Dates & Status */}
                 <div className="space-y-3">
-                  <h4 className="font-semibold text-gray-800 border-b pb-1">Timeline</h4>
+                  <h4 className="font-semibold text-foreground border-b pb-1">Timeline</h4>
                   <div className="flex items-center">
-                    <Calendar className="w-4 h-4 mr-2 text-gray-500" />
+                    <Calendar className="w-4 h-4 mr-2 text-muted-foreground" />
                     <div>
-                      <p className="text-xs text-gray-500">Submitted</p>
+                      <p className="text-xs text-muted-foreground">Submitted</p>
                       <p className="text-sm font-medium">
                         {formatDateTime(pickTimelineDate(deposit.createdAt, deposit.submittedAt))}
                       </p>
@@ -312,16 +446,16 @@ export default function AdminDepositsPage() {
                   </div>
                   {deposit.processedAt && (
                     <div className="flex items-center">
-                      <Calendar className="w-4 h-4 mr-2 text-gray-500" />
+                      <Calendar className="w-4 h-4 mr-2 text-muted-foreground" />
                       <div>
-                        <p className="text-xs text-gray-500">Processed</p>
+                        <p className="text-xs text-muted-foreground">Processed</p>
                         <p className="text-sm font-medium">{formatDateTime(deposit.processedAt)}</p>
                       </div>
                     </div>
                   )}
                   {deposit.processedBy && (
                     <div>
-                      <p className="text-xs text-gray-500">Processed By</p>
+                      <p className="text-xs text-muted-foreground">Processed By</p>
                       <p className="text-sm font-medium">
                         {processedByUser?.email || processedByUser?.displayName || deposit.processedBy}
                       </p>
@@ -333,10 +467,10 @@ export default function AdminDepositsPage() {
                     transaction-ID only, 2026-12-13) */}
                 {deposit.screenshot ? (
                   <div className="space-y-3">
-                    <h4 className="font-semibold text-gray-800 border-b pb-1">Transaction Proof</h4>
+                    <h4 className="font-semibold text-foreground border-b pb-1">Transaction Proof</h4>
                     <div>
                       <div
-                        className="relative w-full h-32 bg-gray-100 rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                        className="relative w-full h-32 bg-muted rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
                         onClick={() => setSelectedScreenshot(deposit.screenshot || null)}
                       >
                         <Image
@@ -349,7 +483,7 @@ export default function AdminDepositsPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="w-full mt-2 bg-transparent"
+                        className="w-full mt-2 h-11 bg-transparent"
                         onClick={() => setSelectedScreenshot(deposit.screenshot || null)}
                       >
                         View Full Screenshot
@@ -361,8 +495,8 @@ export default function AdminDepositsPage() {
 
               {/* Admin Notes */}
               {deposit.notes && (
-                <div className="mb-4 p-3 bg-gray-50 rounded-lg">
-                  <p className="text-sm text-gray-500 font-medium">Admin Notes</p>
+                <div className="mb-4 p-3 bg-muted/50 rounded-lg">
+                  <p className="text-sm text-muted-foreground font-medium">Admin Notes</p>
                   <p className="text-sm mt-1">{deposit.notes}</p>
                 </div>
               )}
@@ -370,13 +504,13 @@ export default function AdminDepositsPage() {
               {/* Action Buttons */}
               {deposit.status === "pending" && (
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <Button onClick={() => setSelectedDeposit(deposit)} variant="outline" className="flex-1">
+                  <Button onClick={() => setSelectedDeposit(deposit)} variant="outline" className="flex-1 h-11">
                     Review & Add Notes
                   </Button>
                   <Button
                     onClick={() => processDeposit(deposit.id, "approved")}
                     disabled={processing === deposit.id}
-                    className="flex-1 bg-green-600 hover:bg-green-700"
+                    className="flex-1 h-11 bg-green-600 hover:bg-green-700"
                   >
                     {processing === deposit.id ? "Processing..." : "✅ Quick Approve"}
                   </Button>
@@ -384,7 +518,7 @@ export default function AdminDepositsPage() {
                     onClick={() => processDeposit(deposit.id, "rejected")}
                     disabled={processing === deposit.id}
                     variant="destructive"
-                    className="flex-1"
+                    className="flex-1 h-11"
                   >
                     {processing === deposit.id ? "Processing..." : "❌ Reject"}
                   </Button>
@@ -393,7 +527,7 @@ export default function AdminDepositsPage() {
 
               {/* Status Indicators */}
               {deposit.status === "approved" && (
-                <div className="flex items-center justify-between bg-green-50 p-3 rounded-lg">
+                <div className="flex items-center justify-between bg-emerald-500/10 p-3 rounded-lg">
                   <div className="flex items-center text-green-600">
                     <CheckCircle className="w-4 h-4 mr-2" />
                     <span className="text-sm font-medium">Deposit Completed</span>
@@ -402,7 +536,7 @@ export default function AdminDepositsPage() {
               )}
 
               {deposit.status === "rejected" && (
-                <div className="bg-red-50 p-3 rounded-lg">
+                <div className="bg-rose-500/10 p-3 rounded-lg">
                   <div className="flex items-center text-red-600">
                     <XCircle className="w-4 h-4 mr-2" />
                     <span className="text-sm font-medium">Deposit Rejected</span>
@@ -415,11 +549,12 @@ export default function AdminDepositsPage() {
         })}
       </div>
 
-      {deposits.length === 0 && (
+      {filtered.length === 0 && (
         <Card>
           <CardContent className="text-center py-8">
-            <CreditCard className="w-12 h-12 mx-auto text-gray-400 mb-4" />
-            <p className="text-gray-500">No deposits found</p>
+            <CreditCard className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+            <p className="font-medium">{deposits.length === 0 ? "No deposits found" : "No deposits in this filter"}</p>
+            {deposits.length > 0 ? <p className="mt-1 text-sm text-muted-foreground">Try another filter above.</p> : null}
           </CardContent>
         </Card>
       )}
@@ -479,7 +614,7 @@ export default function AdminDepositsPage() {
                 <Button
                   onClick={() => processDeposit(selectedDeposit.id, "approved")}
                   disabled={processing === selectedDeposit.id}
-                  className="flex-1 bg-green-600 hover:bg-green-700"
+                  className="flex-1 h-11 bg-green-600 hover:bg-green-700"
                 >
                   {processing === selectedDeposit.id ? (
                     <>Processing...</>
