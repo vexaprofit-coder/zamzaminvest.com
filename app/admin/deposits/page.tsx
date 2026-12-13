@@ -44,6 +44,15 @@ interface Deposit {
   walletAddress?: string
   transactionId?: string
   screenshot?: string
+  // TRC20 auto-approval (2026-12-13)
+  txid?: string
+  receivedAmount?: number
+  creditedAmount?: number
+  requestedAmount?: number
+  approvalSource?: "manual" | "auto_trc20"
+  autoVerifyFlag?: string
+  autoVerifyReason?: string
+  fromAddress?: string
 }
 
 export default function AdminDepositsPage() {
@@ -247,13 +256,40 @@ export default function AdminDepositsPage() {
                   <div>
                     <p className="text-xs text-gray-500">Transaction ID</p>
                     <p className="font-mono text-sm break-all bg-gray-50 p-2 rounded">
-                      {deposit.transactionId || "Not provided"}
+                      {deposit.txid || deposit.transactionId || "Not provided"}
                     </p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-500">Method</p>
                     <p className="text-sm font-medium">{deposit.method || "TRC20"}</p>
                   </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Approval source</p>
+                    <p className="text-sm font-medium">
+                      {deposit.approvalSource === "auto_trc20"
+                        ? "Auto (TRC20 verified)"
+                        : deposit.status === "approved"
+                          ? "Manual (admin)"
+                          : "—"}
+                    </p>
+                  </div>
+                  {deposit.receivedAmount !== undefined && (
+                    <div>
+                      <p className="text-xs text-gray-500">Received on-chain</p>
+                      <p className="text-sm font-medium">
+                        {formatCurrency(deposit.receivedAmount)} USDT
+                        {deposit.requestedAmount !== undefined && deposit.requestedAmount !== deposit.receivedAmount
+                          ? ` (requested ${formatCurrency(deposit.requestedAmount)})`
+                          : ""}
+                      </p>
+                    </div>
+                  )}
+                  {deposit.autoVerifyFlag === "manual_review" && deposit.status === "pending" && (
+                    <div className="rounded bg-amber-50 p-2">
+                      <p className="text-xs font-semibold text-amber-700">Auto-verify flagged for manual review</p>
+                      <p className="text-xs text-amber-700">{deposit.autoVerifyReason || "reason not recorded"}</p>
+                    </div>
+                  )}
                   <div>
                     <p className="text-xs text-gray-500">Wallet Address</p>
                     <p className="font-mono text-xs break-all text-gray-600">

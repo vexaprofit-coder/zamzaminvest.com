@@ -140,6 +140,12 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Claimed TRC20 txids (deposit auto-approval replay protection,
+    // 2026-12-13) — server-side only via Admin SDK.
+    match /used_txids/{txid} {
+      allow read, write: if isAdmin();
+    }
+
     // Admin audit log — admin only.
     match /admin_logs/{logId} {
       allow read, write: if isAdmin();

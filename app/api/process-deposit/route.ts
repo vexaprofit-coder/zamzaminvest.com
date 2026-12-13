@@ -4,11 +4,15 @@ import { FieldValue } from "firebase-admin/firestore"
 // Import the middleware at the top of the file
 import { ensureValidDepositDates } from "@/lib/deposit-date-middleware"
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
-import { getZamzamTrc20Wallet, isZamzamTrc20WalletConfigured, ZAMZAM_DEPOSIT } from "@/lib/zamzam-config"
 import { createUserNotification } from "@/lib/server-notifications"
-import { depositApprovedEmail, depositRejectedEmail } from "@/lib/email-templates"
+import { depositRejectedEmail } from "@/lib/email-templates"
 import { displayNameOf, langOf, sendZamzamEmail } from "@/lib/email"
-import { processReferralDepositOnApproval } from "@/lib/server-referrals"
+import {
+  approveDepositAndCredit,
+  DepositAlreadyProcessedError,
+  TxidAlreadyUsedError,
+} from "@/lib/server-deposit-approval"
+import { isValidTxid } from "@/lib/trc20-verify"
 
 export const runtime = "nodejs"
 
@@ -126,137 +130,75 @@ export async function POST(req: Request) {
 
     console.log(`🏦 Processing deposit ${depositId} for user ${userId}`)
     console.log(`💰 Amount: $${amountValue}, Status: ${status}`)
-    // TRC20 single source of truth: lib/zamzam-config.ts ZAMZAM_DEPOSIT +
-    // env NEXT_PUBLIC_ZAMZAM_TRC20_WALLET (via getZamzamTrc20Wallet()).
-    // Deposits are USDT (TRC20) only. REUSE DECISION (Gamca, 2026-12-01
-    // 14:35): the live receiving wallet is Gamca's own reused wallet
-    // TN1Q65epxZGQu9KgLjuj9X6ea5YSXmG3WS. The receiving wallet is recorded
-    // on the transaction for audit.
-    const receivingWallet = getZamzamTrc20Wallet()
-    const receivingWalletConfigured = isZamzamTrc20WalletConfigured()
-    if (!receivingWalletConfigured) {
-      console.warn(
-        "[PROCESS_DEPOSIT] Zamzam TRC20 wallet not configured (not a valid TRON address). Deposit approval still proceeds — admin must confirm the payment arrived at the real Zamzam wallet before approving.",
-      )
-    }
 
-    // SECURITY AUDIT 2026-12-04: the status check + balance credit MUST be
-    // one transaction. The old code checked `status === "pending"`, then
-    // updated the doc, then read-modify-wrote the balance in separate
-    // calls — two admins approving the same deposit at once could both
-    // pass the check and credit the wallet twice (and a concurrent
-    // investment could lose the update). FieldValue.increment inside the
-    // transaction makes the credit atomic.
-    const userStatsRef = db.collection("userStats").doc(userId)
-    try {
-      await db.runTransaction(async (tx) => {
-        const fresh = await tx.get(depositRef)
-        if (!fresh.exists) throw new Error("Deposit not found")
-        const freshStatus = String(fresh.data()?.status || "pending")
-        if (freshStatus !== "pending") {
-          throw new Error(`Deposit already processed with status: ${freshStatus}`)
-        }
-        const statsSnap = await tx.get(userStatsRef)
-        const updates = ensureValidDepositDates(
-          {
-            status,
-            processedBy: adminId,
-            processedAt: FieldValue.serverTimestamp(),
-            notes: safeNotes,
-            updatedAt: FieldValue.serverTimestamp(),
-            ...(status === "approved" ? { walletCredited: true } : {}),
-          },
-          FieldValue.serverTimestamp(),
-        )
-        tx.update(depositRef, updates)
-        if (status === "approved") {
-          if (statsSnap.exists) {
-            tx.update(userStatsRef, {
-              balance: FieldValue.increment(amountValue),
-              updatedAt: FieldValue.serverTimestamp(),
-            })
-          } else {
-            tx.set(userStatsRef, {
-              userId,
-              balance: amountValue,
-              earning_wallet: 0,
-              locked_wallet: 0,
-              totalEarned: 0,
-              createdAt: FieldValue.serverTimestamp(),
-              updatedAt: FieldValue.serverTimestamp(),
-            })
-          }
-        }
-      })
-    } catch (txError: any) {
-      if (String(txError?.message || "").startsWith("Deposit already processed")) {
-        return NextResponse.json({ error: txError.message }, { status: 409 })
-      }
-      if (txError?.message === "Deposit not found") {
-        return NextResponse.json({ error: "Deposit not found" }, { status: 404 })
-      }
-      throw txError
-    }
-
-    // If approved, update user balance only (wallet top-up)
     if (status === "approved") {
-      // Create transaction record
-      await db.collection("transactions").add({
-        userId,
-        type: "deposit",
-        amount: amountValue,
-        status: "completed",
-        method: depositData.method || ZAMZAM_DEPOSIT.method,
-        details: {
+      // Shared crediting path (2026-12-13): identical atomic credit +
+      // ledger + notification + email + referral processing as TRC20
+      // auto-approval. If the deposit carries a valid-format txid, it is
+      // claimed in used_txids inside the credit transaction so it can
+      // never credit a second deposit.
+      const rawTxid = String(depositData?.txid || depositData?.transactionId || "").trim()
+      try {
+        await approveDepositAndCredit({
+          db,
           depositId,
-          notes: safeNotes || "Deposit approved by admin",
-          network: ZAMZAM_DEPOSIT.network,
-          currency: ZAMZAM_DEPOSIT.currency,
-          // Recorded for audit. Live reused wallet (Gamca 2026-12-01 14:35):
-          // TN1Q65epxZGQu9KgLjuj9X6ea5YSXmG3WS — this IS the payment destination.
-          receivingWallet,
-          receivingWalletConfigured,
-        },
-        date: new Date(),
-        createdAt: FieldValue.serverTimestamp(),
-      })
-
-      await createUserNotification({
-        db,
-        userId,
-        title: "Deposit Approved",
-        message: `Your deposit of $${amountValue} has been approved. The amount was added to your wallet.`,
-        type: "success",
-        priority: "normal",
-        metadata: {
-          event: "deposit_approved",
-          depositId,
-          amount: amountValue,
-          status: "approved",
-        },
-        dedupeKey: `deposit-approved:${depositId}`,
-      })
-
-      // (d) Deposit-approved email (best-effort, never fails the approval).
-      {
-        const userData = userDoc.data() || {}
-        const userEmail = String(userData.email || "")
-        if (userEmail) {
-          await sendZamzamEmail({
-            to: userEmail,
-            email: depositApprovedEmail({ name: displayNameOf(userData), amount: amountValue, lang: langOf(userData) }),
-            templateId: "deposit_approved",
-          })
+          creditAmount: amountValue,
+          processedBy: adminId,
+          approvalSource: "manual",
+          notes: safeNotes,
+          ...(isValidTxid(rawTxid) ? { txid: rawTxid } : {}),
+          ...(typeof depositData?.receivedAmount === "number"
+            ? { receivedAmount: depositData.receivedAmount }
+            : {}),
+        })
+      } catch (txError: any) {
+        if (txError instanceof DepositAlreadyProcessedError) {
+          return NextResponse.json({ error: txError.message }, { status: 409 })
         }
+        if (txError instanceof TxidAlreadyUsedError) {
+          return NextResponse.json({ error: txError.message }, { status: 409 })
+        }
+        if (txError?.message === "Deposit not found" || txError?.message === "User not found") {
+          return NextResponse.json({ error: txError.message }, { status: 404 })
+        }
+        throw txError
+      }
+    } else {
+      // Rejection: status flip only, no credit. Same pending re-check
+      // inside a transaction as approval, so approve/reject races and
+      // double-processing cannot both win.
+      try {
+        await db.runTransaction(async (tx: any) => {
+          const fresh = await tx.get(depositRef)
+          if (!fresh.exists) throw new Error("Deposit not found")
+          const freshStatus = String(fresh.data()?.status || "pending")
+          if (freshStatus !== "pending") {
+            throw new DepositAlreadyProcessedError(freshStatus)
+          }
+          tx.update(
+            depositRef,
+            ensureValidDepositDates(
+              {
+                status: "rejected",
+                processedBy: adminId,
+                processedAt: FieldValue.serverTimestamp(),
+                notes: safeNotes,
+                updatedAt: FieldValue.serverTimestamp(),
+              },
+              FieldValue.serverTimestamp(),
+            ),
+          )
+        })
+      } catch (txError: any) {
+        if (txError instanceof DepositAlreadyProcessedError) {
+          return NextResponse.json({ error: txError.message }, { status: 409 })
+        }
+        if (txError?.message === "Deposit not found") {
+          return NextResponse.json({ error: "Deposit not found" }, { status: 404 })
+        }
+        throw txError
       }
 
-      await processReferralDepositOnApproval({
-        db,
-        referredUserId: userId,
-        depositId,
-        depositAmount: amountValue,
-      })
-    } else {
       await createUserNotification({
         db,
         userId,

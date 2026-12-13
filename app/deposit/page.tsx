@@ -47,6 +47,10 @@ interface DepositHistoryItem {
   status: string
   method?: string
   transactionId?: string
+  txid?: string
+  receivedAmount?: number
+  approvalSource?: string
+  autoVerifyReason?: string
   createdAt?: { seconds: number }
   submittedAt?: { seconds: number }
 }
@@ -76,6 +80,11 @@ const DepositPage = () => {
   // Live minimum deposit (Admin Settings → settings/deposit). Falls back to
   // the built-in 100 USDT when the doc is missing or unreadable.
   const [minDepositUsdt, setMinDepositUsdt] = useState(DEFAULT_MIN_DEPOSIT_USDT)
+  // TRC20 auto-approval (2026-12-13): per-pending-deposit txid input,
+  // verifying spinner and result message.
+  const [verifyTxids, setVerifyTxids] = useState<Record<string, string>>({})
+  const [verifyingId, setVerifyingId] = useState<string | null>(null)
+  const [verifyMessages, setVerifyMessages] = useState<Record<string, { ok: boolean; text: string }>>({})
 
   useEffect(() => {
     let cancelled = false
@@ -218,6 +227,59 @@ const DepositPage = () => {
       })
     } finally {
       setUploadingScreenshot(false)
+    }
+  }
+
+
+  // Ask the server to verify a pending deposit's TRC20 transaction on
+  // chain and auto-approve it. Every non-approved outcome keeps the
+  // deposit pending for admin manual review.
+  const handleVerifyTrc20 = async (deposit: DepositHistoryItem) => {
+    const txid = (verifyTxids[deposit.id] ?? deposit.txid ?? deposit.transactionId ?? "").trim()
+    if (!/^[0-9a-fA-F]{64}$/.test(txid)) {
+      setVerifyMessages((prev) => ({ ...prev, [deposit.id]: { ok: false, text: t.deposit.autoInvalidTxid } }))
+      return
+    }
+    setVerifyingId(deposit.id)
+    setVerifyMessages((prev) => ({ ...prev, [deposit.id]: { ok: true, text: t.deposit.autoVerifying } }))
+    try {
+      const auth = getFirebaseAuth()
+      const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+      const res = await fetch("/api/deposits/verify-trc20", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ depositId: deposit.id, txid }),
+      })
+      const data = await res.json().catch(() => ({}))
+      const status = String(data?.status || "")
+      const text =
+        status === "approved"
+          ? t.deposit.autoApproved
+          : status === "not_found_yet"
+            ? t.deposit.autoNotFound
+            : status === "already_used"
+              ? t.deposit.autoAlreadyUsed
+              : status === "tx_failed"
+                ? t.deposit.autoTxFailed
+                : status === "invalid_txid"
+                  ? t.deposit.autoInvalidTxid
+                  : status === "manual_review"
+                    ? String(data?.reason || "").includes("mismatch") || String(data?.reason || "").includes("below_minimum")
+                      ? t.deposit.autoMismatch
+                      : t.deposit.autoManualReview
+                    : t.deposit.autoRetry
+      setVerifyMessages((prev) => ({ ...prev, [deposit.id]: { ok: status === "approved", text } }))
+      if (status === "approved") {
+        toast({ title: t.deposit.autoApproved, duration: 5000 })
+      }
+      void loadHistory()
+    } catch {
+      setVerifyMessages((prev) => ({ ...prev, [deposit.id]: { ok: false, text: t.deposit.autoRetry } }))
+    } finally {
+      setVerifyingId(null)
     }
   }
 
@@ -682,6 +744,38 @@ const DepositPage = () => {
                     <StatusIcon className="h-3.5 w-3.5" />
                     {statusLabel}
                   </span>
+                  {status === "pending" ? (
+                    <div className="w-full space-y-2 border-t border-border/50 pt-3">
+                      <p className="text-sm font-semibold">{t.deposit.autoVerifyTitle}</p>
+                      <p className="text-xs text-muted-foreground">{t.deposit.autoVerifyHint}</p>
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <Input
+                          value={verifyTxids[d.id] ?? d.txid ?? d.transactionId ?? ""}
+                          onChange={(e) => setVerifyTxids((prev) => ({ ...prev, [d.id]: e.target.value }))}
+                          placeholder={t.deposit.autoTxPlaceholder}
+                          className="h-11 flex-1 font-mono text-xs"
+                          dir="ltr"
+                        />
+                        <Button
+                          type="button"
+                          onClick={() => void handleVerifyTrc20(d)}
+                          disabled={verifyingId === d.id}
+                          className="h-11 shrink-0 px-4 text-sm font-semibold"
+                        >
+                          {verifyingId === d.id
+                            ? t.deposit.autoVerifying
+                            : d.txid || d.transactionId
+                              ? t.deposit.autoVerifyAgainBtn
+                              : t.deposit.autoVerifyBtn}
+                        </Button>
+                      </div>
+                      {verifyMessages[d.id] ? (
+                        <p className={`text-sm ${verifyMessages[d.id].ok ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
+                          {verifyMessages[d.id].text}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               )
             })
