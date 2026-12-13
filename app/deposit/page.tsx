@@ -35,6 +35,14 @@ const TRC20_WALLET_ADDRESS = getZamzamTrc20Wallet()
 const isWalletConfigured = isZamzamTrc20WalletConfigured()
 
 const QUICK_AMOUNTS = [100, 250, 500, 1000, 5000, 10000]
+
+// Deposit inputs must read as typeable fields in both themes (owner
+// screenshot 2026-12-13): the base Input is bg-background with a faint
+// border, and in dark mode card/background are near-identical, so the
+// fields blended into the page. Distinct surface + strong border +
+// readable placeholder + gold focus ring, scoped to this page.
+const DEPOSIT_INPUT_CLASS =
+  "border-2 border-black/30 bg-white text-black shadow-sm placeholder:text-black/50 focus-visible:border-[#C9A227] focus-visible:ring-2 focus-visible:ring-[#E8C15A]/70 focus-visible:ring-offset-0 dark:border-white/40 dark:bg-white/10 dark:text-white dark:placeholder:text-white/60"
 // Built-in fallback. The live value comes from Firestore `settings/deposit`
 // (Admin Settings page) when the doc exists and the published rules allow
 // the read; otherwise this default applies.
@@ -125,7 +133,11 @@ const DepositPage = () => {
 
   const depositAmount = Number.parseFloat(amount || "0")
   const amountIsValid = Number.isFinite(depositAmount) && depositAmount >= minDepositUsdt
-  const formReady = amountIsValid && isWalletConfigured
+  // Transaction ID is required (owner decision 2026-12-13): no deposit
+  // submission without a valid 64-hex txid. Existing pending deposits
+  // without one keep the history verify UI below.
+  const txidIsValid = /^[0-9a-fA-F]{64}$/.test(transactionId.trim())
+  const formReady = amountIsValid && txidIsValid && isWalletConfigured
 
   const logActivity = async (activityType: string, metadata?: Record<string, unknown>, totalAmount?: number) => {
     if (!user) return
@@ -277,7 +289,7 @@ const DepositPage = () => {
     }
 
     const txid = transactionId.trim()
-    if (txid && !/^[0-9a-fA-F]{64}$/.test(txid)) {
+    if (!/^[0-9a-fA-F]{64}$/.test(txid)) {
       toast({
         title: t.deposit.txLabel,
         description: t.deposit.autoInvalidTxid,
@@ -306,32 +318,24 @@ const DepositPage = () => {
         "deposit",
         {
           method: "TRC20",
-          transactionId: txid || null,
+          transactionId: txid,
           type: "wallet_topup",
         },
         depositAmount,
       )
 
-      // Transaction ID given at creation: verify on-chain immediately so
-      // a correct payment auto-approves in one step (2026-12-13).
+      // Transaction ID is required at creation: verify on-chain
+      // immediately so a correct payment auto-approves in one step.
       let verifyStatus = ""
-      if (txid) {
-        try {
-          const result = await verifyTrc20(depositRef.id, txid)
-          verifyStatus = result.status
-          const text = verifyStatusText(result.status, result.reason)
-          setVerifyMessages((prev) => ({ ...prev, [depositRef.id]: { ok: result.status === "approved", text } }))
-          toast({ title: text, duration: 6000 })
-        } catch {
-          setVerifyMessages((prev) => ({ ...prev, [depositRef.id]: { ok: false, text: t.deposit.autoRetry } }))
-          toast({ title: t.deposit.autoRetry, duration: 6000 })
-        }
-      } else {
-        toast({
-          title: "Deposit submitted",
-          description: t.deposit.afterText,
-          duration: 5000,
-        })
+      try {
+        const result = await verifyTrc20(depositRef.id, txid)
+        verifyStatus = result.status
+        const text = verifyStatusText(result.status, result.reason)
+        setVerifyMessages((prev) => ({ ...prev, [depositRef.id]: { ok: result.status === "approved", text } }))
+        toast({ title: text, duration: 6000 })
+      } catch {
+        setVerifyMessages((prev) => ({ ...prev, [depositRef.id]: { ok: false, text: t.deposit.autoRetry } }))
+        toast({ title: t.deposit.autoRetry, duration: 6000 })
       }
 
       // (c) Deposit-received email — best-effort, never blocks the flow.
@@ -451,7 +455,7 @@ const DepositPage = () => {
                       <Input
                         value={TRC20_WALLET_ADDRESS}
                         readOnly
-                        className="h-12 font-mono text-[11px] sm:text-xs"
+                        className={`h-12 font-mono text-[11px] sm:text-xs ${DEPOSIT_INPUT_CLASS}`}
                       />
                       <Button
                         type="button"
@@ -484,7 +488,7 @@ const DepositPage = () => {
                       onChange={(e) => setAmount(e.target.value)}
                       placeholder={`Minimum $${minDepositUsdt}`}
                       disabled={!isWalletConfigured}
-                      className="mt-2 h-12 text-lg font-semibold"
+                      className={`mt-2 h-12 text-lg font-semibold ${DEPOSIT_INPUT_CLASS}`}
                     />
                     <p className="mt-2 text-sm text-muted-foreground">{t.deposit.amountHint}</p>
                     {amount && !amountIsValid ? (
@@ -494,7 +498,7 @@ const DepositPage = () => {
 
                   <div>
                     <Label className="text-base font-semibold">{t.deposit.quickLabel}</Label>
-                    <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                    <div className="mt-3 flex flex-wrap gap-2.5">
                       {QUICK_AMOUNTS.map((quickAmount) => (
                         <Button
                           key={quickAmount}
@@ -502,7 +506,7 @@ const DepositPage = () => {
                           variant="outline"
                           onClick={() => setAmount(String(quickAmount))}
                           disabled={!isWalletConfigured}
-                          className="h-11 text-sm font-semibold"
+                          className="h-11 min-w-[92px] flex-1 border-2 border-black/25 bg-white px-3 text-sm font-semibold text-black shadow-sm hover:bg-black/5 dark:border-white/35 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 sm:flex-none"
                         >
                           {formatCurrency(quickAmount)}
                         </Button>
@@ -544,13 +548,18 @@ const DepositPage = () => {
                   onChange={(e) => setTransactionId(e.target.value)}
                   placeholder={t.deposit.autoTxPlaceholder}
                   dir="ltr"
+                  required
+                  aria-invalid={transactionId.trim() !== "" && !txidIsValid}
                   disabled={!isWalletConfigured}
-                  className="mt-2 h-12 font-mono text-sm"
+                  className={`mt-2 h-12 font-mono text-sm ${DEPOSIT_INPUT_CLASS}`}
                 />
                 <div className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
                   <Info className="mt-0.5 h-4 w-4 shrink-0" />
                   <p>{t.deposit.txHint}</p>
                 </div>
+                {transactionId.trim() !== "" && !txidIsValid ? (
+                  <p className="mt-2 text-sm text-destructive">{t.deposit.autoInvalidTxid}</p>
+                ) : null}
               </div>
 
             </CardContent>
@@ -578,7 +587,7 @@ const DepositPage = () => {
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-base text-muted-foreground">{t.deposit.summaryTx}</span>
                   <span className="max-w-[180px] truncate font-mono text-xs sm:max-w-[240px]">
-                    {transactionId.trim() || t.deposit.summaryOptional}
+                    {transactionId.trim() || t.deposit.summaryPending}
                   </span>
                 </div>
               </div>
@@ -667,7 +676,7 @@ const DepositPage = () => {
                           value={verifyTxids[d.id] ?? d.txid ?? d.transactionId ?? ""}
                           onChange={(e) => setVerifyTxids((prev) => ({ ...prev, [d.id]: e.target.value }))}
                           placeholder={t.deposit.autoTxPlaceholder}
-                          className="h-11 flex-1 font-mono text-xs"
+                          className={`h-11 flex-1 font-mono text-xs ${DEPOSIT_INPUT_CLASS}`}
                           dir="ltr"
                         />
                         <Button

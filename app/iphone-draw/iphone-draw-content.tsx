@@ -37,9 +37,10 @@ interface DrawStatus {
 }
 
 export function IphoneDrawContent() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { t } = useZamzamLanguage()
   const [status, setStatus] = useState<DrawStatus | null>(null)
+  const [statusLoaded, setStatusLoaded] = useState(false)
   // Referral code from the share link (?ref=) or a previous visit.
   const [refCode, setRefCode] = useState("")
 
@@ -51,6 +52,7 @@ export function IphoneDrawContent() {
 
   useEffect(() => {
     let cancelled = false
+    setStatusLoaded(false)
     const load = async () => {
       try {
         const auth = getFirebaseAuth()
@@ -63,9 +65,13 @@ export function IphoneDrawContent() {
           setStatus(
             response.ok && result && typeof result.entered === "boolean" ? result : null,
           )
+          setStatusLoaded(true)
         }
       } catch {
-        if (!cancelled) setStatus(null)
+        if (!cancelled) {
+          setStatus(null)
+          setStatusLoaded(true)
+        }
       }
     }
     void load()
@@ -114,22 +120,62 @@ export function IphoneDrawContent() {
 
             <p className="mt-3 text-xs text-white/60">{t.draw.drawDateTba}</p>
 
+            {/* Auth-aware CTAs: signed-in users must never see Create
+                account / Log In (owner screenshot 2026-12-13). While auth
+                (or, for signed-in users, draw status) is resolving, show
+                a same-height placeholder instead of flashing guest
+                buttons — same pattern as the navbar auth slot. */}
             <div className="mt-6 flex flex-wrap gap-2">
-              <Button
-                asChild
-                size="lg"
-                className="min-h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
-              >
-                <Link href={refCode ? `/register?ref=${refCode}` : "/register"}>{t.nav.register}</Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="min-h-11 border-white/40 bg-transparent font-semibold text-white hover:bg-white/10 hover:text-white"
-              >
-                <Link href="/login">{t.nav.login}</Link>
-              </Button>
+              {authLoading || (user && !statusLoaded) ? (
+                <span
+                  aria-hidden="true"
+                  className="h-11 w-56 animate-pulse rounded-md bg-white/10"
+                />
+              ) : user ? (
+                <>
+                  <Button
+                    asChild
+                    size="lg"
+                    className="min-h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
+                  >
+                    {status?.entered ? (
+                      <Link href="#share-offer">{t.draw.shareTitle}</Link>
+                    ) : (
+                      <Link href="/invest">{t.nav.invest}</Link>
+                    )}
+                  </Button>
+                  <Button
+                    asChild
+                    size="lg"
+                    variant="outline"
+                    className="min-h-11 border-white/40 bg-transparent font-semibold text-white hover:bg-white/10 hover:text-white"
+                  >
+                    {status?.entered ? (
+                      <Link href="/referrals">{t.nav.referrals}</Link>
+                    ) : (
+                      <Link href="#share-offer">{t.draw.shareTitle}</Link>
+                    )}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    asChild
+                    size="lg"
+                    className="min-h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
+                  >
+                    <Link href={refCode ? `/register?ref=${refCode}` : "/register"}>{t.nav.register}</Link>
+                  </Button>
+                  <Button
+                    asChild
+                    size="lg"
+                    variant="outline"
+                    className="min-h-11 border-white/40 bg-transparent font-semibold text-white hover:bg-white/10 hover:text-white"
+                  >
+                    <Link href="/login">{t.nav.login}</Link>
+                  </Button>
+                </>
+              )}
             </div>
           </div>
 
@@ -190,10 +236,11 @@ export function IphoneDrawContent() {
       </section>
 
       <section
-        aria-labelledby="share-offer"
-        className="space-y-3 rounded-3xl border border-[#C9A227]/40 bg-card p-6 sm:p-8"
+        id="share-offer"
+        aria-labelledby="share-offer-heading"
+        className="scroll-mt-24 space-y-3 rounded-3xl border border-[#C9A227]/40 bg-card p-6 sm:p-8"
       >
-        <h2 id="share-offer" className="text-2xl font-bold">
+        <h2 id="share-offer-heading" className="text-2xl font-bold">
           {t.draw.shareTitle}
         </h2>
         <p className="text-sm text-muted-foreground">{t.draw.shareHint}</p>

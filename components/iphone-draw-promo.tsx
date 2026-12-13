@@ -30,7 +30,7 @@ interface DrawStatus {
 }
 
 export function IphoneDrawPromo() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { t } = useZamzamLanguage()
   const [status, setStatus] = useState<DrawStatus | null>(null)
 
@@ -86,9 +86,13 @@ export function IphoneDrawPromo() {
             ) : null}
             <p className="mt-2 text-xs text-white/60">{t.draw.drawDateTba}</p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Button asChild size="lg" className="min-h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
-                <Link href={user ? "/performance" : "/invest"}>{user ? t.draw.checkPerformance : t.nav.invest}</Link>
-              </Button>
+              {authLoading ? (
+                <span aria-hidden="true" className="h-11 w-48 animate-pulse rounded-md bg-white/10" />
+              ) : (
+                <Button asChild size="lg" className="min-h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
+                  <Link href={user ? "/performance" : "/invest"}>{user ? t.draw.checkPerformance : t.nav.invest}</Link>
+                </Button>
+              )}
               <Button
                 asChild
                 size="lg"

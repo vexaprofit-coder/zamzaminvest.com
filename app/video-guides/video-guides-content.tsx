@@ -25,6 +25,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Clock, Play } from "lucide-react"
 
+import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -184,10 +185,15 @@ function VideoCard({ topic }: { topic: VideoTopic }) {
 }
 
 export function VideoGuidesContent() {
+  const { user, loading: authLoading } = useAuth()
   const { t } = useZamzamLanguage()
 
+  // Signed-in users get a dashboard CTA, never Create account; while
+  // auth resolves the account link is omitted so guest CTAs don't flash.
   const helpLinks = [
-    { href: "/register", label: t.nav.register },
+    ...(authLoading
+      ? []
+      : [user ? { href: "/dashboard", label: t.nav.dashboard } : { href: "/register", label: t.nav.register }]),
     { href: "/deposit/guide", label: t.videoGuides.depositGuide },
     { href: "/help/sign-in", label: t.videoGuides.signInHelp },
     { href: "/help/payment-status", label: t.videoGuides.paymentHelp },
@@ -207,13 +213,21 @@ export function VideoGuidesContent() {
           {t.videoGuides.intro}
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
-          <Button
-            asChild
-            size="lg"
-            className="min-h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
-          >
-            <Link href="/register">{t.nav.register}</Link>
-          </Button>
+          {authLoading ? (
+            <span aria-hidden="true" className="h-11 w-48 animate-pulse rounded-md bg-white/10" />
+          ) : (
+            <Button
+              asChild
+              size="lg"
+              className="min-h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
+            >
+              {user ? (
+                <Link href="/dashboard">{t.nav.dashboard}</Link>
+              ) : (
+                <Link href="/register">{t.nav.register}</Link>
+              )}
+            </Button>
+          )}
           <Button
             asChild
             size="lg"
