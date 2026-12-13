@@ -3,10 +3,10 @@
 import type React from "react"
 
 import Image from "next/image"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { addDoc, collection, doc, getDoc, getDocs, query, where } from "firebase/firestore"
-import { AlertTriangle, CheckCircle, Clock, Copy, Info, RefreshCw, ShieldCheck, Upload, Wallet, X, XCircle } from "lucide-react"
+import { AlertTriangle, CheckCircle, Clock, Copy, Info, RefreshCw, Wallet, XCircle } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,7 +19,6 @@ import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { db, getFirebaseAuth } from "@/lib/firebase"
 import { formatCurrency, formatDate } from "@/lib/formatting"
-import { uploadFile } from "@/lib/storage-service"
 import { ZAMZAM_DEPOSIT, ZAMZAM_PROGRAMME, getZamzamTrc20Wallet, isZamzamTrc20WalletConfigured } from "@/lib/zamzam-config"
 
 /**
@@ -66,10 +65,7 @@ const DepositPage = () => {
   const [amount, setAmount] = useState("")
   const [transactionId, setTransactionId] = useState("")
   const [loading, setLoading] = useState(false)
-  const [uploadingScreenshot, setUploadingScreenshot] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [screenshot, setScreenshot] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const { toast } = useToast()
@@ -129,7 +125,7 @@ const DepositPage = () => {
 
   const depositAmount = Number.parseFloat(amount || "0")
   const amountIsValid = Number.isFinite(depositAmount) && depositAmount >= minDepositUsdt
-  const formReady = amountIsValid && !!screenshot && isWalletConfigured
+  const formReady = amountIsValid && isWalletConfigured
 
   const logActivity = async (activityType: string, metadata?: Record<string, unknown>, totalAmount?: number) => {
     if (!user) return
@@ -188,52 +184,41 @@ const DepositPage = () => {
     }
   }
 
-  const handleScreenshotSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-
-    if (!file.type.startsWith("image/")) {
-      toast({
-        title: "Invalid file",
-        description: "Please upload an image file.",
-        variant: "destructive",
-      })
-      return
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      toast({
-        title: "File too large",
-        description: "Screenshot size must be 10MB or less.",
-        variant: "destructive",
-      })
-      return
-    }
-
-    try {
-      setUploadingScreenshot(true)
-      const uploadedUrl = await uploadFile(file, "deposit-screenshots")
-      setScreenshot(uploadedUrl)
-      toast({
-        title: "Screenshot uploaded",
-        description: "Your payment proof is ready to submit.",
-      })
-    } catch (error) {
-      console.error("Failed to upload screenshot:", error)
-      toast({
-        title: "Upload failed",
-        description: "Could not upload the screenshot. Please try again.",
-        variant: "destructive",
-      })
-    } finally {
-      setUploadingScreenshot(false)
-    }
-  }
-
-
   // Ask the server to verify a pending deposit's TRC20 transaction on
   // chain and auto-approve it. Every non-approved outcome keeps the
   // deposit pending for admin manual review.
+  const verifyTrc20 = async (depositId: string, txid: string): Promise<{ status: string; reason: string }> => {
+    const auth = getFirebaseAuth()
+    const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+    const res = await fetch("/api/deposits/verify-trc20", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ depositId, txid }),
+    })
+    const data = await res.json().catch(() => ({}))
+    return { status: String(data?.status || ""), reason: String(data?.reason || "") }
+  }
+
+  const verifyStatusText = (status: string, reason: string): string =>
+    status === "approved"
+      ? t.deposit.autoApproved
+      : status === "not_found_yet"
+        ? t.deposit.autoNotFound
+        : status === "already_used"
+          ? t.deposit.autoAlreadyUsed
+          : status === "tx_failed"
+            ? t.deposit.autoTxFailed
+            : status === "invalid_txid"
+              ? t.deposit.autoInvalidTxid
+              : status === "manual_review"
+                ? reason.includes("mismatch") || reason.includes("below_minimum")
+                  ? t.deposit.autoMismatch
+                  : t.deposit.autoManualReview
+                : t.deposit.autoRetry
+
   const handleVerifyTrc20 = async (deposit: DepositHistoryItem) => {
     const txid = (verifyTxids[deposit.id] ?? deposit.txid ?? deposit.transactionId ?? "").trim()
     if (!/^[0-9a-fA-F]{64}$/.test(txid)) {
@@ -243,34 +228,8 @@ const DepositPage = () => {
     setVerifyingId(deposit.id)
     setVerifyMessages((prev) => ({ ...prev, [deposit.id]: { ok: true, text: t.deposit.autoVerifying } }))
     try {
-      const auth = getFirebaseAuth()
-      const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
-      const res = await fetch("/api/deposits/verify-trc20", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ depositId: deposit.id, txid }),
-      })
-      const data = await res.json().catch(() => ({}))
-      const status = String(data?.status || "")
-      const text =
-        status === "approved"
-          ? t.deposit.autoApproved
-          : status === "not_found_yet"
-            ? t.deposit.autoNotFound
-            : status === "already_used"
-              ? t.deposit.autoAlreadyUsed
-              : status === "tx_failed"
-                ? t.deposit.autoTxFailed
-                : status === "invalid_txid"
-                  ? t.deposit.autoInvalidTxid
-                  : status === "manual_review"
-                    ? String(data?.reason || "").includes("mismatch") || String(data?.reason || "").includes("below_minimum")
-                      ? t.deposit.autoMismatch
-                      : t.deposit.autoManualReview
-                    : t.deposit.autoRetry
+      const { status, reason } = await verifyTrc20(deposit.id, txid)
+      const text = verifyStatusText(status, reason)
       setVerifyMessages((prev) => ({ ...prev, [deposit.id]: { ok: status === "approved", text } }))
       if (status === "approved") {
         toast({ title: t.deposit.autoApproved, duration: 5000 })
@@ -317,10 +276,11 @@ const DepositPage = () => {
       return
     }
 
-    if (!screenshot) {
+    const txid = transactionId.trim()
+    if (txid && !/^[0-9a-fA-F]{64}$/.test(txid)) {
       toast({
-        title: "Screenshot required",
-        description: "Please upload your transaction screenshot.",
+        title: t.deposit.txLabel,
+        description: t.deposit.autoInvalidTxid,
         variant: "destructive",
       })
       setLoading(false)
@@ -328,13 +288,12 @@ const DepositPage = () => {
     }
 
     try {
-      await addDoc(collection(db, "deposits"), {
+      const depositRef = await addDoc(collection(db, "deposits"), {
         userId: user.uid || user.id,
         userEmail: user.email,
         amount: depositAmount,
-        transactionId: transactionId.trim(),
-        reference: transactionId.trim(),
-        screenshot,
+        transactionId: txid,
+        reference: txid,
         status: "pending",
         method: "TRC20",
         walletAddress: TRC20_WALLET_ADDRESS,
@@ -347,41 +306,62 @@ const DepositPage = () => {
         "deposit",
         {
           method: "TRC20",
-          transactionId: transactionId.trim() || null,
+          transactionId: txid || null,
           type: "wallet_topup",
         },
         depositAmount,
       )
 
-      toast({
-        title: "Deposit submitted",
-        description: "Your deposit proof has been sent for admin approval.",
-        duration: 5000,
-      })
+      // Transaction ID given at creation: verify on-chain immediately so
+      // a correct payment auto-approves in one step (2026-12-13).
+      let verifyStatus = ""
+      if (txid) {
+        try {
+          const result = await verifyTrc20(depositRef.id, txid)
+          verifyStatus = result.status
+          const text = verifyStatusText(result.status, result.reason)
+          setVerifyMessages((prev) => ({ ...prev, [depositRef.id]: { ok: result.status === "approved", text } }))
+          toast({ title: text, duration: 6000 })
+        } catch {
+          setVerifyMessages((prev) => ({ ...prev, [depositRef.id]: { ok: false, text: t.deposit.autoRetry } }))
+          toast({ title: t.deposit.autoRetry, duration: 6000 })
+        }
+      } else {
+        toast({
+          title: "Deposit submitted",
+          description: t.deposit.afterText,
+          duration: 5000,
+        })
+      }
 
       // (c) Deposit-received email — best-effort, never blocks the flow.
-      try {
-        const auth = getFirebaseAuth()
-        const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
-        if (token) {
-          await fetch("/api/email/transactional", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ template: "deposit_received", amount: depositAmount }),
-          })
+      // Skipped when auto-approved: the server already sent the
+      // deposit-approved email.
+      if (verifyStatus !== "approved") {
+        try {
+          const auth = getFirebaseAuth()
+          const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+          if (token) {
+            await fetch("/api/email/transactional", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ template: "deposit_received", amount: depositAmount }),
+            })
+          }
+        } catch {
+          // email is best-effort
         }
-      } catch {
-        // email is best-effort
       }
 
       setAmount("")
       setTransactionId("")
-      setScreenshot(null)
       void loadHistory()
 
-      window.setTimeout(() => {
-        router.push("/dashboard")
-      }, 1800)
+      if (verifyStatus === "approved") {
+        window.setTimeout(() => {
+          router.push("/dashboard")
+        }, 1800)
+      }
     } catch (error) {
       console.error("Error creating deposit:", error)
       toast({
@@ -562,7 +542,8 @@ const DepositPage = () => {
                   id="transactionId"
                   value={transactionId}
                   onChange={(e) => setTransactionId(e.target.value)}
-                  placeholder="Paste your transaction hash if available"
+                  placeholder={t.deposit.autoTxPlaceholder}
+                  dir="ltr"
                   disabled={!isWalletConfigured}
                   className="mt-2 h-12 font-mono text-sm"
                 />
@@ -572,73 +553,6 @@ const DepositPage = () => {
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <Label className="text-base font-semibold">{t.deposit.shotLabel}</Label>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleScreenshotSelect}
-                  disabled={uploadingScreenshot || !isWalletConfigured}
-                />
-
-                {!screenshot ? (
-                  <div className="rounded-[24px] border-2 border-dashed border-border/70 bg-muted/20 p-5">
-                    <div className="flex flex-col gap-3">
-                      <p className="text-base text-muted-foreground">
-                        {t.deposit.shotHint}
-                      </p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-12 w-full text-base font-semibold sm:w-auto"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={uploadingScreenshot || !isWalletConfigured}
-                      >
-                        <Upload className="mr-2 h-5 w-5" />
-                        {uploadingScreenshot ? "Uploading screenshot..." : t.deposit.chooseShot}
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3">
-                          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
-                          <div>
-                            <p className="font-semibold text-foreground">{t.deposit.shotAttached}</p>
-                            <p className="mt-1 text-sm text-muted-foreground">{t.deposit.shotAttachedHint}</p>
-                          </div>
-                        </div>
-                        <Button type="button" variant="ghost" size="icon" onClick={() => setScreenshot(null)}>
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                    <div className="overflow-hidden rounded-[24px] border border-border/70 bg-background/80">
-                      <Image
-                        src={screenshot}
-                        alt="Transaction screenshot"
-                        width={800}
-                        height={540}
-                        className="h-auto w-full object-contain"
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={!isWalletConfigured}
-                      className="h-12 w-full text-base font-semibold"
-                    >
-                      <Upload className="mr-2 h-4 w-4" />
-                      {t.deposit.replaceShot}
-                    </Button>
-                  </div>
-                )}
-              </div>
             </CardContent>
           </Card>
 

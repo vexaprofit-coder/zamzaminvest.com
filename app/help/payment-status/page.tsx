@@ -18,7 +18,7 @@ export default function PaymentStatusPage() {
       <div className="space-y-6 rounded-2xl border bg-card p-5 sm:p-7">
         <section className="space-y-2">
           <h2 className="text-xl font-semibold">Why is my USDT deposit pending?</h2>
-          <p className="text-muted-foreground">Pending means the proof hasn’t been approved. In your <Link className="underline underline-offset-4" href="/deposits">deposit history</Link>, check the submitted amount and transaction ID. Your wallet or exchange shows the transaction ID and network in its transfer history. Keep your payment screenshot and transaction ID if you have one, because support may ask for them while reviewing the request. Do not send a second payment to clear the first.</p>
+          <p className="text-muted-foreground">Pending means the payment hasn’t been approved yet. In your <Link className="underline underline-offset-4" href="/deposits">deposit history</Link>, check the submitted amount and transaction ID. Your wallet or exchange shows the transaction ID and network in its transfer history. Keep your transaction ID, because support may ask for it while reviewing the request. Do not send a second payment to clear the first.</p>
         </section>
         <section className="space-y-2">
           <h2 className="text-xl font-semibold">Where can I see my withdrawal status?</h2>

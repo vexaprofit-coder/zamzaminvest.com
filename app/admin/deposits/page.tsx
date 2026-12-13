@@ -329,10 +329,11 @@ export default function AdminDepositsPage() {
                   )}
                 </div>
 
-                {/* Screenshot */}
-                <div className="space-y-3">
-                  <h4 className="font-semibold text-gray-800 border-b pb-1">Transaction Proof</h4>
-                  {deposit.screenshot ? (
+                {/* Screenshot (legacy deposits only — new deposits are
+                    transaction-ID only, 2026-12-13) */}
+                {deposit.screenshot ? (
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-gray-800 border-b pb-1">Transaction Proof</h4>
                     <div>
                       <div
                         className="relative w-full h-32 bg-gray-100 rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
@@ -354,12 +355,8 @@ export default function AdminDepositsPage() {
                         View Full Screenshot
                       </Button>
                     </div>
-                  ) : (
-                    <div className="w-full h-32 bg-gray-100 rounded-lg flex items-center justify-center">
-                      <p className="text-gray-500 text-sm">No screenshot provided</p>
-                    </div>
-                  )}
-                </div>
+                  </div>
+                ) : null}
               </div>
 
               {/* Admin Notes */}

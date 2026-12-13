@@ -380,7 +380,7 @@ export default function TRC20GuidePage() {
                 <span className="text-red-600 font-bold">❌</span>
                 <div>
                   <p className="font-medium">No Transaction Proof</p>
-                  <p className="text-sm">Always save your transaction ID and take a screenshot</p>
+                  <p className="text-sm">Always save your transaction ID — you paste it on the Deposit page for automatic approval</p>
                 </div>
               </div>
             </div>
@@ -490,7 +490,7 @@ export default function TRC20GuidePage() {
 
               <div className="p-4 bg-gray-50 rounded-lg">
                 <p className="text-sm text-gray-700">
-                  <strong>Before contacting support:</strong> have these ready — transaction ID, screenshot, amount.
+                  <strong>Before contacting support:</strong> have these ready — transaction ID and amount.
                 </p>
               </div>
             </div>

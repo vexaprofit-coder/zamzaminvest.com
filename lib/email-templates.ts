@@ -443,7 +443,7 @@ export const depositRejectedEmail = (input: { name: string; amount: number; reas
     title: `Deposit not approved — ${money(input.amount)}`,
     preheader: "Your deposit proof could not be approved. See the reason below.",
     heading: "Deposit not approved",
-    bodyHtml: `${p(GREETINGS.en(input.name))}${p(`Unfortunately your deposit of ${money(input.amount)} could not be approved.`)}${detailsTable([["Amount", money(input.amount)], ["Reason", reason]])}${p("Please check the transaction details and submit a new deposit with a clear proof (transaction hash / screenshot). If you believe this is a mistake, reply to this email or contact support.")}${signoff("en")}`,
+    bodyHtml: `${p(GREETINGS.en(input.name))}${p(`Unfortunately your deposit of ${money(input.amount)} could not be approved.`)}${detailsTable([["Amount", money(input.amount)], ["Reason", reason]])}${p("Please check the transaction details and submit a new deposit with the correct transaction ID. If you believe this is a mistake, reply to this email or contact support.")}${signoff("en")}`,
     bodyText: `${GREETINGS.en(input.name)}\n\nUnfortunately your deposit of ${money(input.amount)} could not be approved.\n\nReason: ${reason}\n\nPlease check the transaction details and submit a new deposit with a clear proof. If you believe this is a mistake, reply to this email or contact support.\n\n${SIGNOFFS.en}`,
   })
 }

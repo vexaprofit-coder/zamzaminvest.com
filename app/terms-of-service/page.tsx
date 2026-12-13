@@ -27,7 +27,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {
     title: "3. Deposits and withdrawals",
     paragraphs: [
-      "Deposits are made in USDT only, to the wallet address published on the Deposit page. A deposit is credited to the investor's main wallet only after the investor submits proof (transaction screenshot and, where available, transaction hash) and an admin approves it.",
+      "Deposits are made in USDT only, to the wallet address published on the Deposit page. A deposit is credited to the investor's main wallet after the investor submits the transaction ID and the payment is verified on the blockchain (automatic approval), or after an admin approves it manually.",
       "Withdrawals are requested in USDT to the investor's own wallet address and are subject to admin review. A $1 network fee applies per withdrawal (deducted from the withdrawal amount). Locked capital cannot be withdrawn before its 60-day term ends.",
     ],
   },
