@@ -44,6 +44,8 @@ export function Footer() {
 
     { href: "/iphone-draw", label: t.draw.footerLabel },
 
+    { href: "/video-guides", label: t.videoGuides.footerLabel },
+
     { href: "/help/sign-in", label: "Sign-in help" },
 
     { href: "/help/payment-status", label: "Payment status help" },

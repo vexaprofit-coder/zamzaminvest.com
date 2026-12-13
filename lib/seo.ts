@@ -8,7 +8,7 @@ const SOCIAL_IMAGE = { url: "/zamzam-logo.png", alt: SITE_NAME }
 export const PUBLIC_INDEX_PATHS = [
   "/", "/about", "/zamzam-brothers", "/investment-plan", "/iphone-draw", "/market-guides",
   "/deposit/guide", "/contact", "/compliance", "/risk-disclosure",
-  "/help/sign-in", "/help/payment-status",
+  "/help/sign-in", "/help/payment-status", "/video-guides",
   "/terms-of-service", "/privacy-policy",
 ] as const
 
