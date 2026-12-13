@@ -20,6 +20,11 @@ const appBuildVersion =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SEO_ORIGIN),
+  verification: {
+    // Google Search Console owner: zamzaminvest2027@gmail.com (added 2026-12-13).
+    // Do not remove; removing it un-verifies the property.
+    google: "HV_BKtb3G8O35PN4BZIVRYN9Tf5pl21jCI4Ykpg-eJU",
+  },
   title: "Zamzam Invest - Invest in Zamzam Brothers Projects | Dubai",
   description: "Invest in Zamzam Brothers projects in Dubai and the Gulf — Property, Mobile & Electronics Trading, Trading, Perfumes and Dual Nationality / Citizenship. Expected target return 60% to 120% over 60 days depending on your tier. Returns are not guaranteed and capital is at risk.",
   authors: [{ name: "Zamzam Invest" }],
