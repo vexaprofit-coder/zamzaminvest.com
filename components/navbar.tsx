@@ -47,12 +47,14 @@ export function Navbar() {
     { href: "/#how-it-works", label: t.nav.howItWorks },
     { href: "/#earnings", label: t.nav.earnings },
     { href: "/#faq", label: t.nav.faq },
+    { href: "/video-guides", label: t.nav.videoGuides },
   ]
 
   const publicLinks = [
     { href: "/", label: t.nav.home },
     { href: "/invest", label: t.nav.invest },
-    { href: "/market-guides", label: t.nav.guides },
+    { href: "/market-guides", label: t.nav.writtenGuides },
+    { href: "/video-guides", label: t.nav.videoGuides },
     { href: "/about", label: t.nav.about },
     { href: "/contact", label: t.nav.contact },
   ]

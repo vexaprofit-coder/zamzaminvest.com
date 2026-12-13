@@ -35,6 +35,7 @@ const USER_ROUTES = [
   "/settings",
   "/notifications",
   "/market-guides",
+  "/video-guides",
   "/performance",
   "/analytics",
   "/packages",

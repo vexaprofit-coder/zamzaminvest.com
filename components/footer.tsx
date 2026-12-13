@@ -29,7 +29,7 @@ export function Footer() {
 
     { href: "/referrals", label: t.nav.referrals },
 
-    { href: "/market-guides", label: t.nav.guides },
+    { href: "/market-guides", label: t.nav.writtenGuides },
 
   ]
 
@@ -44,7 +44,7 @@ export function Footer() {
 
     { href: "/iphone-draw", label: t.draw.footerLabel },
 
-    { href: "/video-guides", label: t.videoGuides.footerLabel },
+    { href: "/video-guides", label: t.nav.videoGuides },
 
     { href: "/help/sign-in", label: "Sign-in help" },
 

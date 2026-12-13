@@ -26,6 +26,7 @@ import {
   TrendingUp,
   Trophy,
   Users,
+  Video,
   Wallet,
   Bell,
   type LucideIcon,
@@ -58,7 +59,8 @@ export function useUserNavLinks(): UserNavLink[] {
     { href: "/performance", label: t.nav.performance, icon: Trophy },
     { href: "/analytics", label: t.nav.analytics, icon: BarChart3 },
     { href: "/notifications", label: t.nav.notifications, icon: Bell },
-    { href: "/guides", label: t.nav.guides, icon: BookOpen },
+    { href: "/guides", label: t.nav.writtenGuides, icon: BookOpen },
+    { href: "/video-guides", label: t.nav.videoGuides, icon: Video },
     { href: "/settings", label: t.nav.settings, icon: Settings },
   ]
 }
