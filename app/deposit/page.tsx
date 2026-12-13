@@ -34,7 +34,6 @@ import { ZAMZAM_DEPOSIT, ZAMZAM_PROGRAMME, getZamzamTrc20Wallet, isZamzamTrc20Wa
 const TRC20_WALLET_ADDRESS = getZamzamTrc20Wallet()
 const isWalletConfigured = isZamzamTrc20WalletConfigured()
 
-const QUICK_AMOUNTS = [100, 250, 500, 1000, 5000, 10000]
 
 // Deposit inputs must read as typeable fields in both themes (owner
 // screenshot 2026-12-13): the base Input is bg-background with a faint
@@ -494,24 +493,6 @@ const DepositPage = () => {
                     {amount && !amountIsValid ? (
                       <p className="mt-2 text-sm text-destructive">Enter at least {formatCurrency(minDepositUsdt)} to continue.</p>
                     ) : null}
-                  </div>
-
-                  <div>
-                    <Label className="text-base font-semibold">{t.deposit.quickLabel}</Label>
-                    <div className="mt-3 flex flex-wrap gap-2.5">
-                      {QUICK_AMOUNTS.map((quickAmount) => (
-                        <Button
-                          key={quickAmount}
-                          type="button"
-                          variant="outline"
-                          onClick={() => setAmount(String(quickAmount))}
-                          disabled={!isWalletConfigured}
-                          className="h-11 min-w-[92px] flex-1 border-2 border-black/25 bg-white px-3 text-sm font-semibold text-black shadow-sm hover:bg-black/5 dark:border-white/35 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 sm:flex-none"
-                        >
-                          {formatCurrency(quickAmount)}
-                        </Button>
-                      ))}
-                    </div>
                   </div>
 
                   <div className="rounded-[24px] border border-emerald-500/20 bg-emerald-500/10 p-4">
