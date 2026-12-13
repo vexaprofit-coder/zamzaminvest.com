@@ -29,6 +29,7 @@ import { getUserInvestments } from "@/lib/investment-service"
 import { levelTotalInvested } from "@/lib/levels"
 import { getFirebaseAuth } from "@/lib/firebase"
 import { DrawProgress, type DrawProgressData } from "@/components/draw-progress"
+import { IPHONE_DRAW } from "@/lib/gifts"
 
 export default function ReferralsPage() {
   const { user, loading: authLoading } = useAuth()
@@ -161,8 +162,9 @@ export default function ReferralsPage() {
         </CardContent>
       </Card>
 
-      {/* iPhone draw guide (2026-12-12, owner request): two ways to enter —
-          $500+ total invested OR 5 paid referrals. Every eligible customer
+      {/* iPhone draw guide (2026-12-12, owner request; New Year Offer
+          threshold 2026-12-13): two ways to enter — $100+ total invested
+          (a 100 USDT plan) OR 5 paid referrals. Every eligible customer
           is entered; no cap. */}
       <Card className="border border-[#C9A227]/40 bg-card/85">
         <CardHeader>
@@ -194,9 +196,9 @@ export default function ReferralsPage() {
               variant="light"
               progress={{
                 totalInvested,
-                investedRequired: 500,
+                investedRequired: IPHONE_DRAW.investedRequired,
                 activeReferrals: stats.activeReferrals,
-                activeReferralsRequired: 5,
+                activeReferralsRequired: IPHONE_DRAW.activeReferralsRequired,
                 entered: false,
               }}
             />

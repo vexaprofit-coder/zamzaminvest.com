@@ -4,7 +4,7 @@
  * Public, shareable iPhone lucky draw offer page (8 phones: 4x iPhone
  * 17 Pro Max + 4x iPhone 18 Pro Max, 8 winners). Anyone can open it
  * without login (e.g. from a WhatsApp share). Every eligible customer
- * ($500+ total invested OR 5+ paid referrals) is entered — no cap. The
+ * (New Year Offer: $100+ total invested OR 5+ paid referrals) is entered — no cap. The
  * live entered count comes from GET /api/draw/status; if that fails we
  * show neutral copy instead of a wrong number. Draw/gift stay live and
  * ungated.

@@ -4,7 +4,7 @@
  * entered count (it is public promo data). With an optional Bearer ID
  * token, the response also says whether THAT user is entered and their
  * progress toward the two thresholds. Every eligible customer is
- * entered ($500+ total invested OR 5+ active referrals) — no cap.
+ * entered (New Year Offer: $100+ total invested OR 5+ active referrals) — no cap.
  */
 import { NextResponse, type NextRequest } from "next/server"
 

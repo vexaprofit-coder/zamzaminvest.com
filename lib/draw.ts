@@ -1,18 +1,22 @@
 /**
  * Zamzam Invest — iPhone lucky draw entry computation (2026-12-04, item I;
- * eligibility changed 2026-12-12 by owner decision). Server-side only
+ * eligibility changed 2026-12-12 and 2026-12-13 by owner decision).
+ * Server-side only
  * (Admin SDK). Used by GET /api/draw/status and GET /api/user/performance.
  *
  * Entry rule: EVERY eligible customer is entered automatically — there is
  * no cap and no first-come ordering, so no entry date is computed.
  * Eligible = either of:
- *   - total invested >= $500, summed over investments with status
+ *   - total invested >= $100 (New Year Offer threshold, down from
+ *     $500 on 2026-12-13; a single 100 USDT plan qualifies), summed
+ *     over investments with status
  *     "active" or "completed" (same basis as the investor levels), OR
  *   - >= 5 active referrals, where an active referral is a referred user
  *     with an activated investment (status active/completed) — the same
  *     definition as the gift ladder (lib/server-active-referrals.ts).
- * This replaced the old capped Level 3 ($10,000+) rule;
- * anyone who qualified under it still qualifies via the $500 path.
+ * Thresholds read from IPHONE_DRAW in lib/gifts.ts (single source).
+ * This replaced the old capped Level 3 ($10,000+) rule; anyone who
+ * qualified under earlier rules still qualifies via the $100 path.
  *
  * Method / query cost: two collection reads, same scale as the previous
  * implementation (which read all active/completed investments plus all
@@ -82,7 +86,7 @@ export const getDrawStatus = async (): Promise<DrawStatus> => {
     return progress
   }
 
-  // $500 path + the set of users who have an activated investment.
+  // Invested path + the set of users who have an activated investment.
   const investedUserIds = new Set<string>()
   invSnap.docs.forEach((docSnap) => {
     const data = docSnap.data() || {}

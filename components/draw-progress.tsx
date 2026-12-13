@@ -2,7 +2,7 @@
 
 /**
  * Signed-in user's own iPhone draw progress toward the two eligibility
- * thresholds ($500 total invested OR 5 paid referrals). Every eligible
+ * thresholds ($100 total invested OR 5 paid referrals). Every eligible
  * customer is entered — there is no entry cap, so this never shows a
  * spots/full state. Numbers come from the server (GET /api/draw/status
  * or /api/user/performance); this component only renders them.

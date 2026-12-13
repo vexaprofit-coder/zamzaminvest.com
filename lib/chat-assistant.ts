@@ -49,7 +49,7 @@ export type ChatSnapshot = {
   nextLevel: number | null
   /** iPhone draw: customers entered so far (null = live count unavailable). */
   drawEnteredCount: number | null
-  /** True when this user is eligible ($500+ invested or 5+ paid referrals). */
+  /** True when this user is eligible ($100+ invested or 5+ paid referrals). */
   drawEntered: boolean
   /** Draw-basis total invested (active + completed), null if unavailable. */
   drawTotalInvested: number | null

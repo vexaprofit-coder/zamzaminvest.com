@@ -2,8 +2,8 @@
 
 /**
  * Zamzam Invest — iPhone lucky draw promo (2026-12-04, item I).
- * Homepage section: every eligible customer ($500+ total invested OR
- * 5+ paid referrals) is entered automatically. Prize (upgraded
+ * Homepage section: every eligible customer (New Year Offer: $100+
+ * total invested OR 5+ paid referrals) is entered automatically. Prize (upgraded
  * 2026-12-12): 8 phones — 4x iPhone 17 Pro Max + 4x iPhone 18 Pro Max
  * in different colours, 8 winners; no entry cap. Live count comes from
  * GET /api/draw/status; when signed in, the same call says whether THIS
