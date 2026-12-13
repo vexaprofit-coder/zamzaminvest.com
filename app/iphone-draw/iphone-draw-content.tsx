@@ -5,9 +5,10 @@
  * 17 Pro Max + 4x iPhone 18 Pro Max, 8 winners). Anyone can open it
  * without login (e.g. from a WhatsApp share). Every eligible customer
  * (New Year Offer: $100+ total invested OR 5+ paid referrals) is entered — no cap. The
- * live entered count comes from GET /api/draw/status; if that fails we
- * show neutral copy instead of a wrong number. Draw/gift stay live and
- * ungated.
+ * entered count is not displayed (owner decision 2026-12-13); status
+ * comes from GET /api/draw/status. A ?ref=CODE in the URL is stored
+ * (localStorage zamzam_ref) and carried into the register CTA so the
+ * sharer gets referral credit. Draw/gift stay live and ungated.
  */
 import { useEffect, useState } from "react"
 import Image from "next/image"
@@ -18,13 +19,19 @@ import { useAuth } from "@/contexts/auth-context"
 import { getFirebaseAuth } from "@/lib/firebase"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { DrawShareButtons } from "@/components/draw-share-buttons"
+import {
+  drawShareUrl,
+  getStoredRefCode,
+  myReferralCode,
+  sanitizeRefCode,
+  storeRefCode,
+} from "@/lib/referral-ref"
 import { DrawProgress, type DrawProgressData } from "@/components/draw-progress"
 import { IPHONE_18_IMAGE_DATA_URI } from "@/lib/iphone18-image"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
 interface DrawStatus {
-  enteredCount: number
   entered: boolean
   progress: DrawProgressData | null
 }
@@ -33,6 +40,14 @@ export function IphoneDrawContent() {
   const { user } = useAuth()
   const { t } = useZamzamLanguage()
   const [status, setStatus] = useState<DrawStatus | null>(null)
+  // Referral code from the share link (?ref=) or a previous visit.
+  const [refCode, setRefCode] = useState("")
+
+  useEffect(() => {
+    const param = sanitizeRefCode(new URLSearchParams(window.location.search).get("ref"))
+    if (param) storeRefCode(param)
+    setRefCode(param || getStoredRefCode())
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -46,7 +61,7 @@ export function IphoneDrawContent() {
         const result = await response.json().catch(() => null)
         if (!cancelled) {
           setStatus(
-            response.ok && result && typeof result.enteredCount === "number" ? result : null,
+            response.ok && result && typeof result.entered === "boolean" ? result : null,
           )
         }
       } catch {
@@ -81,9 +96,7 @@ export function IphoneDrawContent() {
             {status ? (
               <div className="mt-5">
                 <p className="text-sm text-white/80">
-                  <span className="text-base font-bold text-[#E8C15A]">
-                    {t.draw.enteredCount.replace("{count}", String(status.enteredCount))}
-                  </span>
+                  <span className="text-base font-bold text-[#E8C15A]">{t.draw.entriesOpen}</span>
                 </p>
                 <p className="mt-2 text-xs text-white/60">{t.draw.eligibilityExplained}</p>
               </div>
@@ -107,7 +120,7 @@ export function IphoneDrawContent() {
                 size="lg"
                 className="min-h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
               >
-                <Link href="/register">{t.nav.register}</Link>
+                <Link href={refCode ? `/register?ref=${refCode}` : "/register"}>{t.nav.register}</Link>
               </Button>
               <Button
                 asChild
@@ -185,9 +198,9 @@ export function IphoneDrawContent() {
         </h2>
         <p className="text-sm text-muted-foreground">{t.draw.shareHint}</p>
         <p className="break-all rounded-xl bg-muted px-4 py-3 text-sm font-medium text-[#765615] dark:text-[#E8C15A]">
-          https://www.zamzaminvest.com/iphone-draw
+          {drawShareUrl(myReferralCode(user))}
         </p>
-        <DrawShareButtons />
+        <DrawShareButtons shareUrl={drawShareUrl(myReferralCode(user))} />
       </section>
 
       <footer className="space-y-2 pb-2 text-sm text-muted-foreground">

@@ -54,7 +54,7 @@ interface PerformanceData {
   activeReferrals: number
   referralEarnings: { level1: number; level2: number; level3: number; total: number }
   gifts: GiftState[]
-  draw: { enteredCount: number; entered: boolean; progress: DrawProgressData }
+  draw: { entered: boolean; progress: DrawProgressData }
 }
 
 export default function PerformancePage() {
@@ -202,9 +202,7 @@ export default function PerformancePage() {
                   <p className="font-semibold leading-snug">{t.draw.title}</p>
                   <p className="mt-1 text-sm text-white/75">{t.draw.description}</p>
                   <p className="mt-2 inline-flex rounded-full bg-[#E8C15A]/15 px-3 py-1 text-xs font-semibold text-[#E8C15A]">{t.draw.prizeLine}</p>
-                  <p className="mt-2 text-sm font-semibold">
-                    {t.draw.enteredCount.replace("{count}", String(data.draw.enteredCount))}
-                  </p>
+                  <p className="mt-2 text-sm font-semibold">{t.draw.entriesOpen}</p>
                   {data.draw.entered ? (
                     <Badge className="mt-2 bg-emerald-400/20 text-emerald-300 hover:bg-emerald-400/20">
                       <Smartphone className="mr-1 h-3.5 w-3.5" /> {t.draw.entered}

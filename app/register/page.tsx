@@ -28,6 +28,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import { useAuth } from "@/contexts/auth-context"
+import { clearStoredRefCode, getStoredRefCode, storeRefCode } from "@/lib/referral-ref"
 
 const GULF_COUNTRY_CODES = ["+971", "+966", "+974", "+965", "+968", "+973", "+92", "+91", "+880", "+1", "+44"]
 
@@ -56,17 +57,21 @@ function RegisterForm() {
   const clickRecordedRef = useRef(false)
 
   useEffect(() => {
-    const ref = searchParams.get("ref") || searchParams.get("referralCode") || ""
+    const paramRef = searchParams.get("ref") || searchParams.get("referralCode") || ""
+    // Fall back to the code stored by the draw share page (?ref= there is
+    // persisted in localStorage) so credit survives navigation.
+    const ref = paramRef || getStoredRefCode()
+    if (paramRef) storeRefCode(paramRef)
     if (ref) {
       setReferralCode(ref.trim().toUpperCase())
       // Record the referral-link click (fire-and-forget; failures are
       // ignored — the click endpoint never blocks signup).
-      if (!clickRecordedRef.current) {
+      if (paramRef && !clickRecordedRef.current) {
         clickRecordedRef.current = true
         fetch("/api/referrals/click", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: ref }),
+          body: JSON.stringify({ code: paramRef }),
         }).catch(() => undefined)
       }
     }
@@ -150,6 +155,8 @@ function RegisterForm() {
         setVerificationMailFailed(true)
       }
 
+      // Signup done — the stored referral code has served its purpose.
+      clearStoredRefCode()
       setSuccess(true)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Registration failed. Please try again.")

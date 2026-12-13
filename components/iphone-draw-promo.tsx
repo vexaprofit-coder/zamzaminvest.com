@@ -5,8 +5,9 @@
  * Homepage section: every eligible customer (New Year Offer: $100+
  * total invested OR 5+ paid referrals) is entered automatically. Prize (upgraded
  * 2026-12-12): 8 phones — 4x iPhone 17 Pro Max + 4x iPhone 18 Pro Max
- * in different colours, 8 winners; no entry cap. Live count comes from
- * GET /api/draw/status; when signed in, the same call says whether THIS
+ * in different colours, 8 winners; no entry cap. The entered count is
+ * not displayed (owner decision 2026-12-13). GET /api/draw/status says,
+ * when signed in, whether THIS
  * user is entered and their progress. Draw date: to be announced.
  */
 import { useEffect, useState } from "react"
@@ -24,7 +25,6 @@ import { IPHONE_18_IMAGE_DATA_URI } from "@/lib/iphone18-image"
 import { Smartphone } from "lucide-react"
 
 interface DrawStatus {
-  enteredCount: number
   entered: boolean
   progress: DrawProgressData | null
 }
@@ -66,9 +66,7 @@ export function IphoneDrawPromo() {
             <p className="mt-3 text-sm leading-relaxed text-white/75">
               {status ? (
                 <>
-                  <span className="font-semibold text-white">
-                    {t.draw.enteredCount.replace("{count}", String(status.enteredCount))}
-                  </span>
+                  <span className="font-semibold text-white">{t.draw.entriesOpen}</span>
                   {" · "}
                   {t.draw.eligibilityExplained}
                 </>

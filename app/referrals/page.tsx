@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Check, Copy, Gift, Share2, Smartphone, Users } from "lucide-react"
+import { Check, Copy, Gift, Smartphone, Users } from "lucide-react"
 
 import { PageShell } from "@/components/ui/page-shell"
 import { RowsSkeleton, StatCardsSkeleton } from "@/components/ui/page-skeletons"
@@ -30,6 +30,8 @@ import { levelTotalInvested } from "@/lib/levels"
 import { getFirebaseAuth } from "@/lib/firebase"
 import { DrawProgress, type DrawProgressData } from "@/components/draw-progress"
 import { IPHONE_DRAW } from "@/lib/gifts"
+import { DrawShareButtons } from "@/components/draw-share-buttons"
+import { drawShareUrl } from "@/lib/referral-ref"
 
 export default function ReferralsPage() {
   const { user, loading: authLoading } = useAuth()
@@ -119,22 +121,6 @@ export default function ReferralsPage() {
     }
   }
 
-  const share = async () => {
-    if (!referralLink) return
-    if (typeof navigator !== "undefined" && "share" in navigator) {
-      try {
-        await navigator.share({
-          title: "Join Zamzam Invest",
-          text: "Join me on Zamzam Invest — invest once in Zamzam Brothers, Dubai, and earn daily for 60 days.",
-          url: referralLink,
-        })
-        return
-      } catch {
-        // user cancelled share — fall back to copy
-      }
-    }
-    copyLink()
-  }
 
   // (E) Shell-first: rates card + referral-link card render immediately
   // (link comes from the auth user, not Firestore). Stats and the people
@@ -142,7 +128,6 @@ export default function ReferralsPage() {
   // answer — the 12s safety timer and listener logic are untouched.
   const isLoading = authLoading || loading
 
-  const shareText = "Join me on Zamzam Invest — invest once in Zamzam Brothers, Dubai, and earn daily for 60 days."
 
   return (
     <PageShell
@@ -278,13 +263,17 @@ export default function ReferralsPage() {
                 {copied ? <Check className="mr-2 h-4 w-4 text-emerald-500" /> : <Copy className="mr-2 h-4 w-4" />}
                 {copied ? t.referrals.copied : t.referrals.copy}
               </Button>
-              <Button type="button" onClick={share} disabled={authLoading} className="h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
-                <Share2 className="mr-2 h-4 w-4" />
-                {t.referrals.share}
-              </Button>
-              {/* External share links removed 2026-12-04 (Gamca: no off-site
-                  links for now) — Copy + device share remain. */}
             </div>
+          </div>
+          {/* One link, both benefits (owner 2026-12-13): the draw page
+              carrying this user's referral code, shared with real social
+              icons. The plain referral link above stays copyable. */}
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{t.draw.shareTitle}</p>
+            <p className="break-all rounded-xl bg-muted px-4 py-3 text-sm font-medium text-[#765615] dark:text-[#E8C15A]">
+              {drawShareUrl(referralCode)}
+            </p>
+            <DrawShareButtons shareUrl={drawShareUrl(referralCode)} />
           </div>
           <p className="text-xs text-muted-foreground">
             {t.referrals.yourCode}:{" "}

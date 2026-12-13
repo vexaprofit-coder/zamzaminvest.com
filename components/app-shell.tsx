@@ -38,6 +38,7 @@ const USER_ROUTES = [
   "/video-guides",
   "/performance",
   "/analytics",
+  "/iphone-draw",
   "/packages",
 ]
 

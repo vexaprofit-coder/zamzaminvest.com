@@ -282,12 +282,11 @@ export const generateAssistantReply = (
       if (snapshot.drawEnteredCount === null) {
         drawLine = t.drawStatusUnknownLine
       } else if (snapshot.drawEntered) {
-        drawLine = fill(t.drawEnteredLine, { count: String(snapshot.drawEnteredCount) })
+        drawLine = t.drawEnteredLine
       } else {
         drawLine = fill(t.drawProgressLine, {
           invested: fmtUsd(snapshot.drawTotalInvested ?? snapshot.investedTotal),
           activeReferrals: String(snapshot.drawActiveReferrals ?? snapshot.activeReferrals),
-          count: String(snapshot.drawEnteredCount),
         })
       }
       return fill(t.iphoneReply, { drawLine })
