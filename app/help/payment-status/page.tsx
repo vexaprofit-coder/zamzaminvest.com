@@ -29,7 +29,7 @@ export default function PaymentStatusPage() {
           <p className="text-muted-foreground">Use the <Link className="underline underline-offset-4" href="/contact">contact form</Link> with your registered email, request type, transaction ID if available, date and amount. Never share your password, one-time code, wallet recovery phrase or private key. If you are preparing a transfer, read the <Link className="underline underline-offset-4" href="/deposit/guide">USDT deposit guide</Link> and check the receiving address in your account.</p>
         </section>
       </div>
-      <p className="text-sm text-muted-foreground">Prefer to watch? <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="/video-guides">Watch the video guides</Link> in English, Urdu or Arabic.</p>
+      <p className="text-sm text-muted-foreground">Prefer to watch? <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="/video-guides">Watch the video guides</Link> in English, اردو or العربية.</p>
     </article>
   )
 }

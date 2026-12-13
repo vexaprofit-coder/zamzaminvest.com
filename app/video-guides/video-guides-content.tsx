@@ -126,8 +126,8 @@ function VideoCard({ topic }: { topic: VideoTopic }) {
         {youtubeId && playing ? (
           <iframe
             key={youtubeId}
-            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeId)}?rel=0&autoplay=1`}
-            title={`${title} (${videoLang.toUpperCase()})`}
+            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeId)}?rel=0&autoplay=1&mute=1&playsinline=1`}
+            title={`${title} (${LANGUAGE_OPTIONS.find((o) => o.code === videoLang)?.label ?? videoLang})`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
             className="absolute inset-0 h-full w-full border-0"

@@ -33,7 +33,7 @@ export default function SignInHelpPage() {
           <p className="text-muted-foreground">Use the <Link className="underline underline-offset-4" href="/forgot-password">password reset form</Link> and follow the email instructions. If you didn’t request a password reset or code, don’t share it. Open Zamzam Invest directly instead of following a link from a message you don’t trust.</p>
         </section>
       </div>
-      <p className="text-sm text-muted-foreground">Prefer to watch? <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="/video-guides">Watch the video guides</Link> in English, Urdu or Arabic.</p>
+      <p className="text-sm text-muted-foreground">Prefer to watch? <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="/video-guides">Watch the video guides</Link> in English, اردو or العربية.</p>
     </article>
   )
 }

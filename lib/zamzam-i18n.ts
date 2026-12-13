@@ -8,10 +8,13 @@
 
 export type ZamzamLanguage = "en" | "ar" | "ur"
 
+// Display labels are always the full native names (owner request
+// 2026-12-13, matching the Video Guides selector): English / اردو /
+// العربية — never codes (EN/UR/AR) or English-only names.
 export const ZAMZAM_LANGUAGES: { code: ZamzamLanguage; label: string; nativeLabel: string; dir: "ltr" | "rtl" }[] = [
-  { code: "en", label: "English", nativeLabel: "EN", dir: "ltr" },
-  { code: "ar", label: "Arabic", nativeLabel: "عربي", dir: "rtl" },
-  { code: "ur", label: "Urdu", nativeLabel: "اردو", dir: "rtl" },
+  { code: "en", label: "English", nativeLabel: "English", dir: "ltr" },
+  { code: "ur", label: "اردو", nativeLabel: "اردو", dir: "rtl" },
+  { code: "ar", label: "العربية", nativeLabel: "العربية", dir: "rtl" },
 ]
 
 export const isRtlLanguage = (lang: ZamzamLanguage) => lang === "ar" || lang === "ur"

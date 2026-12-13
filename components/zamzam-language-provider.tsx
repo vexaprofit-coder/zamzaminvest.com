@@ -68,7 +68,7 @@ export function ZamzamLanguageProvider({ children }: { children: ReactNode }) {
 
 export const useZamzamLanguage = () => useContext(ZamzamLanguageContext)
 
-/** EN / AR / UR switcher for the navbar. */
+/** English / اردو / العربية switcher (navbar, drawer, topbar). */
 export function ZamzamLanguageSwitcher() {
   const { lang, setLang } = useZamzamLanguage()
   return (
@@ -80,7 +80,7 @@ export function ZamzamLanguageSwitcher() {
           onClick={() => setLang(l.code)}
           aria-pressed={lang === l.code}
           title={l.label}
-          className={`min-h-11 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
+          className={`min-h-11 whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3 ${
             lang === l.code
               ? "bg-[#E8C15A] text-black shadow-sm"
               : "text-black/70 hover:text-black dark:text-white/80 dark:hover:text-white"

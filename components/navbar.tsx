@@ -74,6 +74,14 @@ export function Navbar() {
     (l) => l.href !== "/" && !(user && authedLinks.some((a) => a.href === l.href)),
   )
 
+  // The mobile menu renders previewLinks above mobilePublicLinks, and
+  // "/video-guides" is in both lists — it showed twice. Drop preview
+  // entries that already appear in the main public list so each link
+  // appears once (desktop nav keeps the full previewLinks list).
+  const mobilePreviewLinks = previewLinks.filter(
+    (l) => !mobilePublicLinks.some((m) => m.href === l.href),
+  )
+
   const handleLogout = async () => {
     try {
       closeMenu()
@@ -168,7 +176,7 @@ export function Navbar() {
       {isOpen ? (
         <div id="public-mobile-menu" className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-black/10 bg-white px-4 pb-6 pt-3 dark:border-white/10 dark:bg-[#0B2E26] sm:max-h-[calc(100dvh-5rem)] lg:hidden">
           <nav className="flex flex-col gap-1" aria-label="Mobile">
-            {previewLinks.map((link) => (
+            {mobilePreviewLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}

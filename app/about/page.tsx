@@ -138,7 +138,7 @@ export default function AboutPage() {
           </p>
           <p className="text-sm leading-relaxed text-muted-foreground">
             Priority to investors in the Gulf — UAE, Saudi Arabia, Qatar, Kuwait, Oman and Bahrain — and open to
-            investors worldwide. The platform is available in English, Arabic and Urdu.
+            investors worldwide. The platform is available in English, اردو and العربية.
           </p>
           <p className="text-sm leading-relaxed text-muted-foreground">
             Office (per zamzam-properties.com):{" "}{ZAMZAM_CONTACT.propertyOffice}.

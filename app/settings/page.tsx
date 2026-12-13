@@ -27,6 +27,7 @@ import { resolveAvatarSrc } from "@/lib/avatar"
 import { AvatarPicker } from "@/components/avatar-picker"
 import { LevelCard } from "@/components/level-card"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
+import { ZAMZAM_LANGUAGES } from "@/lib/zamzam-i18n"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { PageShell } from "@/components/ui/page-shell"
 import { RowsSkeleton } from "@/components/ui/page-skeletons"
@@ -361,12 +362,14 @@ export default function SettingsPage() {
           <CardTitle className="flex items-center gap-2">
             <Globe className="h-5 w-5 text-emerald-500" /> {t.user.language}
           </CardTitle>
-          <CardDescription>English, Arabic and Urdu — Arabic and Urdu use right-to-left layout.</CardDescription>
+          <CardDescription>English, اردو and العربية — اردو and العربية use right-to-left layout.</CardDescription>
         </CardHeader>
         {/* Language switcher lives ONLY in the navbar (F-SETTINGS): this
             card shows the current language as read-only text. */}
         <CardContent>
-          <p className="text-sm text-muted-foreground">Current language: {lang.toUpperCase()}</p>
+          <p className="text-sm text-muted-foreground">
+            Current language: {ZAMZAM_LANGUAGES.find((l) => l.code === lang)?.nativeLabel ?? lang}
+          </p>
         </CardContent>
       </Card>
 
