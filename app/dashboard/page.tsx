@@ -16,6 +16,7 @@ import { getUserStats, getTransactionsByUser, type UserStats } from "@/lib/fires
 import { getUserInvestments } from "@/lib/investment-service"
 import { levelTotalInvested } from "@/lib/levels"
 import { LevelCard } from "@/components/level-card"
+import { StatCard, StatusPill } from "@/components/stat-card"
 import { calculateZamzamProfit, ZAMZAM_MIN_INVEST } from "@/lib/zamzam-investment-data"
 import { formatCurrency, formatDate, toNumber, type DateLike } from "@/lib/formatting"
 import { UserAnnouncements } from "@/components/user-announcements"
@@ -126,46 +127,10 @@ export default function DashboardPage() {
         <StatCardsSkeleton count={4} />
       ) : (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <Wallet className="h-3.5 w-3.5" /> {t.user.mainWallet}
-            </p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(balance)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.user.availableToInvest}</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <TrendingUp className="h-3.5 w-3.5" /> {t.user.earningWallet}
-            </p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(earningWallet)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.user.dailyProfitHere}</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <Lock className="h-3.5 w-3.5" /> {t.user.lockedCapital}
-            </p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(lockedWallet)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.user.returnedDay60}</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-emerald-500/25 bg-emerald-500/5">
-          <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <TrendingUp className="h-3.5 w-3.5" /> {t.user.expectedDaily}
-            </p>
-            <p className="mt-2 text-2xl font-semibold text-emerald-600 dark:text-emerald-400">
-              {formatCurrency(expectedDaily)}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {`${t.user.invested} ${formatCurrency(investedTotal)} · ${t.user.totalEarned} ${formatCurrency(totalEarned)}`}
-            </p>
-          </CardContent>
-        </Card>
+        <StatCard primary tone="gold" icon={Wallet} label={t.user.mainWallet} value={formatCurrency(balance)} hint={t.user.availableToInvest} />
+        <StatCard tone="emerald" icon={TrendingUp} label={t.user.earningWallet} value={formatCurrency(earningWallet)} hint={t.user.dailyProfitHere} />
+        <StatCard tone="amber" icon={Lock} label={t.user.lockedCapital} value={formatCurrency(lockedWallet)} hint={t.user.returnedDay60} />
+        <StatCard tone="emerald" icon={TrendingUp} label={t.user.expectedDaily} value={formatCurrency(expectedDaily)} hint={`${t.user.invested} ${formatCurrency(investedTotal)} · ${t.user.totalEarned} ${formatCurrency(totalEarned)}`} />
       </div>
       )}
 
@@ -173,19 +138,19 @@ export default function DashboardPage() {
       {isLoading ? <Skeleton className="h-[76px] w-full rounded-2xl" /> : <LevelCard totalInvested={levelTotal} />}
 
       <div className="flex flex-wrap gap-2">
-        <Button onClick={handleInvestClick} disabled={isLoading} className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
+        <Button onClick={handleInvestClick} disabled={isLoading} className="h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
           {t.nav.invest}
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="h-11">
           <Link href="/deposit">{t.user.depositTitle}</Link>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="h-11">
           <Link href="/withdrawals">{t.user.withdrawTitle}</Link>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="h-11">
           <Link href="/wallet">{t.user.walletTitle}</Link>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="h-11">
           <Link href="/performance">{t.nav.performance}</Link>
         </Button>
       </div>
@@ -212,12 +177,12 @@ export default function DashboardPage() {
                 const p = calculateZamzamProfit(amountNum)
                 const left = daysLeft(inv.lockUntil)
                 return (
-                  <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-muted/20 p-4">
+                  <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/10 to-transparent p-4">
                     <div>
                       <p className="font-semibold">{formatCurrency(amountNum)}{" "}<span className="text-xs font-normal text-muted-foreground">pooled plan</span></p>
-                      <p className="text-xs text-muted-foreground">
-                        {`${String(inv.status ?? "active")} · started ${formatDate(inv.createdAt)}`}
-                        {left !== null ? ` · ${left} ${t.user.daysLeft}` : ""}
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <StatusPill status={String(inv.status ?? "active")} />
+                        <span>{`started ${formatDate(inv.createdAt)}`}{left !== null ? ` · ${left} ${t.user.daysLeft}` : ""}</span>
                       </p>
                     </div>
                     <div className="text-end">
@@ -248,11 +213,9 @@ export default function DashboardPage() {
                 return (
                   <div key={String(tx.id)} className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5">
                     <div className="flex items-center gap-2.5">
-                      {isOut ? (
-                        <ArrowUpRight className="h-4 w-4 text-rose-500" />
-                      ) : (
-                        <ArrowDownRight className="h-4 w-4 text-emerald-500" />
-                      )}
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isOut ? "bg-rose-500/15 text-rose-600 dark:text-rose-400" : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"}`}>
+                        {isOut ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                      </span>
                       <div>
                         <p className="text-sm font-medium capitalize">{String(tx.type ?? "transaction").replace(/_/g, " ")}</p>
                         <p className="text-xs text-muted-foreground">{formatDate(tx.date ?? tx.createdAt)}</p>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { AlertTriangle, ArrowUpRight, Clock, Wallet } from "lucide-react"
+import { AlertTriangle, ArrowUpRight, Clock, Coins, Receipt, Wallet } from "lucide-react"
 
 import { PageShell } from "@/components/ui/page-shell"
 import { RowsSkeleton, StatCardsSkeleton } from "@/components/ui/page-skeletons"
@@ -23,6 +23,7 @@ import {
   type WithdrawalHistory,
 } from "@/lib/withdrawal-service"
 import { formatCurrency, formatDate, toNumber } from "@/lib/formatting"
+import { StatCard, StatusPill, STRONG_INPUT_CLASS } from "@/components/stat-card"
 
 const MIN_WITHDRAWAL = 10
 const NETWORK_FEE = 1 // $1 TRC20 network fee (see lib/withdrawal-service.ts)
@@ -160,29 +161,9 @@ export default function WithdrawalsPage() {
         <StatCardsSkeleton count={3} gridClassName="grid gap-3 sm:grid-cols-3" />
       ) : (
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <Wallet className="h-3.5 w-3.5" /> {t.withdraw.availLabel}
-            </p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(availableBalance)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.withdraw.availHint}</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">{t.withdraw.minLabel}</p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(MIN_WITHDRAWAL)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">USDT</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">{t.withdraw.feeLabel}</p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(NETWORK_FEE)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.withdraw.feeHint}</p>
-          </CardContent>
-        </Card>
+        <StatCard primary tone="gold" icon={Wallet} label={t.withdraw.availLabel} value={formatCurrency(availableBalance)} hint={t.withdraw.availHint} />
+        <StatCard tone="sky" icon={Coins} label={t.withdraw.minLabel} value={formatCurrency(MIN_WITHDRAWAL)} hint="USDT" />
+        <StatCard tone="amber" icon={Receipt} label={t.withdraw.feeLabel} value={formatCurrency(NETWORK_FEE)} hint={t.withdraw.feeHint} />
       </div>
       )}
 
@@ -209,7 +190,8 @@ export default function WithdrawalsPage() {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder={`Minimum $${MIN_WITHDRAWAL}`}
-                  className="mt-2 h-12 text-lg font-semibold"
+                  dir="ltr"
+                  className={`mt-2 h-14 text-left text-lg font-semibold ${STRONG_INPUT_CLASS}`}
                 />
                 <p className="mt-2 text-sm text-muted-foreground">{t.withdraw.amountHint}</p>
                 {amount !== "" && !amountValid ? (
@@ -229,22 +211,25 @@ export default function WithdrawalsPage() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="T… (your own USDT wallet address)"
-                  className="mt-2 h-12 font-mono text-sm"
+                  dir="ltr"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={`mt-2 h-14 text-left font-mono text-sm ${STRONG_INPUT_CLASS}`}
                 />
                 <p className="mt-2 text-sm text-muted-foreground">
                   {t.withdraw.addressHint}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
-                <div className="flex items-center justify-between text-base">
-                  <span className="text-muted-foreground">{t.withdraw.receiveLabel}</span>
-                  <span className="font-semibold">{amountValid ? formatCurrency(finalAmount) : "—"}</span>
+              <div className="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/20 via-emerald-500/8 to-transparent p-4 dark:from-emerald-500/25 dark:via-emerald-500/10">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{t.withdraw.receiveLabel}</span>
+                  <span dir="ltr" className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">{amountValid ? formatCurrency(finalAmount) : "—"}</span>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+              <div className="flex items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                 <div className="text-sm text-muted-foreground">
                   <p className="font-semibold text-foreground">{t.withdraw.noteTitle}</p>
                   <p className="mt-1">{t.withdraw.noteText}</p>
@@ -255,7 +240,7 @@ export default function WithdrawalsPage() {
               <Button
                 type="submit"
                 disabled={!amountValid || !addressValid || amountValue > availableBalance || submitting || isLoading}
-                className="h-12 w-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] text-base font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
+                className="h-14 w-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] text-base font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
               >
                 {submitting ? t.withdraw.submittingBtn : t.withdraw.submitBtn}
               </Button>
@@ -269,13 +254,12 @@ export default function WithdrawalsPage() {
               <Clock className="h-4 w-4 text-emerald-500" /> {t.withdraw.historyTitle}
             </CardTitle>
             <CardDescription>{t.withdraw.historyText}</CardDescription>
-            <p className="mt-1 text-sm font-medium text-foreground">{t.withdraw.within24Hours}</p>
           </CardHeader>
           <CardContent className="space-y-3">
             {isLoading ? (
               <RowsSkeleton count={3} />
             ) : history.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.withdraw.emptyHistory}</p>
+              <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">{t.withdraw.emptyHistory}</div>
             ) : (
               history.slice(0, 8).map((wd) => (
                 <div key={wd.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5">
@@ -285,21 +269,11 @@ export default function WithdrawalsPage() {
                       {formatDate(wd.createdAt)} · {wd.method} · you receive {formatCurrency(toNumber(wd.finalAmount))}
                     </p>
                   </div>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
-                      wd.status === "completed"
-                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                        : wd.status === "rejected"
-                          ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                    }`}
-                  >
-                    {WITHDRAWAL_STATUS_LABELS[wd.status] ?? wd.status}
-                  </span>
+                  <StatusPill status={wd.status} label={WITHDRAWAL_STATUS_LABELS[wd.status] ?? wd.status} />
                 </div>
               ))
             )}
-            <Button asChild variant="outline" className="w-full">
+            <Button asChild variant="outline" className="h-11 w-full">
               <Link href="/wallet">{t.withdraw.backWallet}</Link>
             </Button>
           </CardContent>

@@ -16,6 +16,7 @@ import { getUserWithdrawals, type WithdrawalHistory } from "@/lib/withdrawal-ser
 import { getUserInvestments } from "@/lib/investment-service"
 import { calculateZamzamProfit } from "@/lib/zamzam-investment-data"
 import { formatCurrency, formatDate, toNumber } from "@/lib/formatting"
+import { StatCard, StatusPill } from "@/components/stat-card"
 
 type TxFilter = "all" | "deposits" | "profit" | "investments" | "withdrawals"
 
@@ -109,18 +110,18 @@ export default function WalletPage() {
       className="max-w-6xl"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
+        <Button asChild className="h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]">
           <Link href="/deposit">{t.nav.deposit} USDT</Link>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="h-11">
           <Link href="/withdrawals">{t.user.withdrawTitle}</Link>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="h-11">
           <Link href="/invest">{t.nav.invest}</Link>
         </Button>
         <Button
           variant="ghost"
-          size="sm"
+          className="h-11"
           disabled={refreshing}
           onClick={() => {
             setRefreshing(true)
@@ -136,43 +137,10 @@ export default function WalletPage() {
         <StatCardsSkeleton count={4} />
       ) : (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <Wallet className="h-3.5 w-3.5" /> {t.user.mainWallet}
-            </p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(balance)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.user.availableToInvest}</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <TrendingUp className="h-3.5 w-3.5" /> {t.user.earningWallet}
-            </p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(earningWallet)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.user.dailyProfitHere} · {t.user.totalEarned} {formatCurrency(totalEarned)}</p>
-            <p className="mt-1 text-xs font-medium text-foreground">{t.withdraw.within24Hours}</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-border/70 bg-card/80">
-          <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <Lock className="h-3.5 w-3.5" /> {t.user.lockedCapital}
-            </p>
-            <p className="mt-2 text-2xl font-semibold">{formatCurrency(lockedWallet)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.user.returnedDay60}</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-emerald-500/25 bg-emerald-500/5">
-          <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <TrendingUp className="h-3.5 w-3.5" /> {t.user.expectedDaily}
-            </p>
-            <p className="mt-2 text-2xl font-semibold text-emerald-600 dark:text-emerald-400">{formatCurrency(expectedDaily)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t.user.invested} {formatCurrency(investedTotal)}</p>
-          </CardContent>
-        </Card>
+        <StatCard primary tone="gold" icon={Wallet} label={t.user.mainWallet} value={formatCurrency(balance)} hint={t.user.availableToInvest} />
+        <StatCard tone="emerald" icon={TrendingUp} label={t.user.earningWallet} value={formatCurrency(earningWallet)} hint={`${t.user.dailyProfitHere} · ${t.user.totalEarned} ${formatCurrency(totalEarned)} — ${t.withdraw.within24Hours}`} />
+        <StatCard tone="amber" icon={Lock} label={t.user.lockedCapital} value={formatCurrency(lockedWallet)} hint={t.user.returnedDay60} />
+        <StatCard tone="emerald" icon={TrendingUp} label={t.user.expectedDaily} value={formatCurrency(expectedDaily)} hint={`${t.user.invested} ${formatCurrency(investedTotal)}`} />
       </div>
       )}
 
@@ -211,7 +179,7 @@ export default function WalletPage() {
             {isLoading ? (
               <RowsSkeleton count={4} />
             ) : filteredTransactions.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.user.noTransactions}</p>
+              <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">{t.user.noTransactions}</div>
             ) : (
               filteredTransactions.slice(0, 12).map((tx) => {
                 const amountNum = toNumber(tx.amount)
@@ -219,11 +187,9 @@ export default function WalletPage() {
                 return (
                   <div key={String(tx.id)} className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5">
                     <div className="flex items-center gap-2.5">
-                      {isOut ? (
-                        <ArrowUpRight className="h-4 w-4 text-rose-500" />
-                      ) : (
-                        <ArrowDownRight className="h-4 w-4 text-emerald-500" />
-                      )}
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isOut ? "bg-rose-500/15 text-rose-600 dark:text-rose-400" : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"}`}>
+                        {isOut ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                      </span>
                       <div>
                         <p className="text-sm font-medium capitalize">{String(tx.type ?? "transaction").replace(/_/g, " ")}</p>
                         <p className="text-xs text-muted-foreground">
@@ -252,7 +218,7 @@ export default function WalletPage() {
             {isLoading ? (
               <RowsSkeleton count={3} />
             ) : withdrawals.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t.user.noWithdrawals}</p>
+              <div className="rounded-2xl border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">{t.user.noWithdrawals}</div>
             ) : (
               withdrawals.slice(0, 8).map((wd) => (
                 <div key={wd.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5">
@@ -262,17 +228,7 @@ export default function WalletPage() {
                       {formatDate(wd.createdAt)} · {wd.method} · fee {formatCurrency(toNumber(wd.networkFee))}
                     </p>
                   </div>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
-                      wd.status === "completed"
-                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                        : wd.status === "rejected"
-                          ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                    }`}
-                  >
-                    {wd.status}
-                  </span>
+                  <StatusPill status={wd.status} />
                 </div>
               ))
             )}

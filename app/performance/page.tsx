@@ -32,6 +32,7 @@ import { LevelLadder } from "@/components/level-ladder"
 import { IPHONE_DRAW } from "@/lib/gifts"
 import { IPHONE_18_IMAGE_DATA_URI } from "@/lib/iphone18-image"
 import { DrawProgress, type DrawProgressData } from "@/components/draw-progress"
+import { StatCard } from "@/components/stat-card"
 
 interface GiftState {
   id: string
@@ -133,47 +134,10 @@ export default function PerformancePage() {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="border border-border/70 bg-card/80">
-              <CardContent className="p-4">
-                <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-                  <Wallet className="h-3.5 w-3.5" /> {t.performance.totalInvested}
-                </p>
-                <p className="mt-2 text-2xl font-semibold">{formatCurrency(data.totalInvested)}</p>
-              </CardContent>
-            </Card>
-            <Card className="border border-border/70 bg-card/80">
-              <CardContent className="p-4">
-                <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-                  <TrendingUp className="h-3.5 w-3.5" /> {t.performance.totalEarned}
-                </p>
-                <p className="mt-2 text-2xl font-semibold">{formatCurrency(data.totalEarned)}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {`${data.activeInvestments} ${t.performance.activeInvestments.toLowerCase()}`}
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="border border-border/70 bg-card/80">
-              <CardContent className="p-4">
-                <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-                  <Users className="h-3.5 w-3.5" /> {t.performance.activeReferrals}
-                </p>
-                <p className="mt-2 text-2xl font-semibold">{data.activeReferrals}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {`${data.totalReferrals} ${t.referrals.totalReferrals.toLowerCase()}`}
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="border border-border/70 bg-card/80">
-              <CardContent className="p-4">
-                <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-                  <Gift className="h-3.5 w-3.5" /> {t.performance.referralEarnings}
-                </p>
-                <p className="mt-2 text-2xl font-semibold">{formatCurrency(data.referralEarnings.total)}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {`5% / 2% / 1% — ${formatCurrency(data.referralEarnings.level1)} / ${formatCurrency(data.referralEarnings.level2)} / ${formatCurrency(data.referralEarnings.level3)}`}
-                </p>
-              </CardContent>
-            </Card>
+            <StatCard primary tone="gold" icon={Wallet} label={t.performance.totalInvested} value={formatCurrency(data.totalInvested)} />
+            <StatCard tone="emerald" icon={TrendingUp} label={t.performance.totalEarned} value={formatCurrency(data.totalEarned)} hint={`${data.activeInvestments} ${t.performance.activeInvestments.toLowerCase()}`} />
+            <StatCard tone="violet" icon={Users} label={t.performance.activeReferrals} value={String(data.activeReferrals)} hint={`${data.totalReferrals} ${t.referrals.totalReferrals.toLowerCase()}`} />
+            <StatCard tone="violet" icon={Gift} label={t.performance.referralEarnings} value={formatCurrency(data.referralEarnings.total)} hint={`5% / 2% / 1% — ${formatCurrency(data.referralEarnings.level1)} / ${formatCurrency(data.referralEarnings.level2)} / ${formatCurrency(data.referralEarnings.level3)}`} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -233,7 +197,7 @@ export default function PerformancePage() {
                 const claimed = gift.claimStatus !== null
                 const toGo = Math.max(0, gift.referralsRequired - data.activeReferrals)
                 return (
-                  <div key={gift.id} className="flex gap-4 rounded-2xl border border-border/60 bg-muted/20 p-4">
+                  <div key={gift.id} className={`flex gap-4 rounded-2xl border p-4 ${gift.unlocked ? "border-[#C9A227]/50 bg-gradient-to-br from-[#E8C15A]/25 via-[#E8C15A]/10 to-transparent dark:from-[#E8C15A]/20 dark:via-[#E8C15A]/5" : "border-border/60 bg-muted/20"}`}>
                     <Image
                       src={gift.image}
                       alt=""
@@ -256,8 +220,7 @@ export default function PerformancePage() {
                           : `${toGo} ${t.performance.referralsToGo}`}
                       </p>
                       <Button
-                        className="mt-3"
-                        size="sm"
+                        className={`mt-3 h-11 ${gift.unlocked && !claimed ? "bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]" : ""}`}
                         disabled={!gift.unlocked || claimed || claiming === gift.id}
                         onClick={() => claimGift(gift.id)}
                       >
@@ -283,10 +246,10 @@ export default function PerformancePage() {
           </Card>
 
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="h-11">
               <Link href="/referrals">{t.performance.viewReferrals}</Link>
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="h-11">
               <Link href="/invest">{t.nav.invest}</Link>
             </Button>
           </div>
