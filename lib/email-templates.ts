@@ -224,7 +224,7 @@ export const loginCodeEmail = (input: {
       line1:
         "Someone is trying to sign in to your Zamzam Invest account. If this was you, use the code below — it expires in 10 minutes.",
       warn: "Never share this code with anyone. Zamzam Invest will never ask for it by phone. If this was not you, ignore this email and consider changing your password.",
-      copyHint: "Tip: tap the code once to select it, then copy.",
+      copyHint: "Tip: press and hold the code to copy it, then paste it on the website (or tap the Paste button there).",
       autoCta: "Verify automatically — log me in",
       autoNote:
         "Or tap the button below to log in without typing the code. The link works for 10 minutes, same as the code.",
@@ -235,7 +235,7 @@ export const loginCodeEmail = (input: {
       line1:
         "يحاول شخص ما تسجيل الدخول إلى حسابك في زمزم إنفست. إذا كان هذا أنت، استخدم الرمز أدناه — ينتهي خلال 10 دقائق.",
       warn: "لا تشارك هذا الرمز مع أي شخص أبدًا. لن تطلب منك زمزم إنفست هذا الرمز عبر الهاتف. إذا لم يكن هذا أنت، تجاهل هذه الرسالة وفكّر في تغيير كلمة المرور.",
-      copyHint: "تلميح: انقر على الرمز مرة واحدة لتحديده، ثم انسخه.",
+      copyHint: "تلميح: اضغط مطولًا على الرمز لنسخه، ثم الصقه في الموقع (أو اضغط زر «لصق» هناك).",
       autoCta: "تحقق تلقائيًا — سجّل دخولي",
       autoNote: "أو انقر على الزر أدناه لتسجيل الدخول دون كتابة الرمز. يعمل الرابط لمدة 10 دقائق، مثل الرمز تمامًا.",
     },
@@ -245,7 +245,7 @@ export const loginCodeEmail = (input: {
       line1:
         "کوئی آپ کے زمزم انویسٹ اکاؤنٹ میں لاگ ان کرنے کی کوشش کر رہا ہے۔ اگر یہ آپ ہیں تو نیچے دیا گیا کوڈ استعمال کریں — یہ 10 منٹ میں ختم ہو جائے گا۔",
       warn: "یہ کوڈ کسی سے شیئر نہ کریں۔ زمزم انویسٹ فون پر یہ کوڈ کبھی نہیں مانگے گی۔ اگر یہ آپ نہیں تھے تو اس ای میل کو نظر انداز کریں اور پاس ورڈ بدلنے پر غور کریں۔",
-      copyHint: "مشورہ: کوڈ کو سلیکٹ کرنے کے لیے اس پر ایک بار ٹیپ کریں، پھر کاپی کریں۔",
+      copyHint: "مشورہ: کوڈ کو دبا کر رکھیں تاکہ کاپی ہو جائے، پھر ویب سائٹ پر پیسٹ کریں (یا وہاں «پیسٹ» بٹن دبائیں)۔",
       autoCta: "خودکار تصدیق کریں — مجھے لاگ ان کریں",
       autoNote: "یا کوڈ ٹائپ کیے بغیر لاگ ان کرنے کے لیے نیچے دیا گیا بٹن دبائیں۔ لنک بھی کوڈ کی طرح 10 منٹ تک کارآمد ہے۔",
     },

@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ZamzamLogo } from "@/components/zamzam-logo"
-import { OtpInput } from "@/components/otp-input"
+import { OtpSingleInput } from "@/components/otp-single-input"
 import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { resendOTP } from "@/lib/auth"
@@ -103,9 +103,9 @@ function LoginContent() {
     setOtp(code)
     // Drop the code from the address bar once consumed.
     router.replace("/login", { scroll: false })
-    // (J) Same guarded path as typed/pasted codes — the ref inside
-    // verifyOtpCode also blocks the duplicate auto-submit that fires when
-    // the filled boxes complete below.
+    // (J) Same guarded path as typed/pasted codes. The single input only
+    // auto-submits from its own change/paste handlers, so setting the value
+    // here cannot double-submit.
     verifyOtpCode(code, uid)
   }, [searchParams, authLoading, user, completeLogin, router, verifyOtpCode])
 
@@ -138,7 +138,7 @@ function LoginContent() {
   }
 
   // (J) Verify button = fallback only. Typing/pasting all 6 digits
-  // auto-submits via OtpInput onComplete -> verifyOtpCode (same guarded
+  // auto-submits via OtpSingleInput onComplete -> verifyOtpCode (same guarded
   // path, so a double-tap / Enter while verifying is a no-op).
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -149,13 +149,19 @@ function LoginContent() {
     setOtpNotice("")
     try {
       const text = await navigator.clipboard.readText()
-      const digits = text.replace(/\D/g, "").slice(0, 6)
+      // First standalone 6-digit sequence = the code, even if the clipboard
+      // carries surrounding text; fall back to all digits found.
+      const digits = text.match(/\d{6}/)?.[0] ?? text.replace(/\D/g, "").slice(0, 6)
       if (digits.length === 6) {
         setOtp(digits)
+        // Fill + auto-submit through the same guarded path as typing.
+        verifyOtpCode(digits)
       } else {
         setOtpNotice(t.auth.pasteEmpty)
       }
     } catch {
+      // Clipboard permission denied/unavailable: hint at manual long-press
+      // paste into the single input; the flow stays usable.
       setOtpNotice(t.auth.pasteFailed)
     }
   }
@@ -207,10 +213,12 @@ function LoginContent() {
                 </Alert>
                 <div>
                   <Label htmlFor="login-otp">{t.auth.otpLabel}</Label>
-                  {/* (J) Typing or pasting all 6 digits auto-verifies
+                  {/* Single input (owner request 2026-12-13): type or paste
+                      the code in one box; 6 digits auto-verifies
                       (onComplete). The Verify button below stays as a
-                      fallback. */}
-                  <OtpInput
+                      fallback, and the Paste button fills from clipboard. */}
+                  <OtpSingleInput
+                    id="login-otp"
                     value={otp}
                     onChange={setOtp}
                     onComplete={verifyOtpCode}
