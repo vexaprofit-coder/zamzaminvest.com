@@ -20,6 +20,7 @@ import {
   BarChart3,
   BookOpen,
   Briefcase,
+  Headset,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -40,6 +41,8 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { getUserInvestments } from "@/lib/investment-service"
 import { getLevel, levelTotalInvested } from "@/lib/levels"
+import { openSupportChat } from "@/components/investment-assistant-chat"
+import { subscribeToChatThread } from "@/lib/chat-service"
 
 export interface UserNavLink {
   href: string
@@ -77,6 +80,7 @@ export function UserSidebar({ onNavigate, inDrawer = false }: { onNavigate?: () 
   // UserNav (2026-12-04, Task F) — so the drawer shows the picked preset too.
   const [avatar, setAvatar] = useState<string | null>(null)
   const [level, setLevel] = useState(0)
+  const [chatUnread, setChatUnread] = useState(0)
   const uid = user?.uid || user?.id
 
   useEffect(() => {
@@ -104,6 +108,13 @@ export function UserSidebar({ onNavigate, inDrawer = false }: { onNavigate?: () 
       },
       () => {},
     )
+    return unsub
+  }, [uid])
+
+  // Unread support replies badge on the Contact Support entry.
+  useEffect(() => {
+    if (!uid) return
+    const unsub = subscribeToChatThread(uid, (thread) => setChatUnread(thread?.unreadUser || 0))
     return unsub
   }, [uid])
 
@@ -164,6 +175,24 @@ export function UserSidebar({ onNavigate, inDrawer = false }: { onNavigate?: () 
               </li>
             )
           })}
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.()
+                openSupportChat()
+              }}
+              className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-3 text-start text-sm font-medium text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/75 dark:hover:bg-white/5 dark:hover:text-white"
+            >
+              <Headset className="h-5 w-5 shrink-0" />
+              <span className="flex-1">{t.nav.contactSupport}</span>
+              {chatUnread > 0 ? (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C9A227] px-1 text-[11px] font-bold text-black">
+                  {chatUnread}
+                </span>
+              ) : null}
+            </button>
+          </li>
         </ul>
       </nav>
 

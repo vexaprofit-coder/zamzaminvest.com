@@ -78,11 +78,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
         <ConditionalFooter />
         <UpdateAvailableBanner />
-        {/* Support chat FAB (2026-12-04 fix): mounted here — NOT only on
-            /dashboard — so the green "Support Chat" pill is visible and
-            tappable on mobile on every page (homepage + all logged-in
-            pages). The component renders nothing when signed out, and it
-            is intentionally NOT mounted on admin routes. */}
+        {/* Support chat panel (owner 2026-12-13): no floating button —
+            opened from the signed-in nav's "Contact Support" entry. The
+            component renders nothing when signed out or closed, and it is
+            intentionally NOT mounted on admin routes. */}
         <InvestmentAssistantChat />
       </div>
     )

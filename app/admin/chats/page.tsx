@@ -18,7 +18,9 @@ import { useToast } from "@/components/ui/use-toast"
 import {
   closeChatByAdmin,
   isChatThreadClosed,
+  loadAdminChatUserInfo,
   loadChatSnapshot,
+  type AdminChatUserInfo,
   markChatReadByAdmin,
   resolveHumanHandover,
   sendAdminChatReply,
@@ -36,6 +38,7 @@ export default function AdminChatsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [snapshot, setSnapshot] = useState<ChatSnapshot | null>(null)
+  const [userInfo, setUserInfo] = useState<AdminChatUserInfo | null>(null)
   const [reply, setReply] = useState("")
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -68,6 +71,10 @@ export default function AdminChatsPage() {
     loadChatSnapshot(selectedId)
       .then(setSnapshot)
       .catch(() => setSnapshot(null))
+    setUserInfo(null)
+    loadAdminChatUserInfo(selectedId)
+      .then(setUserInfo)
+      .catch(() => setUserInfo(null))
     return () => unsub()
   }, [selectedId])
 
@@ -246,31 +253,79 @@ export default function AdminChatsPage() {
                     </Button>
                   ) : null}
                 </div>
-                {snapshot ? (
-                  <div className="mt-3 grid gap-2 text-xs sm:grid-cols-4">
-                    <div className="rounded-lg bg-muted/30 p-2.5">
-                      <p className="text-muted-foreground">Invested</p>
-                      <p className="mt-0.5 text-sm font-bold">{formatCurrency(snapshot.investedTotal)}</p>
+                {userInfo ? (
+                  <div className="mt-3 rounded-xl border border-[#C9A227]/40 bg-[#f3e8cf]/40 p-3 dark:bg-amber-400/5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      User info
+                      {userInfo.level > 0 ? (
+                        <span className="ml-2 rounded-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal text-black">
+                          Level {userInfo.level}
+                        </span>
+                      ) : null}
+                    </p>
+                    <div className="mt-2 grid gap-2 text-xs sm:grid-cols-4">
+                      <div className="rounded-lg bg-card/70 p-2.5">
+                        <p className="text-muted-foreground">Name / email</p>
+                        <p className="mt-0.5 truncate text-sm font-bold">{userInfo.displayName || "—"}</p>
+                        <p className="truncate text-muted-foreground">{userInfo.email || selected.userEmail || "—"}</p>
+                      </div>
+                      <div className="rounded-lg bg-card/70 p-2.5">
+                        <p className="text-muted-foreground">Main balance</p>
+                        <p className="mt-0.5 text-sm font-bold">{formatCurrency(userInfo.mainBalance)}</p>
+                        <p className="text-muted-foreground">Earning {formatCurrency(userInfo.earningBalance)}</p>
+                      </div>
+                      <div className="rounded-lg bg-card/70 p-2.5">
+                        <p className="text-muted-foreground">Total invested</p>
+                        <p className="mt-0.5 text-sm font-bold">{formatCurrency(userInfo.totalInvested)}</p>
+                        <p className="text-muted-foreground">
+                          {userInfo.activeInvestments} active
+                          {snapshot ? ` · earned ${formatCurrency(snapshot.totalEarned)}` : ""}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-card/70 p-2.5">
+                        <p className="text-muted-foreground">Last deposit</p>
+                        {userInfo.lastDeposit ? (
+                          <>
+                            <p className="mt-0.5 text-sm font-bold capitalize">
+                              {userInfo.lastDeposit.status} · {formatCurrency(userInfo.lastDeposit.amount)}
+                            </p>
+                            <p className="text-muted-foreground">
+                              {userInfo.lastDeposit.createdAt ? formatDate(userInfo.lastDeposit.createdAt) : "—"}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="mt-0.5 text-sm font-bold">No deposits</p>
+                        )}
+                      </div>
+                      <div className="rounded-lg bg-card/70 p-2.5">
+                        <p className="text-muted-foreground">Referrals</p>
+                        <p className="mt-0.5 text-sm font-bold">{userInfo.referralCount}</p>
+                        {snapshot ? (
+                          <p className="text-muted-foreground">Earned {formatCurrency(snapshot.referralEarnings)}</p>
+                        ) : null}
+                      </div>
+                      <div className="rounded-lg bg-card/70 p-2.5">
+                        <p className="text-muted-foreground">Account created</p>
+                        <p className="mt-0.5 text-sm font-bold">
+                          {userInfo.accountCreatedAt ? formatDate(userInfo.accountCreatedAt) : "—"}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-card/70 p-2.5">
+                        <p className="text-muted-foreground">Language</p>
+                        <p className="mt-0.5 text-sm font-bold uppercase">
+                          {userInfo.language || selected.language || "—"}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-card/70 p-2.5">
+                        <p className="text-muted-foreground">User ID</p>
+                        <p className="mt-0.5 truncate font-mono text-[11px] font-semibold">{selected.userId}</p>
+                      </div>
                     </div>
-                    <div className="rounded-lg bg-muted/30 p-2.5">
-                      <p className="text-muted-foreground">Earned so far</p>
-                      <p className="mt-0.5 text-sm font-bold">{formatCurrency(snapshot.totalEarned)}</p>
-                    </div>
-                    <div className="rounded-lg bg-muted/30 p-2.5">
-                      <p className="text-muted-foreground">Active</p>
-                      <p className="mt-0.5 text-sm font-bold">
-                        {snapshot.activeInvestments.length} ·{" "}
-                        {snapshot.activeInvestments[0]?.tierName || "—"}
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-muted/30 p-2.5">
-                      <p className="text-muted-foreground">Referral earnings</p>
-                      <p className="mt-0.5 text-sm font-bold">{formatCurrency(snapshot.referralEarnings)}</p>
-                    </div>
-                    {snapshot.activeInvestments[0] ? (
-                      <p className="text-xs text-muted-foreground sm:col-span-4">
-                        Daily {formatCurrency(snapshot.activeInvestments.reduce((s, i) => s + i.dailyProfit, 0))} ·{" "}
-                        {snapshot.activeInvestments[0].daysLeft} days left · unlocks{" "}
+                    {snapshot?.activeInvestments[0] ? (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Daily {formatCurrency(snapshot.activeInvestments.reduce((sum, i) => sum + i.dailyProfit, 0))} ·{" "}
+                        {snapshot.activeInvestments[0].tierName} · {snapshot.activeInvestments[0].daysLeft} days left ·
+                        unlocks{" "}
                         {snapshot.activeInvestments[0].lockUntil
                           ? formatDate(snapshot.activeInvestments[0].lockUntil)
                           : "—"}

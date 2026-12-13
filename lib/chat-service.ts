@@ -735,3 +735,68 @@ export const sendAdminChatReply = async (userId: string, text: string) => {
   if (!res.ok) throw new Error(data?.error || "Failed to send reply")
   return data
 }
+
+/**
+ * Admin support inbox — user info card (owner 2026-12-13, "jaisy baki
+ * bari apps karti hain"): who is this person, at a glance, above the
+ * conversation. Read-only; every field from real Firestore records,
+ * null/omitted when unavailable. Never includes password/PIN/OTP data.
+ */
+export interface AdminChatUserInfo {
+  displayName: string
+  email: string
+  level: number
+  mainBalance: number
+  earningBalance: number
+  /** Active + completed invested (level basis). */
+  totalInvested: number
+  activeInvestments: number
+  lastDeposit: { status: string; amount: number; createdAt: string | null } | null
+  referralCount: number
+  accountCreatedAt: string | null
+  language: string | null
+}
+
+export const loadAdminChatUserInfo = async (userId: string): Promise<AdminChatUserInfo | null> => {
+  try {
+    const db = getDb()
+    const [investments, stats, userSnap, depositsSnap, referralsSnap] = await Promise.all([
+      getUserInvestments(userId).catch(() => [] as any[]),
+      getUserStats(userId).catch(() => null),
+      getDoc(doc(db, "users", userId)).catch(() => null),
+      getDocs(query(collection(db, "deposits"), where("userId", "==", userId), limit(100))).catch(() => null),
+      getDocs(query(collection(db, "referrals"), where("referrerId", "==", userId), limit(500))).catch(() => null),
+    ])
+    const userData: any = userSnap && (userSnap as any).exists ? (userSnap as any).data() : {}
+    const deposits = depositsSnap
+      ? depositsSnap.docs
+          .map((d) => d.data() as any)
+          .sort((a, b) => (getThreadLastActivityMs({ lastMessageAt: b.createdAt }) || 0) - (getThreadLastActivityMs({ lastMessageAt: a.createdAt }) || 0))
+      : []
+    const last = deposits[0]
+    return {
+      displayName:
+        String(userData.displayName || userData.firstName || "").trim() ||
+        String(userData.email || "").split("@")[0] ||
+        "",
+      email: String(userData.email || ""),
+      level: getLevel(levelTotalInvested(investments as any[])).level,
+      mainBalance: toNumber((stats as any)?.balance),
+      earningBalance: toNumber((stats as any)?.earning_wallet),
+      totalInvested: levelTotalInvested(investments as any[]),
+      activeInvestments: (investments as any[]).filter((i) => (i.status ?? "active") === "active").length,
+      lastDeposit: last
+        ? {
+            status: String(last.status || "pending"),
+            amount: toNumber(last.amount),
+            createdAt: toIso(last.createdAt),
+          }
+        : null,
+      referralCount: referralsSnap ? referralsSnap.size : toNumber((stats as any)?.referralCount),
+      accountCreatedAt: toIso(userData.createdAt) || toIso((stats as any)?.createdAt),
+      language: typeof userData.language === "string" && userData.language ? userData.language : null,
+    }
+  } catch {
+    return null
+  }
+}

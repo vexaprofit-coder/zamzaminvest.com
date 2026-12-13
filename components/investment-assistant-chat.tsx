@@ -1,14 +1,21 @@
 "use client"
 
 /**
- * Zamzam Invest — Investment Assistant chat panel (dashboard).
- * Floating button bottom-right; opens a panel with the user's live summary
- * and a rule-based assistant that answers from their real Firestore data
- * (no AI key). Suggestion chips for the common questions. Only rendered
- * for signed-in users (the dashboard is auth-gated).
+ * Zamzam Invest — Investment Assistant chat panel.
+ * Opened from the signed-in navigation's "Contact Support" entry (owner
+ * 2026-12-13: no floating chat button, like the big apps) via the
+ * OPEN_SUPPORT_CHAT_EVENT window event. Panel shows the user's live
+ * summary and a rule-based assistant that answers from their real
+ * Firestore data (no AI key). Suggestion chips for the common questions.
+ * Only rendered for signed-in users; guests use the contact page.
  */
+export const OPEN_SUPPORT_CHAT_EVENT = "zamzam:open-support-chat"
+
+export function openSupportChat() {
+  window.dispatchEvent(new Event(OPEN_SUPPORT_CHAT_EVENT))
+}
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Bot, Headset, MessageCircle, MessageSquarePlus, Send, Star, X } from "lucide-react"
+import { Bot, Headset, MessageSquarePlus, Send, Star, X } from "lucide-react"
 
 import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
@@ -65,6 +72,13 @@ export function InvestmentAssistantChat() {
   const { toast } = useToast()
 
   const uid = user?.uid || (user as any)?.id || ""
+
+  // Open from the signed-in nav's "Contact Support" entry.
+  useEffect(() => {
+    const onOpen = () => setOpen(true)
+    window.addEventListener(OPEN_SUPPORT_CHAT_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_SUPPORT_CHAT_EVENT, onOpen)
+  }, [])
   // Human handover active — auto-replies are paused, the admin answers live.
   const needsHuman = thread?.needsHuman === true
   // Closed thread (24h auto-close or admin close) — read-only + rating.
@@ -251,18 +265,6 @@ export function InvestmentAssistantChat() {
 
   return (
     <>
-      {!open ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label={t.chat.title}
-          className="fixed bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+4.75rem))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-12 max-w-[calc(100vw-2.5rem)] items-center justify-center gap-1.5 rounded-full bg-[#0B2E26] px-4 text-[13px] font-semibold text-white shadow-xl transition hover:scale-105 lg:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
-        >
-          <MessageCircle className="h-5 w-5 shrink-0" />
-          <span className="whitespace-nowrap">{t.chat.supportChat}</span>
-        </button>
-      ) : null}
-
       {open ? (
         <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-[min(540px,calc(100dvh-6rem))] max-h-[calc(100dvh-6rem)] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-2xl">
           <div className="flex items-center gap-3 border-b border-border/60 bg-white px-4 py-3 text-black dark:bg-[#0B2E26] dark:text-white">
