@@ -89,6 +89,9 @@ const DepositPage = () => {
   const [verifyingId, setVerifyingId] = useState<string | null>(null)
   const [verifyMessages, setVerifyMessages] = useState<Record<string, { ok: boolean; text: string }>>({})
   const [submittedBanner, setSubmittedBanner] = useState<{ ok: boolean; text: string } | null>(null)
+  // Just-submitted deposit row: highlighted briefly after the page
+  // scrolls down to the history section (owner request 2026-12-14).
+  const [highlightDepositId, setHighlightDepositId] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -362,13 +365,19 @@ const DepositPage = () => {
 
       setAmount("")
       setTransactionId("")
-      void loadHistory()
 
-      if (verifyStatus === "approved") {
-        window.setTimeout(() => {
-          router.push("/dashboard")
-        }, 1800)
-      }
+      // Land the user on their new deposit in the history below —
+      // whatever the outcome (auto-approved, retry, manual review) —
+      // instead of redirecting away (owner request 2026-12-14). Await
+      // the refresh first so the new row is rendered before scrolling.
+      await loadHistory()
+      setHighlightDepositId(depositRef.id)
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById("deposit-history")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" })
+      })
+      window.setTimeout(() => setHighlightDepositId(null), 5000)
     } catch (error) {
       console.error("Error creating deposit:", error)
       toast({ title: t.deposit.submitFailedToast, variant: "destructive" })
@@ -645,7 +654,7 @@ const DepositPage = () => {
       </form>
 
       {/* Deposit history — past deposits with their approval status. */}
-      <Card className="mt-6 border border-border/70 bg-card/85">
+      <Card id="deposit-history" className="mt-6 scroll-mt-24 border border-border/70 bg-card/85">
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
           <div>
             <CardTitle>{t.user.depositHistory}</CardTitle>
@@ -686,7 +695,14 @@ const DepositPage = () => {
                       : t.user.statusPending
               const StatusIcon = status === "rejected" ? XCircle : status === "pending" ? Clock : CheckCircle
               return (
-                <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-muted/20 p-4">
+                <div
+                  key={d.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-muted/20 p-4 transition-shadow duration-700 ${
+                    highlightDepositId === d.id
+                      ? "border-[#C9A227] shadow-[0_0_0_3px_rgba(201,162,39,0.45)]"
+                      : "border-border/60"
+                  }`}
+                >
                   <div>
                     <p className="font-semibold">{formatCurrency(Number(d.amount || 0))} USDT</p>
                     <p className="text-xs text-muted-foreground">

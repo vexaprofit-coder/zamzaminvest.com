@@ -299,8 +299,13 @@ export default function ReferralsPage() {
           ) : (
             referrals.map((ref) => (
               <div key={ref.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-muted/20 p-4">
-                <div>
-                  <p className="font-semibold">{ref.referredUserName || ref.referredUserEmail}</p>
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{ref.referredUserName || ref.referredUserEmail}</p>
+                  {ref.referredUserName && ref.referredUserEmail ? (
+                    <p dir="ltr" className="max-w-full truncate text-start text-xs text-muted-foreground">
+                      {ref.referredUserEmail}
+                    </p>
+                  ) : null}
                   <p className="text-xs text-muted-foreground">
                     {`Joined ${formatDate(ref.joinDate)} · ${t.referrals.level} ${ref.level}`}
                   </p>
