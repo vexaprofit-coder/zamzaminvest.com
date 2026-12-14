@@ -11,8 +11,9 @@
  *
  * The assistant reply is generated LOCALLY (lib/chat-assistant.ts) from the
  * live snapshot — no AI key, no extra API call. Admin replies go through
- * POST /api/chat/admin-reply so the server can verify the admin role and
- * send the user a notification.
+ * POST /api/chat/admin-reply so the server can verify the admin role.
+ * No email/notification per chat message (owner 2026-12-14); unreadUser
+ * drives the badge and the client plays a sound on admin replies.
  */
 import {
   addDoc,
@@ -50,6 +51,8 @@ export interface ChatMessage {
   createdAt: any
   readByUser?: boolean
   readByAdmin?: boolean
+  // "chat_closed" for the admin-close system message (no reply sound).
+  kind?: string
 }
 
 export interface ChatThread {
@@ -231,6 +234,7 @@ const normalizeMessage = (docSnap: any): ChatMessage => {
     createdAt: data.createdAt || null,
     readByUser: data.readByUser === true,
     readByAdmin: data.readByAdmin === true,
+    kind: typeof data.kind === "string" ? data.kind : undefined,
   }
 }
 

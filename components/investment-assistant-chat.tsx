@@ -67,11 +67,73 @@ export function InvestmentAssistantChat() {
   const [submittingRating, setSubmittingRating] = useState(false)
   const [startingNewChat, setStartingNewChat] = useState(false)
   const greetedRef = useRef(false)
+  // Admin-reply sound (owner 2026-12-14: sound instead of email +
+  // notification per chat message). Tracks admin message ids already
+  // seen so history replay / re-renders never re-sound.
+  const seenAdminIdsRef = useRef<Set<string>>(new Set())
+  const soundInitRef = useRef(false)
+  const audioCtxRef = useRef<AudioContext | null>(null)
   const autoCloseKeyRef = useRef("")
   const bottomRef = useRef<HTMLDivElement>(null)
   const { toast } = useToast()
 
   const uid = user?.uid || (user as any)?.id || ""
+
+  // Short two-note chime via WebAudio — no audio asset. Browsers block
+  // audio before the user interacts with the page, so the context is
+  // created/resumed on first pointer/key interaction and every failure
+  // is silent.
+  const playAdminReplySound = () => {
+    try {
+      const Ctx = window.AudioContext || (window as any).webkitAudioContext
+      if (!Ctx) return
+      if (!audioCtxRef.current) audioCtxRef.current = new Ctx()
+      const ctx = audioCtxRef.current
+      if (ctx.state === "suspended") void ctx.resume().catch(() => undefined)
+      if (ctx.state !== "running") return
+      const notes: Array<[number, number]> = [
+        [880, 0],
+        [1174.66, 0.14],
+      ]
+      for (const [freq, offset] of notes) {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = "sine"
+        osc.frequency.value = freq
+        const start = ctx.currentTime + offset
+        gain.gain.setValueAtTime(0.0001, start)
+        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02)
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.32)
+        osc.connect(gain).connect(ctx.destination)
+        osc.start(start)
+        osc.stop(start + 0.35)
+      }
+    } catch {
+      // Sound is best-effort only.
+    }
+  }
+
+  // Unlock audio on the first user interaction (autoplay policy).
+  useEffect(() => {
+    const unlock = () => {
+      try {
+        const Ctx = window.AudioContext || (window as any).webkitAudioContext
+        if (!Ctx) return
+        if (!audioCtxRef.current) audioCtxRef.current = new Ctx()
+        if (audioCtxRef.current.state === "suspended") {
+          void audioCtxRef.current.resume().catch(() => undefined)
+        }
+      } catch {
+        // ignore
+      }
+    }
+    window.addEventListener("pointerdown", unlock)
+    window.addEventListener("keydown", unlock)
+    return () => {
+      window.removeEventListener("pointerdown", unlock)
+      window.removeEventListener("keydown", unlock)
+    }
+  }, [])
 
   // Open from the signed-in nav's "Contact Support" entry.
   useEffect(() => {
@@ -118,6 +180,49 @@ export function InvestmentAssistantChat() {
     }
   }, [uid, open, thread, isClosed])
 
+  // Messages listener runs whenever signed in (not only while the panel
+  // is open) so an admin reply plays the sound even with the panel
+  // closed. First snapshot = history, never sounds; afterwards only a
+  // NEW admin message (not own/assistant/close) sounds, once per id.
+  useEffect(() => {
+    if (!uid) return
+    let cancelled = false
+    soundInitRef.current = false
+    seenAdminIdsRef.current = new Set()
+    const unsub = subscribeToChatMessages(
+      uid,
+      (rows) => {
+        if (cancelled) return
+        setAllMessages(rows)
+        setChatError(false)
+        const adminRows = rows.filter((m) => m.sender === "admin" && m.kind !== "chat_closed")
+        if (!soundInitRef.current) {
+          soundInitRef.current = true
+          for (const m of adminRows) seenAdminIdsRef.current.add(m.id)
+          return
+        }
+        let hasNew = false
+        for (const m of adminRows) {
+          if (seenAdminIdsRef.current.has(m.id)) continue
+          seenAdminIdsRef.current.add(m.id)
+          // Freshness guard: a delayed history replay must not sound.
+          const secs = m.createdAt?.seconds
+          if (typeof secs !== "number" || Date.now() / 1000 - secs < 300) hasNew = true
+        }
+        if (hasNew) playAdminReplySound()
+      },
+      () => {
+        if (!cancelled) setChatError(true)
+      },
+    )
+    return () => {
+      cancelled = true
+      unsub()
+    }
+    // playAdminReplySound uses refs only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid])
+
   useEffect(() => {
     if (!uid || !open) return
     let cancelled = false
@@ -128,22 +233,9 @@ export function InvestmentAssistantChat() {
       .catch(() => {
         if (!cancelled) setSnapshotError(true)
       })
-    const unsub = subscribeToChatMessages(
-      uid,
-      (rows) => {
-        if (!cancelled) {
-          setAllMessages(rows)
-          setChatError(false)
-        }
-      },
-      () => {
-        if (!cancelled) setChatError(true)
-      },
-    )
     void markChatReadByUser(uid).catch(() => undefined)
     return () => {
       cancelled = true
-      unsub()
     }
   }, [uid, open])
 

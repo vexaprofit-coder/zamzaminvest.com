@@ -16,7 +16,6 @@ import { NextResponse } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
-import { createUserNotification } from "@/lib/server-notifications"
 import { ar, en, ur } from "@/lib/zamzam-i18n"
 
 export const runtime = "nodejs"
@@ -84,6 +83,7 @@ export async function POST(req: Request) {
         chatId: userId,
         userId,
         sender: "admin",
+        kind: "chat_closed",
         text,
         createdAt: FieldValue.serverTimestamp(),
         readByUser: false,
@@ -105,17 +105,6 @@ export async function POST(req: Request) {
         },
         { merge: true },
       )
-    })
-
-    await createUserNotification({
-      db,
-      userId,
-      title: "Your support chat was closed",
-      message: text.slice(0, 200),
-      type: "info",
-      priority: "normal",
-      metadata: { event: "chat_closed", messageId: messageRef.id },
-      dedupeKey: `chat-closed:${messageRef.id}`,
     })
 
     return NextResponse.json({ success: true, messageId: messageRef.id })

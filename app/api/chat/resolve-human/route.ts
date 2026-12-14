@@ -12,7 +12,6 @@ import { NextResponse } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
-import { createUserNotification } from "@/lib/server-notifications"
 import { ar, en, ur } from "@/lib/zamzam-i18n"
 
 export const runtime = "nodejs"
@@ -92,17 +91,6 @@ export async function POST(req: Request) {
         },
         { merge: true },
       )
-    })
-
-    await createUserNotification({
-      db,
-      userId,
-      title: "Back with the assistant",
-      message: text.slice(0, 200),
-      type: "info",
-      priority: "normal",
-      metadata: { event: "chat_handover_resolved", messageId: messageRef.id },
-      dedupeKey: `chat-handover-resolved:${messageRef.id}`,
     })
 
     return NextResponse.json({ success: true, messageId: messageRef.id })

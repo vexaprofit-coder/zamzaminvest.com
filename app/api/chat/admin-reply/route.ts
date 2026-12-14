@@ -4,17 +4,15 @@
  * Auth: Bearer Firebase ID token; caller must have role "admin" on their
  * users/{uid} doc (and be on ADMIN_EMAILS when the allowlist is set) —
  * same check as app/api/process-deposit. Writes the admin message to
- * chatMessages, updates the chats thread, and notifies the user. The
- * notification email (template "admin_chat_reply") is sent by the caller
- * path in lib/email.ts when configured — see sendAdminChatReplyEmail.
+ * chatMessages and updates the chats thread (unreadUser drives the
+ * sidebar badge; the client plays a sound on arrival). Owner
+ * 2026-12-14: NO email and NO notification-center entry per chat
+ * message — Resend free tier is 100 emails/day, saved for money/auth.
  */
 import { NextResponse } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
-import { createUserNotification } from "@/lib/server-notifications"
-import { adminChatReplyEmail } from "@/lib/email-templates"
-import { displayNameOf, sendZamzamEmail } from "@/lib/email"
 
 export const runtime = "nodejs"
 
@@ -92,30 +90,6 @@ export async function POST(req: Request) {
         { merge: true },
       )
     })
-
-    await createUserNotification({
-      db,
-      userId,
-      title: "Admin replied to your chat",
-      message: text.slice(0, 200),
-      type: "info",
-      priority: "normal",
-      metadata: { event: "admin_chat_reply", messageId: messageRef.id },
-      dedupeKey: `admin-chat-reply:${messageRef.id}`,
-    })
-
-    // (o) Admin-chat-reply email (best-effort).
-    {
-      const userData = userSnap.data() || {}
-      const userEmail = String(userData.email || "")
-      if (userEmail) {
-        await sendZamzamEmail({
-          to: userEmail,
-          email: adminChatReplyEmail({ name: displayNameOf(userData), preview: text.slice(0, 300) }),
-          templateId: "admin_chat_reply",
-        })
-      }
-    }
 
     return NextResponse.json({ success: true, messageId: messageRef.id })
   } catch (error: any) {
