@@ -10,6 +10,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
 import { createInvestmentForUser } from "@/lib/server-investments"
 import { createUserNotification } from "@/lib/server-notifications"
+import { notifyUplineOfInvestmentActivation } from "@/lib/server-referrals"
 import { investmentActivatedEmail, tierUpgradeEmail } from "@/lib/email-templates"
 import { displayNameOf, langOf, sendZamzamEmail } from "@/lib/email"
 import { ZAMZAM_POOLED_PLAN, ZAMZAM_DURATION_DAYS } from "@/lib/zamzam-investment-data"
@@ -63,6 +64,23 @@ export async function POST(request: NextRequest) {
       },
       dedupeKey: `investment-activated:${result.id}`,
     })
+
+    // Referrer/upline notification (2026-12-14): every upline level is
+    // told earnings start now, in-app + email, idempotent per investment.
+    try {
+      const investorSnap = await db.collection("users").doc(decoded.uid).get()
+      const investorData = (investorSnap.data() || {}) as Record<string, any>
+      await notifyUplineOfInvestmentActivation({
+        db,
+        investorId: decoded.uid,
+        investorName: displayNameOf(investorData),
+        amount,
+        dailyProfit: result.dailyProfit,
+        investmentId: result.id,
+      })
+    } catch (error) {
+      console.warn("[referral-activation] failed (non-fatal):", error)
+    }
 
     // (f) Investment-activated email + (g) tier-upgrade email (best-effort).
     try {

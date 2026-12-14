@@ -1,8 +1,8 @@
 import { FieldValue, type DocumentReference, type Firestore, type Timestamp } from "firebase-admin/firestore"
 
 import { createUserNotification } from "@/lib/server-notifications"
-import { referralJoinedEmail } from "@/lib/email-templates"
-import { sendZamzamEmail } from "@/lib/email"
+import { referralInvestmentActivatedEmail, referralJoinedEmail } from "@/lib/email-templates"
+import { displayNameOf, langOf, sendZamzamEmail } from "@/lib/email"
 
 type AdminDb = Firestore
 
@@ -822,4 +822,128 @@ export const processReferralQualificationOnFirstWithdrawal = async ({
   )
 
   return result
+}
+
+/**
+ * Notify every upline level (L1 5% / L2 2% / L3 1% of daily profit) that a
+ * referred user activated an investment, so they know referral earnings
+ * start now (owner report 2026-12-14: referrer got nothing).
+ *
+ * Chain source: referrerId / referrerL2Id / referrerL3Id stored on the
+ * investor's user doc at signup. If only the referredBy code is present
+ * (legacy doc), the relationship is ensured first, which backfills the
+ * chain fields.
+ *
+ * Idempotent per investment + level: a claim doc
+ * referralActivationNotifications/{investmentId}_L{level} is created in a
+ * transaction before sending; a replay/retry finds the claim and sends
+ * nothing again. The in-app notification additionally uses a dedupeKey.
+ * Best-effort: never throws into the activation path.
+ */
+export const notifyUplineOfInvestmentActivation = async ({
+  db,
+  investorId,
+  investorName,
+  amount,
+  dailyProfit,
+  investmentId,
+}: {
+  db: AdminDb
+  investorId: string
+  investorName: string
+  amount: number
+  dailyProfit: number
+  investmentId: string
+}): Promise<void> => {
+  try {
+    let investorDoc = await db.collection("users").doc(investorId).get()
+    if (!investorDoc.exists) return
+    let investorData = investorDoc.data() || {}
+
+    if (!investorData.referrerId && investorData.referredBy) {
+      await ensureReferralRelationshipForUser(db, investorId).catch(() => null)
+      investorDoc = await db.collection("users").doc(investorId).get()
+      investorData = investorDoc.data() || {}
+    }
+
+    const chain = [
+      String(investorData.referrerId || ""),
+      String(investorData.referrerL2Id || ""),
+      String(investorData.referrerL3Id || ""),
+    ]
+
+    for (let level = 1; level <= 3; level++) {
+      const uplineId = chain[level - 1]?.trim()
+      const rate = REFERRAL_PROFIT_BONUS_RATES[level] || 0
+      if (!uplineId || uplineId === investorId || rate <= 0) continue
+      const percent = Math.round(rate * 100)
+      const expectedDailyEarning = dailyProfit * rate
+
+      // Claim first: exactly one sender per investment + level.
+      const claimRef = db
+        .collection("referralActivationNotifications")
+        .doc(`${investmentId}_L${level}`)
+      const claimed = await db.runTransaction(async (tx) => {
+        const existing = await tx.get(claimRef)
+        if (existing.exists) return false
+        tx.set(claimRef, {
+          investmentId,
+          investorId,
+          uplineId,
+          level,
+          amount,
+          createdAt: FieldValue.serverTimestamp(),
+        })
+        return true
+      })
+      if (!claimed) continue
+
+      await createUserNotification({
+        db,
+        userId: uplineId,
+        title: "Your referral activated an investment",
+        message: `${investorName} activated a $${amount.toFixed(2)} investment. You now earn ${percent}% of their daily profit (level ${level}), credited daily automatically.`,
+        type: "success",
+        priority: "normal",
+        metadata: {
+          event: "referral_investment_activated",
+          investmentId,
+          referredUserId: investorId,
+          referredUserName: investorName,
+          amount,
+          level,
+          percent,
+          expectedDailyEarning,
+        },
+        dedupeKey: `referral-investment-activated:${investmentId}:L${level}`,
+      })
+
+      const uplineDoc = await db.collection("users").doc(uplineId).get()
+      const uplineData = (uplineDoc.data() || {}) as Record<string, any>
+      const uplineEmail = String(uplineData.email || "").trim()
+      if (uplineEmail) {
+        const emailResult = await sendZamzamEmail({
+          to: uplineEmail,
+          email: referralInvestmentActivatedEmail({
+            name: displayNameOf(uplineData),
+            referredName: investorName,
+            amount,
+            level,
+            percent,
+            expectedDailyEarning,
+            lang: langOf(uplineData),
+          }),
+          templateId: "referral_investment_activated",
+        })
+        if (!emailResult.ok) {
+          console.error(
+            `[referral-activation] email failed for investment ${investmentId} level ${level}:`,
+            emailResult.error || "unknown error",
+          )
+        }
+      }
+    }
+  } catch (error: any) {
+    console.warn("[referral-activation] upline notification failed (non-fatal):", error?.message || error)
+  }
 }

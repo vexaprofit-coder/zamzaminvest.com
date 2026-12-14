@@ -217,17 +217,42 @@ export async function POST(req: Request) {
       })
 
       // (e) Deposit-rejected email with the reason (best-effort).
-      {
-        const rejectedUserDoc = await getDocSnapshot("users", userId)
-        const userData = rejectedUserDoc.exists ? rejectedUserDoc.data() : {}
-        const userEmail = String((userData as any)?.email || "")
+      // Owner report 2026-12-14: in-app notice arrived, email did not.
+      // The send existed but was invisible when it failed: the result was
+      // ignored, the template was EN-only with no lang passed, the user
+      // doc was needlessly re-fetched (a throw there 500'd the request
+      // AFTER the rejection + notification), and there was no fallback
+      // address. Now: reuse the user doc fetched above, fall back to the
+      // deposit's stored userEmail, send in the user's language, log the
+      // outcome (never secrets), and never fail the rejection over email.
+      try {
+        const userData = (userDoc.data() || {}) as Record<string, any>
+        const userEmail = String(userData.email || depositData?.userEmail || "").trim()
         if (userEmail) {
-          await sendZamzamEmail({
+          const emailResult = await sendZamzamEmail({
             to: userEmail,
-            email: depositRejectedEmail({ name: displayNameOf(userData as any), amount: amountValue, reason: safeNotes || undefined }),
+            email: depositRejectedEmail({
+              name: displayNameOf(userData),
+              amount: amountValue,
+              reason: safeNotes || undefined,
+              lang: langOf(userData),
+            }),
             templateId: "deposit_rejected",
           })
+          if (!emailResult.ok) {
+            console.error(
+              `[process-deposit] rejection email failed for deposit ${depositId}:`,
+              emailResult.error || "unknown error",
+            )
+          }
+        } else {
+          console.warn(`[process-deposit] no email on file for user ${userId}; rejection email skipped`)
         }
+      } catch (emailError: any) {
+        console.error(
+          `[process-deposit] rejection email error for deposit ${depositId}:`,
+          emailError?.message || emailError,
+        )
       }
     }
 

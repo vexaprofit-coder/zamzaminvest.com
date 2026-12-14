@@ -114,6 +114,10 @@ const p = (s: string) => `<p style="margin:0 0 12px;font-size:15px;line-height:1
 const signoff = (lang: EmailLang) =>
   `<p style="margin:20px 0 0;font-size:15px;line-height:1.7;color:#374151;">${SIGNOFFS[lang]}</p>`
 
+/** Escape user/admin-supplied text before putting it in email HTML. */
+const esc = (v: string) =>
+  String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+
 // ---------------------------------------------------------------------------
 // (a) Welcome + email verification — TRILINGUAL
 // ---------------------------------------------------------------------------
@@ -434,17 +438,51 @@ export const depositApprovedEmail = (input: { name: string; amount: number; lang
 }
 
 // ---------------------------------------------------------------------------
-// (e) Deposit rejected — EN
-// ---------------------------------------------------------------------------
-export const depositRejectedEmail = (input: { name: string; amount: number; reason?: string }): BuiltEmail => {
-  const reason = input.reason || "The proof could not be verified."
+// (e) Deposit rejected — TRILINGUAL (was EN-only; owner report 2026-12-14:
+// user got the in-app rejection notice but no usable email)
+export const depositRejectedEmail = (input: { name: string; amount: number; reason?: string; lang?: EmailLang }): BuiltEmail => {
+  const lang = input.lang || "en"
+  const copy: Record<EmailLang, { subject: string; heading: string; line1: string; amountLabel: string; reasonLabel: string; defaultReason: string; line2: string; cta: string }> = {
+    en: {
+      subject: `Deposit not approved — ${money(input.amount)}`,
+      heading: "Deposit not approved",
+      line1: `Unfortunately your deposit of ${money(input.amount)} could not be approved.`,
+      amountLabel: "Amount",
+      reasonLabel: "Reason",
+      defaultReason: "The transaction could not be verified.",
+      line2: "Please check the transaction details and submit a new deposit with the correct transaction ID. If you believe this is a mistake, contact support from your account.",
+      cta: "Submit a new deposit",
+    },
+    ar: {
+      subject: `لم تتم الموافقة على الإيداع — ${money(input.amount)}`,
+      heading: "لم تتم الموافقة على الإيداع",
+      line1: `للأسف لم تتم الموافقة على إيداعك بمبلغ ${money(input.amount)}.`,
+      amountLabel: "المبلغ",
+      reasonLabel: "السبب",
+      defaultReason: "تعذّر التحقق من المعاملة.",
+      line2: "يرجى التحقق من تفاصيل المعاملة وتقديم إيداع جديد برقم المعاملة الصحيح. وإذا كنت تعتقد أن هذا خطأ، تواصل مع الدعم من حسابك.",
+      cta: "تقديم إيداع جديد",
+    },
+    ur: {
+      subject: `ڈپازٹ منظور نہیں ہوا — ${money(input.amount)}`,
+      heading: "ڈپازٹ منظور نہیں ہوا",
+      line1: `افسوس، آپ کا ${money(input.amount)} ڈپازٹ منظور نہیں ہو سکا۔`,
+      amountLabel: "رقم",
+      reasonLabel: "وجہ",
+      defaultReason: "ٹرانزیکشن کی تصدیق نہیں ہو سکی۔",
+      line2: "براہ کرم ٹرانزیکشن کی تفصیلات چیک کریں اور درست ٹرانزیکشن آئی ڈی کے ساتھ نیا ڈپازٹ جمع کریں۔ اگر آپ کے خیال میں یہ غلطی ہے تو اپنے اکاؤنٹ سے سپورٹ سے رابطہ کریں۔",
+      cta: "نیا ڈپازٹ جمع کریں",
+    },
+  }
+  const c = copy[lang]
+  const reason = (input.reason || "").trim() || c.defaultReason
   return baseLayout({
-    lang: "en",
-    title: `Deposit not approved — ${money(input.amount)}`,
-    preheader: "Your deposit proof could not be approved. See the reason below.",
-    heading: "Deposit not approved",
-    bodyHtml: `${p(GREETINGS.en(input.name))}${p(`Unfortunately your deposit of ${money(input.amount)} could not be approved.`)}${detailsTable([["Amount", money(input.amount)], ["Reason", reason]])}${p("Please check the transaction details and submit a new deposit with the correct transaction ID. If you believe this is a mistake, reply to this email or contact support.")}${signoff("en")}`,
-    bodyText: `${GREETINGS.en(input.name)}\n\nUnfortunately your deposit of ${money(input.amount)} could not be approved.\n\nReason: ${reason}\n\nPlease check the transaction details and submit a new deposit with a clear proof. If you believe this is a mistake, reply to this email or contact support.\n\n${SIGNOFFS.en}`,
+    lang,
+    title: c.subject,
+    preheader: c.line1,
+    heading: c.heading,
+    bodyHtml: `${p(esc(GREETINGS[lang](input.name)))}${p(c.line1)}${detailsTable([[c.amountLabel, money(input.amount)], [c.reasonLabel, esc(reason)]])}${p(c.line2)}<p style="text-align:center;">${button(`${ZAMZAM_SITE_URL}/deposit`, c.cta)}</p>${signoff(lang)}`,
+    bodyText: `${GREETINGS[lang](input.name)}\n\n${c.line1}\n\n${c.amountLabel}: ${money(input.amount)}\n${c.reasonLabel}: ${reason}\n\n${c.line2}\n\n${SIGNOFFS[lang]}`,
   })
 }
 
@@ -601,6 +639,58 @@ export const referralJoinedEmail = (input: { name: string; referredName: string 
 }
 
 // ---------------------------------------------------------------------------
+// (k2) Referral activated an investment — TRILINGUAL (2026-12-14: referrer
+// must know earnings start; sent to each upline level with its own %)
+// ---------------------------------------------------------------------------
+export const referralInvestmentActivatedEmail = (input: {
+  name: string
+  referredName: string
+  amount: number
+  level: number
+  percent: number
+  expectedDailyEarning: number
+  lang?: EmailLang
+}): BuiltEmail => {
+  const lang = input.lang || "en"
+  const daily = money(input.expectedDailyEarning)
+  const copy: Record<EmailLang, { subject: string; heading: string; line1: string; line2: string; cta: string; labels: [string, string, string] }> = {
+    en: {
+      subject: `${input.referredName} activated a ${money(input.amount)} investment — you now earn ${input.percent}% of their daily profit`,
+      heading: "Your referral is now earning for you",
+      line1: `${input.referredName} just activated an investment of ${money(input.amount)}. As their level ${input.level} referrer, you earn ${input.percent}% of their daily profit — about ${daily} per day at the expected target rate, credited to your earning wallet automatically every day.`,
+      line2: "No action needed. Keep sharing your link to grow your team: level 1 earns 5%, level 2 earns 2% and level 3 earns 1% of profit.",
+      cta: "View my referrals",
+      labels: ["Investment amount", "Your share", "Expected earning"],
+    },
+    ar: {
+      subject: `فعّل ${input.referredName} استثمارًا بمبلغ ${money(input.amount)} — تكسب الآن ${input.percent}% من ربحه اليومي`,
+      heading: "إحالتك بدأت تدرّ عليك دخلًا",
+      line1: `فعّل ${input.referredName} للتو استثمارًا بمبلغ ${money(input.amount)}. وبصفتك المُحيل في المستوى ${input.level}، تكسب ${input.percent}% من ربحه اليومي — حوالي ${daily} يوميًا بالمعدل المستهدف المتوقع، يُضاف إلى محفظة أرباحك تلقائيًا كل يوم.`,
+      line2: "لا حاجة لأي إجراء. واصل مشاركة رابطك لتنمية فريقك: المستوى 1 يكسب 5% والمستوى 2 يكسب 2% والمستوى 3 يكسب 1% من الربح.",
+      cta: "عرض إحالاتي",
+      labels: ["مبلغ الاستثمار", "حصتك", "الكسب المتوقع"],
+    },
+    ur: {
+      subject: `${input.referredName} نے ${money(input.amount)} کی سرمایہ کاری فعال کی — اب آپ کو ان کے روزانہ منافع کا ${input.percent}% ملے گا`,
+      heading: "آپ کا ریفرل اب آپ کے لیے کما رہا ہے",
+      line1: `${input.referredName} نے ابھی ${money(input.amount)} کی سرمایہ کاری فعال کی ہے۔ لیول ${input.level} ریفرر کے طور پر آپ کو ان کے روزانہ منافع کا ${input.percent}% ملے گا — متوقع ہدف شرح پر تقریباً ${daily} روزانہ، جو ہر دن خودکار طور پر آپ کے ارننگ والیٹ میں آ جائے گا۔`,
+      line2: "کوئی کارروائی درکار نہیں۔ اپنی ٹیم بڑھانے کے لیے لنک شیئر کرتے رہیں: لیول 1 کو منافع کا 5%، لیول 2 کو 2% اور لیول 3 کو 1% ملتا ہے۔",
+      cta: "میرے ریفرلز دیکھیں",
+      labels: ["سرمایہ کاری کی رقم", "آپ کا حصہ", "متوقع کمائی"],
+    },
+  }
+  const c = copy[lang]
+  return baseLayout({
+    lang,
+    title: c.subject,
+    preheader: c.line1,
+    heading: c.heading,
+    bodyHtml: `${p(esc(GREETINGS[lang](input.name)))}${p(esc(c.line1))}${detailsTable([[c.labels[0], money(input.amount)], [c.labels[1], `${input.percent}% (level ${input.level})`], [c.labels[2], `${daily} / day`]])}${p(c.line2)}<p style="text-align:center;">${button(`${ZAMZAM_SITE_URL}/referrals`, c.cta)}</p>${signoff(lang)}`,
+    bodyText: `${GREETINGS[lang](input.name)}\n\n${c.line1}\n\n${c.line2}\n\n${SIGNOFFS[lang]}`,
+  })
+}
+
+// ---------------------------------------------------------------------------
 // (l) Referral earnings — weekly digest, batched (never per-transaction) — EN
 // ---------------------------------------------------------------------------
 export const referralEarningsEmail = (input: { name: string; weekTotal: number; level1: number; level2: number; level3: number }): BuiltEmail => {
@@ -738,13 +828,14 @@ export const ZAMZAM_EMAIL_TEMPLATES: Array<{
   { id: "email_changed", label: "Email changed — notice to old address", kind: "transactional", description: "Security notice after an email change. Trilingual." },
   { id: "deposit_received", label: "Deposit received", kind: "transactional", description: "Proof submitted, under review. Trilingual." },
   { id: "deposit_approved", label: "Deposit approved", kind: "transactional", description: "Funds in wallet. Trilingual." },
-  { id: "deposit_rejected", label: "Deposit rejected", kind: "transactional", description: "With the rejection reason." },
+  { id: "deposit_rejected", label: "Deposit rejected", kind: "transactional", description: "With the rejection reason. Trilingual." },
   { id: "investment_activated", label: "Investment activated", kind: "transactional", description: "Amount, tier, daily profit, unlock date. Trilingual." },
   { id: "tier_upgrade", label: "Tier upgrade", kind: "transactional", description: "New investment reached a higher tier." },
   { id: "withdrawal_requested", label: "Withdrawal requested", kind: "transactional", description: "Pending admin approval." },
   { id: "withdrawal_approved", label: "Withdrawal approved / paid", kind: "transactional", description: "Funds sent. Trilingual." },
   { id: "withdrawal_rejected", label: "Withdrawal rejected", kind: "transactional", description: "With the rejection reason." },
   { id: "referral_joined", label: "Referral joined", kind: "transactional", description: "Someone signed up with their link." },
+  { id: "referral_investment_activated", label: "Referral activated investment", kind: "transactional", description: "Upline told earnings start, with their level %. Trilingual." },
   { id: "referral_earnings", label: "Referral earnings (weekly digest)", kind: "transactional", description: "Batched weekly — never per transaction." },
   { id: "weekly_summary", label: "Weekly profit summary", kind: "transactional", description: "Invested, earned, days left, next-tier gap. Trilingual." },
   { id: "capital_unlocked", label: "Day-60 capital unlocked", kind: "transactional", description: "Cycle complete + reinvest invitation." },
