@@ -43,7 +43,7 @@ const VIDEO_IDS: Record<VideoTopic, Record<ZamzamLanguage, string>> = {
   login: { en: "HcZ0HgSGHbc", ur: "Lbn2EggYgW4", ar: "jCUSe4Ca8GQ" },
   dashboard: { en: "OAgvFa2A3lk", ur: "1X3YRysT3Kk", ar: "mpiIRPzehng" },
   deposit: { en: "FCVNo79r6S8", ur: "", ar: "" },
-  withdrawal: { en: "", ur: "", ar: "" },
+  withdrawal: { en: "as6YH12Ahrw", ur: "CwCV9ubxMo8", ar: "LoratM5jtmY" },
 }
 
 // Optional direct MP4 fallback per video (used only if the YouTube ID is empty).
