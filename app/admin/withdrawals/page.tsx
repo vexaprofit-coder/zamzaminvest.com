@@ -14,7 +14,6 @@ import {
   CreditCard,
   Download,
   Eye,
-  Filter,
   RefreshCw,
   Search,
   XCircle,
@@ -46,43 +45,7 @@ import { auth } from "@/lib/firebase"
 import { useAuth } from "@/contexts/auth-context"
 import { useRouter } from "next/navigation"
 import { formatDateTime } from "@/lib/formatting"
-
-// Enhanced status badge styling with proper color mapping
-const getStatusBadgeProps = (status: string) => {
-  switch (status?.toLowerCase()) {
-    case "completed":
-      return {
-        variant: "default" as const,
-        className: "bg-gradient-to-r from-green-100 to-emerald-100 text-green-700 border-green-200 hover:shadow-lg",
-        icon: <CheckCircle className="mr-1 h-3 w-3" />,
-      }
-    case "pending":
-      return {
-        variant: "outline" as const,
-        className:
-          "bg-gradient-to-r from-emerald-100 to-emerald-100 text-emerald-700 border-emerald-200 hover:shadow-lg animate-pulse",
-        icon: <Clock className="mr-1 h-3 w-3" />,
-      }
-    case "processing":
-      return {
-        variant: "secondary" as const,
-        className: "bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 border-blue-200 hover:shadow-lg",
-        icon: <Shield className="mr-1 h-3 w-3" />,
-      }
-    case "rejected":
-      return {
-        variant: "destructive" as const,
-        className: "bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border-red-200 hover:shadow-lg",
-        icon: <XCircle className="mr-1 h-3 w-3" />,
-      }
-    default:
-      return {
-        variant: "outline" as const,
-        className: "bg-gray-100 text-gray-700 border-gray-200",
-        icon: <AlertCircle className="mr-1 h-3 w-3" />,
-      }
-  }
-}
+import { AdminFilterChip, AdminPageHeader, AdminStatCard, AdminStatusPill } from "@/components/admin/admin-ui"
 
 interface Withdrawal {
   id: string
@@ -484,720 +447,657 @@ export default function WithdrawalsPage() {
   const getRiskBadgeColor = (riskLevel: string) => {
     switch (riskLevel) {
       case "high":
-        return "bg-red-100 text-red-800 border-red-200"
+        return "bg-rose-500/15 text-rose-700 ring-1 ring-rose-500/40 dark:text-rose-300"
       case "medium":
-        return "bg-emerald-100 text-emerald-800 border-emerald-200"
+        return "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/40 dark:text-amber-300"
       default:
-        return "bg-green-100 text-green-800 border-green-200"
+        return "bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/40 dark:text-emerald-300"
     }
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-blue-900 dark:to-purple-900">
-      {/* Animated Background Elements */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br from-pink-200 to-purple-200 rounded-full opacity-20 animate-float"></div>
-        <div className="absolute top-1/2 -left-20 w-60 h-60 bg-gradient-to-br from-blue-200 to-cyan-200 rounded-full opacity-20 animate-float-delayed"></div>
-        <div className="absolute bottom-20 right-1/4 w-40 h-40 bg-gradient-to-br from-green-200 to-emerald-200 rounded-full opacity-20 animate-float-slow"></div>
-        <div className="absolute top-1/4 left-1/3 w-32 h-32 bg-gradient-to-br from-emerald-200 to-orange-200 rounded-full opacity-20 animate-pulse"></div>
-      </div>
-
-      <div className="relative space-y-8 p-6 animate-fade-in-up">
-        {/* Header Section */}
-        <div className="flex items-center justify-between">
-          <div className="space-y-2">
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent animate-gradient-x">
-              💰 Withdrawal Management
-            </h1>
-            <p className="text-lg text-gray-600 dark:text-gray-300 animate-fade-in-up delay-200">
-              Manage USDT (TRC20) withdrawals with enhanced security and automation ✨
-            </p>
-          </div>
-          <div className="flex gap-3">
-            <Button
-              variant="outline"
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="bg-white/80 backdrop-blur-sm border-purple-200 hover:bg-purple-50 hover:border-purple-300 transition-all duration-300 hover:scale-105 hover:shadow-lg"
-            >
-              <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+    <div className="adm-page space-y-6">
+      <AdminPageHeader
+        eyebrow="Admin Desk"
+        title="💰 Withdrawal Management"
+        description="Manage USDT (TRC20) withdrawals with enhanced security and automation ✨"
+        accent="fuchsia"
+        actions={(
+          <>
+            <Button variant="outline" onClick={handleRefresh} disabled={refreshing} className="min-h-11 border-2 border-slate-200 bg-white/70 font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300 px-5">
+              <RefreshCw className={`me-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
               {refreshing ? "Refreshing..." : "Refresh"}
             </Button>
-            <Button
-              onClick={exportToCSV}
-              className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-            >
-              <Download className="mr-2 h-4 w-4" />
+            <Button onClick={exportToCSV} className="min-h-11 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500 px-5">
+              <Download className="me-2 h-4 w-4" />
               Export Data
             </Button>
-          </div>
-        </div>
+          </>
+        )}
+      />
 
-        {/* Enhanced Stats Cards */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 animate-fade-in-up delay-300">
-          <Card className="bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/30 dark:to-teal-900/30 border-emerald-200 dark:border-emerald-700 hover:shadow-xl transition-all duration-300 hover:scale-105 group">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
-                Total Withdrawals
-              </CardTitle>
-              <div className="p-2 bg-emerald-200 dark:bg-emerald-800 rounded-full group-hover:animate-bounce">
-                <Wallet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-emerald-800 dark:text-emerald-200">
-                ${stats.totalWithdrawals.toFixed(2)}
-              </div>
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center mt-1">
-                <TrendingUp className="h-3 w-3 mr-1" />
-                Avg: ${stats.averageWithdrawal.toFixed(2)}
-              </p>
-            </CardContent>
-          </Card>
+      {/* Enhanced Stats Cards */}
+      <div className="adm-stagger grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <AdminStatCard
+          label="Total Withdrawals"
+          value={`$${stats.totalWithdrawals.toFixed(2)}`}
+          icon={Wallet}
+          accent="fuchsia"
+          hint={
+            <span className="flex items-center">
+              <TrendingUp className="me-1 h-3 w-3" />
+              Avg: ${stats.averageWithdrawal.toFixed(2)}
+            </span>
+          }
+        />
 
-          <Card className="bg-gradient-to-br from-emerald-100 to-orange-100 dark:from-emerald-900/30 dark:to-orange-900/30 border-emerald-200 dark:border-emerald-700 hover:shadow-xl transition-all duration-300 hover:scale-105 group">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Pending Amount</CardTitle>
-              <div className="p-2 bg-emerald-200 dark:bg-emerald-800 rounded-full group-hover:animate-pulse">
-                <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-emerald-800 dark:text-emerald-200">
-                ${stats.totalPendingAmount.toFixed(2)}
-              </div>
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center mt-1">
-                <AlertCircle className="h-3 w-3 mr-1" />
-                Awaiting approval
-              </p>
-            </CardContent>
-          </Card>
+        <AdminStatCard
+          label="Pending Amount"
+          value={`$${stats.totalPendingAmount.toFixed(2)}`}
+          icon={Clock}
+          accent="amber"
+          hint={
+            <span className="flex items-center">
+              <AlertCircle className="me-1 h-3 w-3" />
+              Awaiting approval
+            </span>
+          }
+        />
 
-          <Card className="bg-gradient-to-br from-blue-100 to-cyan-100 dark:from-blue-900/30 dark:to-cyan-900/30 border-blue-200 dark:border-blue-700 hover:shadow-xl transition-all duration-300 hover:scale-105 group">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300">Processing</CardTitle>
-              <div className="p-2 bg-blue-200 dark:bg-blue-800 rounded-full group-hover:animate-bounce">
-                <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-blue-800 dark:text-blue-200">{stats.processingWithdrawals}</div>
-              <p className="text-xs text-blue-600 dark:text-blue-400 flex items-center mt-1">
-                <Star className="h-3 w-3 mr-1" />
-                In progress
-              </p>
-            </CardContent>
-          </Card>
+        <AdminStatCard
+          label="Processing"
+          value={stats.processingWithdrawals}
+          icon={Shield}
+          accent="cyan"
+          hint={
+            <span className="flex items-center">
+              <Star className="me-1 h-3 w-3" />
+              In progress
+            </span>
+          }
+        />
 
-          <Card className="bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-900/30 dark:to-pink-900/30 border-rose-200 dark:border-rose-700 hover:shadow-xl transition-all duration-300 hover:scale-105 group">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-rose-700 dark:text-rose-300">Completed</CardTitle>
-              <div className="p-2 bg-rose-200 dark:bg-rose-800 rounded-full group-hover:animate-pulse">
-                <CheckCircle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-rose-800 dark:text-rose-200">{stats.completedWithdrawals}</div>
-              <p className="text-xs text-rose-600 dark:text-rose-400 flex items-center mt-1">
-                <CheckCircle className="h-3 w-3 mr-1" />
-                Successfully processed
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <AdminStatCard
+          label="Completed"
+          value={stats.completedWithdrawals}
+          icon={CheckCircle}
+          accent="emerald"
+          hint={
+            <span className="flex items-center">
+              <CheckCircle className="me-1 h-3 w-3" />
+              Successfully processed
+            </span>
+          }
+        />
+      </div>
 
-        {/* Main Content Card */}
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-purple-200 dark:border-purple-700 shadow-2xl hover:shadow-3xl transition-all duration-500 animate-fade-in-up delay-500">
-          <CardHeader className="bg-gradient-to-r from-purple-500 via-pink-500 to-blue-500 text-white rounded-t-lg">
-            <CardTitle className="flex items-center text-2xl">
-              <Sparkles className="mr-3 h-6 w-6 animate-pulse" />
-              Withdrawal Requests
-            </CardTitle>
-            <CardDescription className="text-purple-100">
-              Enhanced withdrawal management with security features and automation ✨
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-6">
-            {/* Enhanced Filters Section */}
-            <div className="flex flex-col gap-4 md:flex-row mb-6 animate-fade-in-up delay-700">
-              <div className="flex w-full items-center space-x-2 group">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />
-                  <Input
-                    placeholder="Search by ID, user, email, or transaction hash... 🔍"
-                    className="pl-10 bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-700 focus:border-purple-400 focus:ring-purple-400 transition-all duration-300"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-[140px] bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700 hover:bg-blue-100 transition-all duration-300">
-                    <Filter className="mr-2 h-4 w-4 text-blue-500" />
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
-                    <SelectItem value="pending">🟡 Pending</SelectItem>
-                    <SelectItem value="processing">🔵 Processing</SelectItem>
-                    <SelectItem value="completed">🟢 Completed</SelectItem>
-                    <SelectItem value="rejected">🔴 Rejected</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select value={methodFilter} onValueChange={setMethodFilter}>
-                  <SelectTrigger className="w-[140px] bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-700 hover:bg-emerald-100 transition-all duration-300">
-                    <CreditCard className="mr-2 h-4 w-4 text-emerald-500" />
-                    <SelectValue placeholder="Method" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Methods</SelectItem>
-                    <SelectItem value="trc20">💎 TRC20 USDT</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={toggleSortOrder}
-                  className="bg-pink-50 dark:bg-pink-900/20 border-pink-200 dark:border-pink-700 hover:bg-pink-100 hover:scale-110 transition-all duration-300"
-                >
-                  <ArrowDownUp className="h-4 w-4 text-pink-500" />
-                </Button>
+      {/* Main Content Card */}
+      <Card className="rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
+        <CardHeader>
+          <CardTitle className="flex items-center text-2xl text-slate-900 dark:text-white">
+            <span className="me-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-pink-600 text-white shadow-lg shadow-fuchsia-500/30">
+              <Sparkles className="h-6 w-6" aria-hidden />
+            </span>
+            Withdrawal Requests
+          </CardTitle>
+          <CardDescription>
+            Enhanced withdrawal management with security features and automation ✨
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-6">
+          {/* Enhanced Filters Section */}
+          <div className="mb-6 space-y-4">
+            <div className="flex w-full items-center space-x-2 group">
+              <div className="relative flex-1">
+                <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fuchsia-500" />
+                <Input
+                  placeholder="Search by ID, user, email, or transaction hash... 🔍"
+                  className="min-h-11 ps-10"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
               </div>
             </div>
 
-            {/* Enhanced Table Section */}
-            {loading ? (
-              <div className="flex flex-col justify-center items-center py-16 space-y-4">
-                <div className="relative">
-                  <div className="w-16 h-16 border-4 border-purple-200 border-t-purple-500 rounded-full animate-spin"></div>
-                  <div className="absolute inset-0 w-16 h-16 border-4 border-transparent border-t-pink-500 rounded-full animate-spin animate-reverse-spin"></div>
-                </div>
-                <p className="text-lg text-purple-600 dark:text-purple-400 animate-pulse">Loading withdrawals...</p>
-              </div>
-            ) : (
-              <div className="rounded-xl overflow-hidden border border-purple-200 dark:border-purple-700 animate-fade-in-up delay-1000">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-gradient-to-r from-purple-100 to-pink-100 dark:from-purple-900/50 dark:to-pink-900/50 hover:from-purple-200 hover:to-pink-200 transition-all duration-300">
-                      <TableHead className="text-purple-700 dark:text-purple-300 font-semibold">ID</TableHead>
-                      <TableHead className="text-purple-700 dark:text-purple-300 font-semibold">User</TableHead>
-                      <TableHead className="text-purple-700 dark:text-purple-300 font-semibold">Method</TableHead>
-                      <TableHead className="text-purple-700 dark:text-purple-300 font-semibold">Amount</TableHead>
-                      <TableHead className="text-purple-700 dark:text-purple-300 font-semibold">Status</TableHead>
-                      <TableHead className="text-purple-700 dark:text-purple-300 font-semibold">Risk</TableHead>
-                      <TableHead className="text-purple-700 dark:text-purple-300 font-semibold">Date</TableHead>
-                      <TableHead className="text-right text-purple-700 dark:text-purple-300 font-semibold">
-                        Actions
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredWithdrawals.map((withdrawal, index) => (
-                      <TableRow
-                        key={withdrawal.id}
-                        className="hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 dark:hover:from-purple-900/20 dark:hover:to-pink-900/20 transition-all duration-300 cursor-pointer group animate-fade-in-up"
-                        style={{ animationDelay: `${index * 100}ms` }}
-                      >
-                        <TableCell className="font-medium text-purple-600 dark:text-purple-400">
-                          <div className="flex items-center">
-                            <div className="w-2 h-2 bg-purple-400 rounded-full mr-2 group-hover:animate-pulse"></div>
-                            <span
-                              className="cursor-pointer hover:underline"
-                              onClick={() => copyToClipboard(withdrawal.id || "")}
-                            >
-                              {withdrawal.id?.substring(0, 8)}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <div className="font-medium text-gray-900 dark:text-gray-100 group-hover:text-purple-600 transition-colors flex items-center">
-                              {withdrawal.userInfo?.email || withdrawal.userInfo?.name}
-                            </div>
-                            <div className="text-sm text-gray-500 dark:text-gray-400">{withdrawal.userInfo?.name}</div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge className="bg-gradient-to-r from-emerald-100 to-teal-100 text-emerald-700 border-emerald-200 hover:from-emerald-200 hover:to-teal-200 transition-all duration-300">
-                            💎 TRC20 USDT
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <div className="font-bold text-lg text-green-600 dark:text-green-400 group-hover:scale-110 transition-transform duration-300">
-                              ${withdrawal.amount.toFixed(2)}
-                            </div>
-                            <div className="text-xs text-gray-500">
-                              Net: ${(withdrawal.finalAmount || withdrawal.amount - 1).toFixed(2)}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {(() => {
-                            const statusProps = getStatusBadgeProps(withdrawal.status)
-                            return (
-                              <Badge
-                                variant={statusProps.variant}
-                                className={`transition-all duration-300 hover:scale-110 ${statusProps.className}`}
-                              >
-                                {statusProps.icon}
-                                <span className="capitalize">{withdrawal.status}</span>
-                              </Badge>
-                            )
-                          })()}
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={getRiskBadgeColor(withdrawal.userInfo?.riskLevel || "low")}>
-                            {withdrawal.userInfo?.riskLevel?.toUpperCase()}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-gray-600 dark:text-gray-400">
-                          <div className="space-y-1">
-                            <div>{formatDateTime(withdrawal.createdAt)}</div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex gap-2 justify-end">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleViewWithdrawal(withdrawal)
-                              }}
-                              className="bg-gradient-to-r from-blue-100 to-purple-100 hover:from-blue-200 hover:to-purple-200 text-blue-700 hover:text-purple-700 border border-blue-200 hover:border-purple-200 transition-all duration-300 hover:scale-105 hover:shadow-lg"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            {withdrawal.status === "pending" && (
-                              <>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    openApproveDialog(withdrawal.id || "")
-                                  }}
-                                  className="bg-gradient-to-r from-green-100 to-emerald-100 hover:from-green-200 hover:to-emerald-200 text-green-700 border border-green-200 transition-all duration-300 hover:scale-105"
-                                >
-                                  <CheckCircle className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    openRejectDialog(withdrawal.id || "")
-                                  }}
-                                  className="bg-gradient-to-r from-red-100 to-rose-100 hover:from-red-200 hover:to-rose-200 text-red-700 border border-red-200 transition-all duration-300 hover:scale-105"
-                                >
-                                  <XCircle className="h-4 w-4" />
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {filteredWithdrawals.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={8} className="text-center py-12">
-                          <div className="flex flex-col items-center space-y-4">
-                            <div className="w-16 h-16 bg-gradient-to-br from-purple-100 to-pink-100 rounded-full flex items-center justify-center">
-                              <Search className="h-8 w-8 text-purple-400" />
-                            </div>
-                            <p className="text-lg text-gray-500 dark:text-gray-400">
-                              No withdrawals found matching your filters 🔍
-                            </p>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            <div className="flex flex-wrap items-center gap-2.5" aria-label="Withdrawal filters">
+              {(
+                [
+                  ["all", "All Statuses"],
+                  ["pending", "Pending"],
+                  ["processing", "Processing"],
+                  ["completed", "Completed"],
+                  ["rejected", "Rejected"],
+                ] as const
+              ).map(([value, label]) => (
+                <AdminFilterChip
+                  key={value}
+                  active={statusFilter === value}
+                  onClick={() => setStatusFilter(value)}
+                  accent="fuchsia"
+                >
+                  {label}
+                </AdminFilterChip>
+              ))}
 
-        {/* Enhanced Withdrawal Details Dialog */}
-        <Dialog open={withdrawalDetailsOpen} onOpenChange={setWithdrawalDetailsOpen}>
-          <DialogContent className="sm:max-w-[800px] bg-gradient-to-br from-white to-purple-50 dark:from-gray-800 dark:to-purple-900/20 border-purple-200 dark:border-purple-700">
-            <DialogHeader>
-              <DialogTitle className="text-2xl bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent flex items-center">
-                <Sparkles className="mr-2 h-6 w-6 text-purple-500" />
-                Withdrawal Details
-              </DialogTitle>
-              <DialogDescription className="text-purple-600 dark:text-purple-400">
-                Comprehensive withdrawal information with security analysis ✨
-              </DialogDescription>
-            </DialogHeader>
-            {selectedWithdrawal && (
-              <div className="space-y-6 animate-fade-in-up max-h-[70vh] overflow-y-auto">
-                <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-medium text-purple-600 dark:text-purple-400">Withdrawal ID</h4>
-                    <div className="flex items-center space-x-2">
-                      <p className="font-mono text-lg bg-purple-100 dark:bg-purple-900/30 p-2 rounded-lg flex-1">
-                        {selectedWithdrawal.id}
-                      </p>
-                      <Button variant="ghost" size="sm" onClick={() => copyToClipboard(selectedWithdrawal.id || "")}>
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-medium text-purple-600 dark:text-purple-400">Date & Time</h4>
-                    <p className="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-lg">{formatDateTime(selectedWithdrawal.createdAt)}</p>
-                  </div>
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-medium text-purple-600 dark:text-purple-400">User Information</h4>
-                    <div className="bg-emerald-100 dark:bg-emerald-900/30 p-3 rounded-lg">
-                      <p className="font-medium">{selectedWithdrawal.userInfo?.email || selectedWithdrawal.userInfo?.name}</p>
-                      <p className="text-sm text-emerald-600 dark:text-emerald-400">
-                        {selectedWithdrawal.userInfo?.name}
-                      </p>
-                      <div className="flex items-center space-x-2 mt-2">
-                        <Badge className={getRiskBadgeColor(selectedWithdrawal.userInfo?.riskLevel || "low")}>
-                          {selectedWithdrawal.userInfo?.riskLevel?.toUpperCase()} RISK
-                        </Badge>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-medium text-purple-600 dark:text-purple-400">Status</h4>
-                    <Badge
-                      variant={
-                        selectedWithdrawal.status === "completed"
-                          ? "default"
-                          : selectedWithdrawal.status === "pending"
-                            ? "outline"
-                            : selectedWithdrawal.status === "processing"
-                              ? "secondary"
-                              : "destructive"
-                      }
-                      className={`text-lg p-3 ${
-                        selectedWithdrawal.status === "completed"
-                          ? "bg-gradient-to-r from-green-100 to-emerald-100 text-green-700 border-green-200"
-                          : selectedWithdrawal.status === "pending"
-                            ? "bg-gradient-to-r from-emerald-100 to-emerald-100 text-emerald-700 border-emerald-200 animate-pulse"
-                            : selectedWithdrawal.status === "processing"
-                              ? "bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 border-blue-200"
-                              : "bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border-red-200"
-                      }`}
+              <Select value={methodFilter} onValueChange={setMethodFilter}>
+                <SelectTrigger className="min-h-11 w-[160px] rounded-full border-2 border-sky-200 bg-sky-500/5 font-semibold text-sky-800 dark:border-sky-500/30 dark:text-sky-200">
+                  <CreditCard className="me-2 h-4 w-4 text-sky-500" />
+                  <SelectValue placeholder="Method" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Methods</SelectItem>
+                  <SelectItem value="trc20">💎 TRC20 USDT</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={toggleSortOrder}
+                className="min-h-11 border-2 border-slate-200 bg-white/70 font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300 min-h-11 min-w-11 px-0 rounded-full"
+                aria-label="Toggle sort order"
+              >
+                <ArrowDownUp className="h-4 w-4 text-fuchsia-500" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Enhanced Table Section */}
+          {loading ? (
+            <div className="flex flex-col items-center justify-center space-y-4 py-16">
+              <div className="h-14 w-14 animate-spin rounded-full border-4 border-fuchsia-500/20 border-t-fuchsia-500"></div>
+              <p className="font-medium text-slate-600 dark:text-slate-300">Loading withdrawals...</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>ID</TableHead>
+                    <TableHead>User</TableHead>
+                    <TableHead>Method</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Risk</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead className="text-right">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredWithdrawals.map((withdrawal) => (
+                    <TableRow
+                      key={withdrawal.id}
+                      className="group cursor-pointer"
                     >
-                      {selectedWithdrawal.status === "completed" && <CheckCircle className="mr-2 h-4 w-4" />}
-                      {selectedWithdrawal.status === "pending" && <Clock className="mr-2 h-4 w-4" />}
-                      {selectedWithdrawal.status === "processing" && <Shield className="mr-2 h-4 w-4" />}
-                      {selectedWithdrawal.status === "rejected" && <XCircle className="mr-2 h-4 w-4" />}
-                      <span className="capitalize">{selectedWithdrawal.status}</span>
-                    </Badge>
-                  </div>
-                </div>
-
-                {/* Amount Breakdown */}
-                <div className="space-y-3">
-                  <h4 className="text-sm font-medium text-purple-600 dark:text-purple-400 flex items-center">
-                    <DollarSign className="mr-2 h-4 w-4" />
-                    Amount Breakdown
-                  </h4>
-                  <Card className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 border-green-200 dark:border-green-700">
-                    <CardContent className="p-4">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <p className="text-sm text-green-600 dark:text-green-400">Requested Amount</p>
-                          <p className="text-2xl font-bold text-green-800 dark:text-green-200">
-                            ${selectedWithdrawal.amount.toFixed(2)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-green-600 dark:text-green-400">Network Fee</p>
-                          <p className="text-lg font-medium text-green-700 dark:text-green-300">
-                            -${(selectedWithdrawal.networkFee || 1.0).toFixed(2)}
-                          </p>
-                        </div>
-                        <div className="col-span-2 border-t border-green-200 dark:border-green-700 pt-2">
-                          <p className="text-sm text-green-600 dark:text-green-400">Final Amount (User Receives)</p>
-                          <p className="text-3xl font-bold text-green-800 dark:text-green-200">
-                            ${(selectedWithdrawal.finalAmount || selectedWithdrawal.amount - 1.0).toFixed(2)}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-
-                {/* Payment Details */}
-                <div className="space-y-3">
-                  <h4 className="text-sm font-medium text-purple-600 dark:text-purple-400 flex items-center">
-                    <CreditCard className="mr-2 h-4 w-4" />
-                    Payment Details
-                  </h4>
-                  <Card className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-blue-200 dark:border-blue-700">
-                    <CardContent className="p-4">
-                      <div className="space-y-3">
-                        <div className="flex justify-between">
-                          <span className="text-sm font-medium text-blue-700 dark:text-blue-300">Method</span>
-                          <Badge className="bg-emerald-200 text-emerald-700">💎 TRC20 USDT</Badge>
-                        </div>
-                        {Object.entries(selectedWithdrawal.details || {}).map(([key, value]) => (
-                          <div
-                            key={key}
-                            className="flex justify-between py-2 border-b border-blue-200 dark:border-blue-700 last:border-0"
+                      <TableCell className="font-mono font-semibold text-fuchsia-700 dark:text-fuchsia-300">
+                        <div className="flex items-center">
+                          <div className="me-2 h-2 w-2 rounded-full bg-fuchsia-500"></div>
+                          <span
+                            className="cursor-pointer hover:underline"
+                            onClick={() => copyToClipboard(withdrawal.id || "")}
                           >
-                            <span className="text-sm capitalize font-medium text-blue-700 dark:text-blue-300">
-                              {key.replace(/([A-Z])/g, " $1").replace(/_/g, " ")}
-                            </span>
-                            <div className="flex items-center space-x-2">
-                              <span className="font-mono bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded text-blue-800 dark:text-blue-200">
-                                {value as string}
-                              </span>
-                              {key === "address" && (
-                                <Button variant="ghost" size="sm" onClick={() => copyToClipboard(value as string)}>
-                                  <Copy className="h-3 w-3" />
-                                </Button>
-                              )}
-                            </div>
+                            {withdrawal.id?.substring(0, 8)}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex items-center font-semibold text-slate-900 dark:text-white">
+                            {withdrawal.userInfo?.email || withdrawal.userInfo?.name}
                           </div>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
+                          <div className="text-sm text-slate-500 dark:text-slate-400">{withdrawal.userInfo?.name}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className="whitespace-nowrap bg-sky-500/10 text-sky-700 ring-1 ring-sky-500/40 hover:bg-sky-500/15 dark:text-sky-300">
+                          💎 TRC20 USDT
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="text-lg font-extrabold tracking-tight text-fuchsia-700 dark:text-fuchsia-300">
+                            ${withdrawal.amount.toFixed(2)}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                            Net: ${(withdrawal.finalAmount || withdrawal.amount - 1).toFixed(2)}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <AdminStatusPill status={withdrawal.status} />
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getRiskBadgeColor(withdrawal.userInfo?.riskLevel || "low")}>
+                          {withdrawal.userInfo?.riskLevel?.toUpperCase()}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-slate-600 dark:text-slate-300">
+                        <div className="space-y-1">
+                          <div>{formatDateTime(withdrawal.createdAt)}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex gap-2 justify-end">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleViewWithdrawal(withdrawal)
+                            }}
+                            className="min-h-11 min-w-11 px-0 bg-indigo-500/10 text-indigo-700 hover:bg-indigo-500/20 hover:text-indigo-800 dark:text-indigo-300"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          {withdrawal.status === "pending" && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  openApproveDialog(withdrawal.id || "")
+                                }}
+                                className="min-h-11 min-w-11 px-0 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 hover:text-emerald-800 dark:text-emerald-300"
+                              >
+                                <CheckCircle className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  openRejectDialog(withdrawal.id || "")
+                                }}
+                                className="min-h-11 min-w-11 px-0 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 hover:text-rose-800 dark:text-rose-300"
+                              >
+                                <XCircle className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {filteredWithdrawals.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center py-12">
+                        <div className="flex flex-col items-center space-y-4">
+                          <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-fuchsia-500 to-pink-600 text-white shadow-lg shadow-fuchsia-500/30">
+                            <Search className="h-8 w-8" aria-hidden />
+                          </span>
+                          <p className="text-slate-500 dark:text-slate-400">
+                            No withdrawals found matching your filters 🔍
+                          </p>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Enhanced Withdrawal Details Dialog */}
+      <Dialog open={withdrawalDetailsOpen} onOpenChange={setWithdrawalDetailsOpen}>
+        <DialogContent className="adm-pop max-h-[92vh] overflow-y-auto rounded-3xl sm:max-w-[800px] rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
+          <DialogHeader>
+            <DialogTitle className="flex items-center text-2xl text-slate-900 dark:text-white">
+              <span className="me-2.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-pink-600 text-white shadow-lg shadow-fuchsia-500/30">
+                <Sparkles className="h-5 w-5" aria-hidden />
+              </span>
+              Withdrawal Details
+            </DialogTitle>
+            <DialogDescription>
+              Comprehensive withdrawal information with security analysis ✨
+            </DialogDescription>
+          </DialogHeader>
+          {selectedWithdrawal && (
+            <div className="max-h-[70vh] space-y-6 overflow-y-auto pe-1">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-700 dark:text-fuchsia-300">Withdrawal ID</h4>
+                  <div className="flex items-center space-x-2">
+                    <p className="flex-1 break-all rounded-2xl border-2 border-fuchsia-200/80 bg-fuchsia-500/5 p-3 font-mono text-sm dark:border-fuchsia-500/30" dir="ltr">
+                      {selectedWithdrawal.id}
+                    </p>
+                    <Button variant="ghost" size="sm" className="min-h-11 min-w-11 px-0 bg-fuchsia-500/10 text-fuchsia-700 hover:bg-fuchsia-500/20 dark:text-fuchsia-300" onClick={() => copyToClipboard(selectedWithdrawal.id || "")} aria-label="Copy withdrawal ID">
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
-
-                {/* Transaction Hash */}
-                {selectedWithdrawal.transactionHash && (
-                  <div className="space-y-3">
-                    <h4 className="text-sm font-medium text-purple-600 dark:text-purple-400">Transaction Hash</h4>
-                    <div className="flex items-center space-x-2">
-                      <p className="font-mono bg-gray-100 dark:bg-gray-900/30 p-2 rounded-lg flex-1">
-                        {selectedWithdrawal.transactionHash}
-                      </p>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => copyToClipboard(selectedWithdrawal.transactionHash || "")}
-                      >
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          window.open(
-                            `https://tronscan.org/#/transaction/${selectedWithdrawal.transactionHash}`,
-                            "_blank",
-                          )
-                        }
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Admin Notes */}
-                {(selectedWithdrawal.notes || selectedWithdrawal.adminNotes) && (
-                  <div className="space-y-3">
-                    <h4 className="text-sm font-medium text-purple-600 dark:text-purple-400">Admin Notes</h4>
-                    <div className="bg-gradient-to-r from-gray-50 to-blue-50 dark:from-gray-900/20 dark:to-blue-900/20 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
-                      <p className="text-gray-700 dark:text-gray-300">
-                        {selectedWithdrawal.adminNotes || selectedWithdrawal.notes}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* User History Summary */}
-                <div className="space-y-3">
-                  <h4 className="text-sm font-medium text-purple-600 dark:text-purple-400 flex items-center">
-                    <Users className="mr-2 h-4 w-4" />
-                    User Summary
-                  </h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-blue-100 dark:bg-blue-900/30 p-3 rounded-lg text-center">
-                      <p className="text-sm text-blue-600 dark:text-blue-400">Total Withdrawn</p>
-                      <p className="text-lg font-bold text-blue-800 dark:text-blue-200">
-                        ${(selectedWithdrawal.userInfo?.totalWithdrawn || 0).toFixed(2)}
-                      </p>
-                    </div>
-                    <div className="bg-purple-100 dark:bg-purple-900/30 p-3 rounded-lg text-center">
-                      <p className="text-sm text-purple-600 dark:text-purple-400">Risk Level</p>
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-700 dark:text-fuchsia-300">Date & Time</h4>
+                  <p className="rounded-2xl border-2 border-sky-200/80 bg-sky-500/5 p-3 dark:border-sky-500/30">{formatDateTime(selectedWithdrawal.createdAt)}</p>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-700 dark:text-fuchsia-300">User Information</h4>
+                  <div className="rounded-2xl border-2 border-violet-200/80 bg-violet-500/5 p-3.5 dark:border-violet-500/30">
+                    <p className="break-all font-semibold text-slate-900 dark:text-white">{selectedWithdrawal.userInfo?.email || selectedWithdrawal.userInfo?.name}</p>
+                    <p className="text-sm text-violet-700 dark:text-violet-300">
+                      {selectedWithdrawal.userInfo?.name}
+                    </p>
+                    <div className="flex items-center space-x-2 mt-2">
                       <Badge className={getRiskBadgeColor(selectedWithdrawal.userInfo?.riskLevel || "low")}>
-                        {selectedWithdrawal.userInfo?.riskLevel?.toUpperCase()}
+                        {selectedWithdrawal.userInfo?.riskLevel?.toUpperCase()} RISK
                       </Badge>
                     </div>
                   </div>
                 </div>
-
-                {/* Action Buttons */}
-                {selectedWithdrawal.status === "pending" && (
-                  <div className="flex space-x-4 pt-4">
-                    <Button
-                      className="flex-1 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-                      onClick={() => openApproveDialog(selectedWithdrawal.id || "")}
-                    >
-                      <CheckCircle className="mr-2 h-5 w-5" />
-                      Approve Withdrawal
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="flex-1 bg-gradient-to-r from-rose-100 to-pink-100 hover:from-rose-200 hover:to-pink-200 text-rose-700 border-rose-200 hover:border-rose-300 transition-all duration-300 hover:scale-105"
-                      onClick={() => openRejectDialog(selectedWithdrawal.id || "")}
-                    >
-                      <XCircle className="mr-2 h-5 w-5" />
-                      Reject Withdrawal
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </DialogContent>
-        </Dialog>
-
-        {/* Enhanced Approve Withdrawal Dialog */}
-        <Dialog open={approveDialogOpen} onOpenChange={setApproveDialogOpen}>
-          <DialogContent className="sm:max-w-[600px] bg-gradient-to-br from-white to-green-50 dark:from-gray-800 dark:to-green-900/20 border-green-200 dark:border-green-700">
-            <DialogHeader>
-              <DialogTitle className="text-xl text-green-600 dark:text-green-400 flex items-center">
-                <CheckCircle className="mr-2 h-5 w-5" />
-                Approve Withdrawal
-              </DialogTitle>
-              <DialogDescription className="text-green-500 dark:text-green-400">
-                Approve this withdrawal request. Transaction hash is optional for record keeping.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 animate-fade-in-up">
-              <div className="space-y-2">
-                <Label htmlFor="transaction-hash" className="text-green-600 dark:text-green-400 font-medium">
-                  Transaction Hash (Optional)
-                </Label>
-                <Input
-                  id="transaction-hash"
-                  placeholder="Enter blockchain transaction hash if payment completed..."
-                  value={transactionHash}
-                  onChange={(e) => setTransactionHash(e.target.value)}
-                  className="bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-700 focus:border-green-400 focus:ring-green-400 transition-all duration-300"
-                />
-                <p className="text-xs text-green-600 dark:text-green-400">
-                  Optional: Add transaction hash for record keeping (withdrawal will be marked as completed regardless)
-                </p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="admin-notes" className="text-green-600 dark:text-green-400 font-medium">
-                  Admin Notes
-                </Label>
-                <Textarea
-                  id="admin-notes"
-                  placeholder="Add any notes about this approval..."
-                  rows={3}
-                  value={adminNotes}
-                  onChange={(e) => setAdminNotes(e.target.value)}
-                  className="bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-700 focus:border-green-400 focus:ring-green-400 transition-all duration-300"
-                />
-              </div>
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => setApproveDialogOpen(false)}
-                  className="bg-gray-100 hover:bg-gray-200 transition-all duration-300"
-                  disabled={processing}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleApproveWithdrawal}
-                  disabled={processing}
-                  className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {processing ? (
-                    <>
-                      <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle className="mr-2 h-4 w-4" />
-                      Approve & Complete
-                    </>
-                  )}
-                </Button>
-              </DialogFooter>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* Enhanced Reject Withdrawal Dialog */}
-        <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
-          <DialogContent className="sm:max-w-[500px] bg-gradient-to-br from-white to-rose-50 dark:from-gray-800 dark:to-rose-900/20 border-rose-200 dark:border-rose-700">
-            <DialogHeader>
-              <DialogTitle className="text-xl text-rose-600 dark:text-rose-400 flex items-center">
-                <XCircle className="mr-2 h-5 w-5" />
-                Reject Withdrawal
-              </DialogTitle>
-              <DialogDescription className="text-rose-500 dark:text-rose-400">
-                Please provide a detailed reason for rejecting this withdrawal request. The amount will be refunded to
-                the user's account.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 animate-fade-in-up">
-              <div className="space-y-2">
-                <Label htmlFor="rejection-reason" className="text-rose-600 dark:text-rose-400 font-medium">
-                  Rejection Reason *
-                </Label>
-                <Textarea
-                  id="rejection-reason"
-                  placeholder="Enter detailed reason for rejection..."
-                  rows={4}
-                  value={rejectionReason}
-                  onChange={(e) => setRejectionReason(e.target.value)}
-                  className="bg-rose-50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-700 focus:border-rose-400 focus:ring-rose-400 transition-all duration-300"
-                />
-              </div>
-              <div className="bg-rose-100 dark:bg-rose-900/30 p-3 rounded-lg border border-rose-200 dark:border-rose-700">
-                <div className="flex items-center">
-                  <AlertTriangle className="h-4 w-4 text-rose-600 mr-2" />
-                  <p className="text-sm text-rose-700 dark:text-rose-300">
-                    The withdrawal amount will be automatically refunded to the user's account balance.
-                  </p>
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-700 dark:text-fuchsia-300">Status</h4>
+                  <AdminStatusPill status={selectedWithdrawal.status} />
                 </div>
               </div>
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => setRejectDialogOpen(false)}
-                  className="bg-gray-100 hover:bg-gray-200 transition-all duration-300"
-                  disabled={processing}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={handleRejectWithdrawal}
-                  disabled={!rejectionReason || processing}
-                  className="bg-gradient-to-r from-rose-500 to-red-500 hover:from-rose-600 hover:to-red-600 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {processing ? (
-                    <>
-                      <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="mr-2 h-4 w-4" />
-                      Reject & Refund
-                    </>
-                  )}
-                </Button>
-              </DialogFooter>
+
+              {/* Amount Breakdown */}
+              <div className="space-y-3">
+                <h4 className="flex items-center text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-700 dark:text-fuchsia-300">
+                  <DollarSign className="mr-2 h-4 w-4" />
+                  Amount Breakdown
+                </h4>
+                <Card className="rounded-3xl border-2 border-emerald-300/60 bg-emerald-500/5 shadow-none dark:border-emerald-500/40">
+                  <CardContent className="p-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-sm text-emerald-700 dark:text-emerald-300">Requested Amount</p>
+                        <p className="text-2xl font-bold text-emerald-800 dark:text-emerald-200">
+                          ${selectedWithdrawal.amount.toFixed(2)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-emerald-700 dark:text-emerald-300">Network Fee</p>
+                        <p className="text-lg font-medium text-emerald-700 dark:text-emerald-300">
+                          -${(selectedWithdrawal.networkFee || 1.0).toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="col-span-2 border-t-2 border-emerald-300/50 pt-2 dark:border-emerald-500/30">
+                        <p className="text-sm text-emerald-700 dark:text-emerald-300">Final Amount (User Receives)</p>
+                        <p className="text-3xl font-bold text-emerald-800 dark:text-emerald-200">
+                          ${(selectedWithdrawal.finalAmount || selectedWithdrawal.amount - 1.0).toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Payment Details */}
+              <div className="space-y-3">
+                <h4 className="flex items-center text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-700 dark:text-fuchsia-300">
+                  <CreditCard className="mr-2 h-4 w-4" />
+                  Payment Details
+                </h4>
+                <Card className="rounded-3xl border-2 border-sky-200/80 bg-sky-500/5 shadow-none dark:border-sky-500/30">
+                  <CardContent className="p-4">
+                    <div className="space-y-3">
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium text-sky-700 dark:text-sky-300">Method</span>
+                        <Badge className="bg-sky-500/10 text-sky-700 ring-1 ring-sky-500/40 hover:bg-sky-500/15 dark:text-sky-300">💎 TRC20 USDT</Badge>
+                      </div>
+                      {Object.entries(selectedWithdrawal.details || {}).map(([key, value]) => (
+                        <div
+                          key={key}
+                          className="flex justify-between py-2 border-b border-sky-200/80 dark:border-sky-500/30 last:border-0"
+                        >
+                          <span className="text-sm capitalize font-medium text-sky-700 dark:text-sky-300">
+                            {key.replace(/([A-Z])/g, " $1").replace(/_/g, " ")}
+                          </span>
+                          <div className="flex items-center space-x-2">
+                            <span className="break-all rounded-lg bg-sky-500/10 px-2 py-1 font-mono text-xs text-sky-900 dark:text-sky-100" dir="ltr">
+                              {value as string}
+                            </span>
+                            {key === "address" && (
+                              <Button variant="ghost" size="sm" className="min-h-11 min-w-11 px-0 bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300" onClick={() => copyToClipboard(value as string)} aria-label="Copy address">
+                                <Copy className="h-3 w-3" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Transaction Hash */}
+              {selectedWithdrawal.transactionHash && (
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-700 dark:text-fuchsia-300">Transaction Hash</h4>
+                  <div className="flex items-center space-x-2">
+                    <p className="flex-1 break-all rounded-2xl border-2 border-slate-200 bg-slate-500/5 p-3 font-mono text-xs dark:border-slate-700" dir="ltr">
+                      {selectedWithdrawal.transactionHash}
+                    </p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-11 min-w-11 px-0 bg-slate-500/10 text-slate-700 hover:bg-slate-500/20 dark:text-slate-200"
+                      onClick={() => copyToClipboard(selectedWithdrawal.transactionHash || "")}
+                      aria-label="Copy transaction hash"
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-11 min-w-11 px-0 bg-indigo-500/10 text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300"
+                      aria-label="View transaction on Tronscan"
+                      onClick={() =>
+                        window.open(
+                          `https://tronscan.org/#/transaction/${selectedWithdrawal.transactionHash}`,
+                          "_blank",
+                        )
+                      }
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Admin Notes */}
+              {(selectedWithdrawal.notes || selectedWithdrawal.adminNotes) && (
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-700 dark:text-fuchsia-300">Admin Notes</h4>
+                  <div className="rounded-2xl border-2 border-indigo-200/80 bg-indigo-500/5 p-4 dark:border-indigo-500/30">
+                    <p className="text-slate-700 dark:text-slate-200">
+                      {selectedWithdrawal.adminNotes || selectedWithdrawal.notes}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* User History Summary */}
+              <div className="space-y-3">
+                <h4 className="flex items-center text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-700 dark:text-fuchsia-300">
+                  <Users className="mr-2 h-4 w-4" />
+                  User Summary
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="rounded-2xl border-2 border-sky-200/80 bg-sky-500/5 p-3.5 text-center dark:border-sky-500/30">
+                    <p className="text-sm font-semibold text-sky-700 dark:text-sky-300">Total Withdrawn</p>
+                    <p className="text-lg font-extrabold text-sky-800 dark:text-sky-200">
+                      ${(selectedWithdrawal.userInfo?.totalWithdrawn || 0).toFixed(2)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border-2 border-fuchsia-200/80 bg-fuchsia-500/5 p-3.5 text-center dark:border-fuchsia-500/30">
+                    <p className="text-sm font-semibold text-fuchsia-700 dark:text-fuchsia-300">Risk Level</p>
+                    <Badge className={getRiskBadgeColor(selectedWithdrawal.userInfo?.riskLevel || "low")}>
+                      {selectedWithdrawal.userInfo?.riskLevel?.toUpperCase()}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              {selectedWithdrawal.status === "pending" && (
+                <div className="flex space-x-4 pt-4">
+                  <Button
+                    className="min-h-11 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/25 hover:from-emerald-500 hover:to-teal-500 flex-1"
+                    onClick={() => openApproveDialog(selectedWithdrawal.id || "")}
+                  >
+                    <CheckCircle className="mr-2 h-5 w-5" />
+                    Approve Withdrawal
+                  </Button>
+                  <Button
+                    className="min-h-11 bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-lg shadow-rose-500/25 hover:from-rose-500 hover:to-red-500 flex-1"
+                    onClick={() => openRejectDialog(selectedWithdrawal.id || "")}
+                  >
+                    <XCircle className="mr-2 h-5 w-5" />
+                    Reject Withdrawal
+                  </Button>
+                </div>
+              )}
             </div>
-          </DialogContent>
-        </Dialog>
-      </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Enhanced Approve Withdrawal Dialog */}
+      <Dialog open={approveDialogOpen} onOpenChange={setApproveDialogOpen}>
+        <DialogContent className="adm-pop max-h-[92vh] overflow-y-auto rounded-3xl sm:max-w-[600px] rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70 border-emerald-300/60 dark:border-emerald-500/40">
+          <DialogHeader>
+            <DialogTitle className="flex items-center text-xl text-slate-900 dark:text-white">
+              <span className="me-2.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30">
+                <CheckCircle className="h-5 w-5" aria-hidden />
+              </span>
+              Approve Withdrawal
+            </DialogTitle>
+            <DialogDescription>
+              Approve this withdrawal request. Transaction hash is optional for record keeping.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="transaction-hash" className="font-bold text-emerald-700 dark:text-emerald-300">
+                Transaction Hash (Optional)
+              </Label>
+              <Input
+                id="transaction-hash"
+                placeholder="Enter blockchain transaction hash if payment completed..."
+                value={transactionHash}
+                onChange={(e) => setTransactionHash(e.target.value)}
+                className="min-h-11 rounded-xl"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Optional: Add transaction hash for record keeping (withdrawal will be marked as completed regardless)
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-notes" className="font-bold text-emerald-700 dark:text-emerald-300">
+                Admin Notes
+              </Label>
+              <Textarea
+                id="admin-notes"
+                placeholder="Add any notes about this approval..."
+                rows={3}
+                value={adminNotes}
+                onChange={(e) => setAdminNotes(e.target.value)}
+                className="min-h-11 rounded-xl"
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setApproveDialogOpen(false)}
+                className="min-h-11 border-2 border-slate-200 bg-white/70 font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300 px-5"
+                disabled={processing}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleApproveWithdrawal}
+                disabled={processing}
+                className="min-h-11 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/25 hover:from-emerald-500 hover:to-teal-500 px-5"
+              >
+                {processing ? (
+                  <>
+                    <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="mr-2 h-4 w-4" />
+                    Approve & Complete
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Enhanced Reject Withdrawal Dialog */}
+      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
+        <DialogContent className="adm-pop max-h-[92vh] overflow-y-auto rounded-3xl sm:max-w-[500px] rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70 border-rose-300/60 dark:border-rose-500/40">
+          <DialogHeader>
+            <DialogTitle className="flex items-center text-xl text-slate-900 dark:text-white">
+              <span className="me-2.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-lg shadow-rose-500/30">
+                <XCircle className="h-5 w-5" aria-hidden />
+              </span>
+              Reject Withdrawal
+            </DialogTitle>
+            <DialogDescription>
+              Please provide a detailed reason for rejecting this withdrawal request. The amount will be refunded to
+              the user's account.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="rejection-reason" className="font-bold text-rose-700 dark:text-rose-300">
+                Rejection Reason *
+              </Label>
+              <Textarea
+                id="rejection-reason"
+                placeholder="Enter detailed reason for rejection..."
+                rows={4}
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                className="rounded-xl"
+              />
+            </div>
+            <div className="rounded-2xl border-2 border-rose-300/60 bg-rose-500/10 p-3.5 dark:border-rose-500/40">
+              <div className="flex items-center">
+                <AlertTriangle className="h-4 w-4 text-rose-600 mr-2" />
+                <p className="text-sm text-rose-700 dark:text-rose-300">
+                  The withdrawal amount will be automatically refunded to the user's account balance.
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setRejectDialogOpen(false)}
+                className="min-h-11 border-2 border-slate-200 bg-white/70 font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300 px-5"
+                disabled={processing}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleRejectWithdrawal}
+                disabled={!rejectionReason || processing}
+                className="min-h-11 bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-lg shadow-rose-500/25 hover:from-rose-500 hover:to-red-500 px-5"
+              >
+                {processing ? (
+                  <>
+                    <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="mr-2 h-4 w-4" />
+                    Reject & Refund
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

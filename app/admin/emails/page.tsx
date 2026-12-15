@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/components/ui/use-toast"
+import { ADMIN_ACCENTS, AdminPageHeader, AdminStatCard, AdminStatusPill } from "@/components/admin/admin-ui"
 import { getFirebaseAuth } from "@/lib/firebase"
 import { useAuth } from "@/contexts/auth-context"
 import {
@@ -409,64 +410,67 @@ export default function AdminEmailsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Email Campaigns</h1>
-          <p className="text-sm text-muted-foreground">
-            Select real users from Firestore, auto-sync their emails, choose a polished template, and send a Zamzam Invest comeback campaign.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => router.push("/admin/announcements")}>
-            Announcements
-          </Button>
-          <Button variant="outline" onClick={handlePreview} disabled={loadingPreview || sending}>
-            {loadingPreview ? "Refreshing..." : "Refresh Audience"}
-            <RefreshCw className="ml-2 h-4 w-4" />
-          </Button>
-          <Button onClick={handleSend} disabled={sending || loadingPreview || syncedEmails.length === 0}>
-            {sending ? "Sending..." : "Send Campaign"}
-            <Send className="ml-2 h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+    <div className="adm-page space-y-6">
+      <AdminPageHeader
+        title="Email Campaigns"
+        description="Select real users from Firestore, auto-sync their emails, choose a polished template, and send a Zamzam Invest comeback campaign."
+        accent="rose"
+        actions={(
+          <>
+            <Button variant="outline" onClick={() => router.push("/admin/announcements")} className="min-h-11 border-2 border-slate-200 bg-white/70 font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:text-indigo-300">
+              Announcements
+            </Button>
+            <Button variant="outline" onClick={handlePreview} disabled={loadingPreview || sending} className="min-h-11 border-2 border-rose-300 bg-rose-500/5 font-semibold text-rose-700 hover:bg-rose-500/15 hover:text-rose-800 dark:border-rose-500/40 dark:text-rose-300">
+              {loadingPreview ? "Refreshing..." : "Refresh Audience"}
+              <RefreshCw className="ml-2 h-4 w-4" />
+            </Button>
+            <Button onClick={handleSend} disabled={sending || loadingPreview || syncedEmails.length === 0} className="min-h-11 bg-gradient-to-r from-indigo-600 to-violet-600 font-semibold text-white shadow-lg shadow-indigo-500/30 hover:from-indigo-500 hover:to-violet-500">
+              {sending ? "Sending..." : "Send Campaign"}
+              <Send className="ml-2 h-4 w-4" />
+            </Button>
+          </>
+        )}
+      />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {PRESET_OPTIONS.map((preset) => {
+      <div className="adm-stagger grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {PRESET_OPTIONS.map((preset, index) => {
           const Icon = preset.icon
           const isActive = activePreset === preset.key
+          const accent = ADMIN_ACCENTS[(["rose", "amber", "violet", "emerald"] as const)[index % 4]]
 
           return (
             <button
               key={preset.key}
               type="button"
               onClick={() => setActivePreset(preset.key)}
-              className={`rounded-3xl border p-5 text-left transition ${
+              aria-pressed={isActive}
+              className={`adm-hoverable min-h-11 rounded-3xl border-2 p-5 text-left backdrop-blur transition-colors ${
                 isActive
-                  ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-950/20"
-                  : "border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-950/70 hover:border-emerald-400/40 hover:shadow-md"
+                  ? `${accent.border} ${accent.soft} shadow-lg`
+                  : "border-slate-200/80 bg-white/80 hover:border-rose-300 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-rose-500/40"
               }`}
             >
               <div className="flex items-center justify-between">
-                <div className="rounded-2xl bg-emerald-500/10 p-3 text-emerald-600">
+                <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${accent.chip}`}>
                   <Icon className="h-5 w-5" />
                 </div>
-                {isActive ? <Badge>Active preset</Badge> : null}
+                {isActive ? <Badge className={`${accent.bar} text-white hover:opacity-90`}>Active preset</Badge> : null}
               </div>
-              <p className="mt-4 text-lg font-semibold">{preset.label}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{preset.description}</p>
+              <p className="mt-4 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">{preset.label}</p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{preset.description}</p>
             </button>
           )
         })}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.12fr,0.88fr]">
-        <Card className="border-border bg-card shadow-xl">
+        <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
           <CardHeader>
-            <div className="flex items-center gap-2 text-emerald-600">
-              <Mail className="h-5 w-5" />
-              <CardTitle>Campaign Builder</CardTitle>
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-lg shadow-rose-500/30">
+                <Mail className="h-5 w-5" />
+              </span>
+              <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Campaign Builder</CardTitle>
             </div>
             <CardDescription>
               Select a template and the message body will be generated automatically. You can still edit everything manually before sending.
@@ -474,9 +478,9 @@ export default function AdminEmailsPage() {
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="space-y-2">
-              <Label>Email template</Label>
+              <Label className="font-semibold text-slate-700 dark:text-slate-200">Email template</Label>
               <Select value={templateKey} onValueChange={(value) => setTemplateKey(value as EmailTemplateKey)}>
-                <SelectTrigger>
+                <SelectTrigger className="min-h-11 border-2 font-semibold">
                   <SelectValue placeholder="Select template" />
                 </SelectTrigger>
                 <SelectContent>
@@ -491,12 +495,12 @@ export default function AdminEmailsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email-subject">Subject</Label>
+              <Label className="font-semibold text-slate-700 dark:text-slate-200" htmlFor="email-subject">Subject</Label>
               <Input id="email-subject" value={subject} onChange={(event) => setSubject(event.target.value)} />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email-message">Generated message</Label>
+              <Label className="font-semibold text-slate-700 dark:text-slate-200" htmlFor="email-message">Generated message</Label>
               <Textarea
                 id="email-message"
                 rows={10}
@@ -510,11 +514,11 @@ export default function AdminEmailsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label>Live email preview</Label>
+              <Label className="font-semibold text-slate-700 dark:text-slate-200">Live email preview</Label>
               <p className="text-xs text-muted-foreground">
                 This is the exact email your recipients will receive (sample recipient shown).
               </p>
-              <div className="overflow-hidden rounded-lg border border-border bg-white">
+              <div className="overflow-hidden rounded-2xl border-2 border-slate-200 bg-white shadow-inner dark:border-slate-700">
                 {loadingHtmlPreview && !htmlPreview ? (
                   <p className="p-4 text-sm text-muted-foreground">Building preview…</p>
                 ) : htmlPreview ? (
@@ -527,7 +531,7 @@ export default function AdminEmailsPage() {
 
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="manual-emails">Manual email addresses</Label>
+                <Label className="font-semibold text-slate-700 dark:text-slate-200" htmlFor="manual-emails">Manual email addresses</Label>
                 <Textarea
                   id="manual-emails"
                   rows={6}
@@ -541,7 +545,7 @@ export default function AdminEmailsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>Auto-synced recipient emails</Label>
+                <Label className="font-semibold text-slate-700 dark:text-slate-200">Auto-synced recipient emails</Label>
                 <Textarea
                   rows={6}
                   value={syncedEmails.join("\n")}
@@ -557,11 +561,13 @@ export default function AdminEmailsPage() {
         </Card>
 
         <div className="space-y-6">
-          <Card className="border-border bg-card shadow-xl">
+          <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
             <CardHeader>
-              <div className="flex items-center gap-2 text-emerald-600">
-                <Target className="h-5 w-5" />
-                <CardTitle>Audience Filters</CardTitle>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-lg shadow-cyan-500/30">
+                  <Target className="h-5 w-5" />
+                </span>
+                <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Audience Filters</CardTitle>
               </div>
               <CardDescription>
                 Narrow the audience by active users, paid users, withdrawn users, active investors, or a direct
@@ -570,7 +576,7 @@ export default function AdminEmailsPage() {
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="search-term">Search user or email</Label>
+                <Label className="font-semibold text-slate-700 dark:text-slate-200" htmlFor="search-term">Search user or email</Label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -585,7 +591,7 @@ export default function AdminEmailsPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Account status</Label>
+                  <Label className="font-semibold text-slate-700 dark:text-slate-200">Account status</Label>
                   <Select
                     value={filters.accountStatus}
                     onValueChange={(value) =>
@@ -595,7 +601,7 @@ export default function AdminEmailsPage() {
                       }))
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="min-h-11 border-2 font-semibold">
                       <SelectValue placeholder="Status" />
                     </SelectTrigger>
                     <SelectContent>
@@ -610,7 +616,7 @@ export default function AdminEmailsPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="older-than">Older than days</Label>
+                  <Label className="font-semibold text-slate-700 dark:text-slate-200" htmlFor="older-than">Older than days</Label>
                   <Input
                     id="older-than"
                     type="number"
@@ -624,7 +630,7 @@ export default function AdminEmailsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="min-deposit">Minimum approved deposit</Label>
+                <Label className="font-semibold text-slate-700 dark:text-slate-200" htmlFor="min-deposit">Minimum approved deposit</Label>
                 <Input
                   id="min-deposit"
                   type="number"
@@ -636,7 +642,7 @@ export default function AdminEmailsPage() {
                 />
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 p-4">
+              <div className="space-y-3 rounded-3xl border-2 border-rose-300/50 bg-rose-500/5 p-4 dark:border-rose-500/25">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm font-medium">Only users with active investments</p>
@@ -663,33 +669,35 @@ export default function AdminEmailsPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-border bg-card shadow-xl">
+          <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
             <CardHeader>
-              <div className="flex items-center gap-2 text-emerald-600">
-                <Sparkles className="h-5 w-5" />
-                <CardTitle>Selection Summary</CardTitle>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/30">
+                  <Sparkles className="h-5 w-5" />
+                </span>
+                <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Selection Summary</CardTitle>
               </div>
               <CardDescription>Real-time sync of users and email addresses for this campaign.</CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 p-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Matched audience</p>
-                <p className="mt-2 text-3xl font-bold">{preview?.totalRecipients || 0}</p>
+            <CardContent className="adm-stagger grid gap-4 sm:grid-cols-2">
+              <div className="adm-hoverable rounded-3xl border-2 border-rose-300/60 bg-rose-500/5 p-4 dark:border-rose-500/30">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-rose-700 dark:text-rose-300">Matched audience</p>
+                <p className="mt-2 text-3xl font-extrabold tabular-nums text-slate-900 dark:text-white">{preview?.totalRecipients || 0}</p>
                 <p className="mt-1 text-sm text-muted-foreground">Users currently matched by the selected filters.</p>
               </div>
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 p-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Emails ready</p>
-                <p className="mt-2 text-3xl font-bold">{syncedEmails.length}</p>
+              <div className="adm-hoverable rounded-3xl border-2 border-violet-300/60 bg-violet-500/5 p-4 dark:border-violet-500/30">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-700 dark:text-violet-300">Emails ready</p>
+                <p className="mt-2 text-3xl font-extrabold tabular-nums text-slate-900 dark:text-white">{syncedEmails.length}</p>
                 <p className="mt-1 text-sm text-muted-foreground">Selected user emails plus manual recipients.</p>
               </div>
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 p-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Paid users</p>
-                <p className="mt-2 text-2xl font-bold">{preview?.summary.paidUsers || 0}</p>
+              <div className="adm-hoverable rounded-3xl border-2 border-amber-300/60 bg-amber-500/5 p-4 dark:border-amber-500/30">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-300">Paid users</p>
+                <p className="mt-2 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{preview?.summary.paidUsers || 0}</p>
                 <p className="mt-1 text-sm text-muted-foreground">Approved deposits of $100 or more.</p>
               </div>
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 p-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Withdrawers</p>
-                <p className="mt-2 text-2xl font-bold">{preview?.summary.completedWithdrawers || 0}</p>
+              <div className="adm-hoverable rounded-3xl border-2 border-cyan-300/60 bg-cyan-500/5 p-4 dark:border-cyan-500/30">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">Withdrawers</p>
+                <p className="mt-2 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{preview?.summary.completedWithdrawers || 0}</p>
                 <p className="mt-1 text-sm text-muted-foreground">Users who already completed withdrawals.</p>
               </div>
             </CardContent>
@@ -697,80 +705,30 @@ export default function AdminEmailsPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        <Card className="border-border bg-card">
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="rounded-2xl bg-emerald-500/10 p-3 text-emerald-600">
-              <Mail className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Recipients</p>
-              <p className="text-2xl font-bold">{preview?.totalRecipients || 0}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-border bg-card">
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="rounded-2xl bg-blue-500/10 p-3 text-blue-600">
-              <UserCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Active Users</p>
-              <p className="text-2xl font-bold">{preview?.summary.activeUsers || 0}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-border bg-card">
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="rounded-2xl bg-violet-500/10 p-3 text-violet-600">
-              <Crown className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Paid Users</p>
-              <p className="text-2xl font-bold">{preview?.summary.paidUsers || 0}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-border bg-card">
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="rounded-2xl bg-emerald-500/10 p-3 text-emerald-600">
-              <TrendingUp className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Active Investors</p>
-              <p className="text-2xl font-bold">{preview?.summary.activeInvestors || 0}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-border bg-card">
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="rounded-2xl bg-rose-500/10 p-3 text-rose-600">
-              <Wallet className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Withdrawers</p>
-              <p className="text-2xl font-bold">{preview?.summary.completedWithdrawers || 0}</p>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="adm-stagger grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <AdminStatCard label="Recipients" value={preview?.totalRecipients || 0} icon={Mail} accent="rose" />
+        <AdminStatCard label="Active Users" value={preview?.summary.activeUsers || 0} icon={UserCheck} accent="cyan" />
+        <AdminStatCard label="Paid Users" value={preview?.summary.paidUsers || 0} icon={Crown} accent="amber" />
+        <AdminStatCard label="Active Investors" value={preview?.summary.activeInvestors || 0} icon={TrendingUp} accent="emerald" />
+        <AdminStatCard label="Withdrawers" value={preview?.summary.completedWithdrawers || 0} icon={Wallet} accent="violet" />
       </div>
 
-      <Card className="border-border bg-card shadow-xl">
+      <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
         <CardHeader className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <CardTitle>Audience and Recipient Picker</CardTitle>
+            <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Audience and Recipient Picker</CardTitle>
             <CardDescription>
               Select exact users from Firestore, review their email addresses, then send to the selected list or add manual addresses.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={handleSelectAllPreview} disabled={previewUsers.length === 0}>
+            <Button variant="outline" onClick={handleSelectAllPreview} disabled={previewUsers.length === 0} className="min-h-11 border-2 border-slate-200 bg-white/70 font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:text-indigo-300">
               Select all preview users
             </Button>
-            <Button variant="outline" onClick={handleClearSelected} disabled={selectedRecipientIds.length === 0}>
+            <Button variant="outline" onClick={handleClearSelected} disabled={selectedRecipientIds.length === 0} className="min-h-11 border-2 border-slate-200 bg-white/70 font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:text-indigo-300">
               Clear selected users
             </Button>
-            <Badge variant="secondary" className="w-fit">
+            <Badge variant="secondary" className="min-h-11 w-fit rounded-full border border-violet-300/70 bg-violet-500/10 px-4 font-bold text-violet-700 dark:border-violet-500/40 dark:text-violet-300">
               <Briefcase className="mr-1 h-3 w-3" />
               {activeTemplate.label}
             </Badge>
@@ -778,15 +736,15 @@ export default function AdminEmailsPage() {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="preview">
-            <TabsList className="mb-4">
-              <TabsTrigger value="preview">Preview Users</TabsTrigger>
-              <TabsTrigger value="selected">Selected Emails</TabsTrigger>
-              <TabsTrigger value="manual">Manual Emails</TabsTrigger>
+            <TabsList className="mb-4 h-auto flex-wrap rounded-full border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-800/80">
+              <TabsTrigger value="preview" className="min-h-11 rounded-full px-4 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-violet-600 data-[state=active]:text-white">Preview Users</TabsTrigger>
+              <TabsTrigger value="selected" className="min-h-11 rounded-full px-4 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-violet-600 data-[state=active]:text-white">Selected Emails</TabsTrigger>
+              <TabsTrigger value="manual" className="min-h-11 rounded-full px-4 font-semibold data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-violet-600 data-[state=active]:text-white">Manual Emails</TabsTrigger>
             </TabsList>
 
             <TabsContent value="preview">
               {previewUsers.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-8 text-center text-sm text-muted-foreground">
+                <div className="rounded-3xl border-2 border-dashed border-rose-300/60 bg-rose-500/5 p-8 text-center text-sm text-slate-500 dark:border-rose-500/25 dark:text-slate-400">
                   No users match the current filters yet.
                 </div>
               ) : (
@@ -811,7 +769,7 @@ export default function AdminEmailsPage() {
                               type="checkbox"
                               checked={checked}
                               onChange={() => handleToggleRecipient(user.userId)}
-                              className="h-4 w-4 rounded border-border"
+                              className="h-5 w-5 rounded accent-indigo-600"
                             />
                           </TableCell>
                           <TableCell>
@@ -819,7 +777,7 @@ export default function AdminEmailsPage() {
                             <div className="text-xs text-muted-foreground">{user.email}</div>
                           </TableCell>
                           <TableCell>
-                            <Badge variant={user.accountStatus === "active" ? "secondary" : "outline"}>{user.accountStatus}</Badge>
+                            <AdminStatusPill status={user.accountStatus} label={user.accountStatus} />
                           </TableCell>
                           <TableCell>{user.accountAgeDays} days</TableCell>
                           <TableCell>
@@ -840,14 +798,14 @@ export default function AdminEmailsPage() {
 
             <TabsContent value="selected">
               {syncedEmails.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-8 text-center text-sm text-muted-foreground">
+                <div className="rounded-3xl border-2 border-dashed border-rose-300/60 bg-rose-500/5 p-8 text-center text-sm text-slate-500 dark:border-rose-500/25 dark:text-slate-400">
                   No selected user emails yet.
                 </div>
               ) : (
                 <div className="space-y-4">
                   <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                     {syncedEmails.map((email) => (
-                      <div key={email} className="rounded-2xl border border-border bg-muted/20 px-4 py-3 text-sm">
+                      <div key={email} className="adm-hoverable truncate rounded-2xl border border-violet-300/50 bg-violet-500/5 px-4 py-3 text-sm font-medium dark:border-violet-500/25">
                         {email}
                       </div>
                     ))}
@@ -859,7 +817,7 @@ export default function AdminEmailsPage() {
 
             <TabsContent value="manual">
               <div className="space-y-4">
-                <div className="rounded-2xl border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
+                <div className="rounded-2xl border-2 border-amber-300/60 bg-amber-500/5 p-4 text-sm text-slate-600 dark:border-amber-500/30 dark:text-slate-300">
                   Manual addresses are also included in the final send list. Current valid manual emails: {parsedManualEmails.length}
                 </div>
                 <Textarea rows={10} value={manualEmails} onChange={(event) => setManualEmails(event.target.value)} />

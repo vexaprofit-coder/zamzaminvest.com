@@ -18,6 +18,8 @@ import { logSecurityEvent } from "@/lib/security-service"
 import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { OtpInput } from "@/components/otp-input"
+import { ThemeToggle } from "@/components/theme-toggle"
+import "../admin/admin.css"
 import {
   cancelAdminLoginGate,
   getAdminPinStatus,
@@ -266,8 +268,8 @@ export default function AdminLoginPage() {
   // Show loading if auth is still loading
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-500"></div>
+      <div className="admin-login-shell flex min-h-screen items-center justify-center p-4">
+        <div className="h-14 w-14 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600 dark:border-indigo-900 dark:border-t-indigo-400"></div>
       </div>
     )
   }
@@ -275,50 +277,51 @@ export default function AdminLoginPage() {
   const pinLocked = pinLockedUntil !== null && new Date(pinLockedUntil).getTime() > Date.now()
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <Card className="backdrop-blur-lg bg-white/10 border-white/20 shadow-2xl">
+    <div className="admin-login-shell relative flex min-h-screen items-center justify-center p-4">
+      <div className="absolute end-4 top-4"><ThemeToggle /></div>
+      <div className="adm-pop w-full max-w-md">
+        <Card className="overflow-hidden rounded-[28px] border-2 border-indigo-200/80 bg-white/85 shadow-[0_36px_80px_-36px_rgba(79,70,229,0.55)] backdrop-blur-xl dark:border-indigo-500/30 dark:bg-slate-900/85">
           <CardHeader className="space-y-1 text-center">
-            <div className="flex justify-center mb-2">
-              <Shield className="h-12 w-12 text-blue-400" />
+            <div className="mb-3 flex justify-center">
+              <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-indigo-500 via-violet-600 to-fuchsia-600 text-white shadow-xl shadow-violet-500/40"><Shield className="h-8 w-8" aria-hidden /></span>
             </div>
-            <CardTitle className="text-3xl font-bold text-white">Admin Access</CardTitle>
-            <CardDescription className="text-gray-300">Secure login for administrative personnel only</CardDescription>
+            <CardTitle className="bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent dark:from-indigo-300 dark:via-violet-300 dark:to-cyan-300">Admin Access</CardTitle>
+            <CardDescription className="text-slate-500 dark:text-slate-400">Secure login for administrative personnel only</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {error && (
-              <Alert className="border-red-800 bg-red-900/30">
-                <AlertDescription className="text-red-300">{error}</AlertDescription>
+              <Alert className="rounded-2xl border-2 border-rose-300/80 bg-rose-500/10 dark:border-rose-500/40">
+                <AlertDescription className="font-medium text-rose-700 dark:text-rose-300">{error}</AlertDescription>
               </Alert>
             )}
 
             {showPinForm ? (
               <form onSubmit={handlePinSubmit} className="space-y-4">
-                <Alert className="border-blue-800 bg-blue-900/30">
-                  <AlertDescription className="text-blue-200">{t.adminPin.enterPin}</AlertDescription>
+                <Alert className="rounded-2xl border-2 border-indigo-300/80 bg-indigo-500/10 dark:border-indigo-500/40">
+                  <AlertDescription className="font-medium text-indigo-800 dark:text-indigo-200">{t.adminPin.enterPin}</AlertDescription>
                 </Alert>
                 {pinLocked ? (
-                  <Alert className="border-amber-800 bg-amber-900/30">
-                    <AlertDescription className="text-amber-200">
+                  <Alert className="rounded-2xl border-2 border-amber-300/80 bg-amber-500/10 dark:border-amber-500/40">
+                    <AlertDescription className="font-medium text-amber-800 dark:text-amber-200">
                       {t.adminPin.pinLocked} {new Date(pinLockedUntil as string).toLocaleTimeString()}
                     </AlertDescription>
                   </Alert>
                 ) : null}
                 <div className="space-y-2">
-                  <Label htmlFor="admin-pin" className="text-sm font-medium text-gray-200">
+                  <Label htmlFor="admin-pin" className="text-sm font-bold text-slate-700 dark:text-slate-200">
                     {t.adminPin.title}
                   </Label>
                   <OtpInput value={pin} onChange={setPin} onComplete={setPin} disabled={pinLoading || pinLocked} className="mt-1" />
                 </div>
                 {pinNotice ? (
-                  <Alert className="border-blue-800 bg-blue-900/30">
-                    <AlertDescription className="text-blue-200">{pinNotice}</AlertDescription>
+                  <Alert className="rounded-2xl border-2 border-indigo-300/80 bg-indigo-500/10 dark:border-indigo-500/40">
+                    <AlertDescription className="font-medium text-indigo-800 dark:text-indigo-200">{pinNotice}</AlertDescription>
                   </Alert>
                 ) : null}
                 <Button
                   type="submit"
                   disabled={pinLoading || pinLocked || pin.length < 6}
-                  className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-all duration-300"
+                  className="h-[52px] w-full rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-base font-bold text-white shadow-lg shadow-violet-500/35 transition-all duration-300 hover:shadow-xl hover:brightness-110 disabled:opacity-60"
                 >
                   {pinLoading ? (
                     <div className="flex items-center justify-center space-x-2">
@@ -332,7 +335,7 @@ export default function AdminLoginPage() {
                 <Button
                   type="button"
                   variant="ghost"
-                  className="w-full text-gray-300 hover:text-white hover:bg-white/10"
+                  className="h-11 w-full rounded-2xl font-semibold text-slate-600 hover:bg-indigo-500/10 hover:text-indigo-700 dark:text-slate-300 dark:hover:text-indigo-300"
                   onClick={handleBackToPassword}
                   disabled={pinLoading}
                 >
@@ -342,17 +345,17 @@ export default function AdminLoginPage() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium text-gray-200">
+                <Label htmlFor="email" className="text-sm font-bold text-slate-700 dark:text-slate-200">
                   Admin Email
                 </Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Mail className="absolute start-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-indigo-500" />
                   <Input
                     id="email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10 h-12 bg-gray-800/50 border-gray-700 text-white focus:border-blue-500 focus:ring-blue-500"
+                    className="h-13 h-[52px] ps-11 text-base font-medium"
                     placeholder="Enter your admin email"
                     required
                   />
@@ -360,17 +363,17 @@ export default function AdminLoginPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-sm font-medium text-gray-200">
+                <Label htmlFor="password" className="text-sm font-bold text-slate-700 dark:text-slate-200">
                   Password
                 </Label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Lock className="absolute start-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-indigo-500" />
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-10 pr-12 h-12 bg-gray-800/50 border-gray-700 text-white focus:border-blue-500 focus:ring-blue-500"
+                    className="h-[52px] ps-11 pe-12 text-base font-medium"
                     placeholder="Enter your password"
                     required
                   />
@@ -378,7 +381,7 @@ export default function AdminLoginPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:text-gray-300 transition-colors"
+                    className="absolute end-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-indigo-500/10 hover:text-indigo-600"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -388,7 +391,7 @@ export default function AdminLoginPage() {
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-all duration-300"
+                className="h-[52px] w-full rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-base font-bold text-white shadow-lg shadow-violet-500/35 transition-all duration-300 hover:shadow-xl hover:brightness-110 disabled:opacity-60"
               >
                 {isLoading ? (
                   <div className="flex items-center justify-center space-x-2">
@@ -406,12 +409,12 @@ export default function AdminLoginPage() {
             )}
 
             <div className="text-center">
-              <Link href="/auth/forgot-password" className="text-sm text-blue-300 hover:text-blue-200 underline underline-offset-4">
+              <Link href="/auth/forgot-password" className="text-sm font-semibold text-indigo-600 underline-offset-4 hover:underline dark:text-indigo-400">
                 Forgot password?
               </Link>
             </div>
 
-            <div className="text-center text-sm text-gray-400 mt-4">
+            <div className="mt-4 text-center text-[13px] leading-relaxed text-slate-400 dark:text-slate-500">
               <p>This area is restricted to authorized personnel only.</p>
               <p>Unauthorized access attempts will be logged and reported.</p>
             </div>

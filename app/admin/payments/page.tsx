@@ -16,10 +16,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
-import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useToast } from "@/components/ui/use-toast"
-import { Pencil, Trash2 } from "lucide-react"
+import { CheckCircle2, CreditCard, Pencil, Trash2, Wallet } from "lucide-react"
+import { AdminPageHeader, AdminStatCard, AdminStatusPill } from "@/components/admin/admin-ui"
 import { useAuth } from "@/contexts/auth-context"
 import { useRouter } from "next/navigation"
 import { getZamzamTrc20Wallet, isZamzamTrc20WalletConfigured } from "@/lib/zamzam-config"
@@ -217,29 +217,31 @@ export default function AdminPaymentsPage() {
   }
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-6">
-        <div>
-          <h1 className="text-3xl font-bold">Payment Methods</h1>
-          <p className="text-gray-600">
-            USDT (TRC20) only. Manage the Zamzam deposit wallet address and payout instructions.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Badge variant="outline">{stats.total} total</Badge>
-          <Badge variant="outline" className="text-green-600 border-green-600">
-            {stats.active} active
-          </Badge>
-        </div>
+    <div className="adm-page space-y-6">
+      <AdminPageHeader
+        eyebrow="Admin Desk"
+        title="Payment Methods"
+        description="USDT (TRC20) only. Manage the Zamzam deposit wallet address and payout instructions."
+        accent="sky"
+      />
+
+      <div className="adm-stagger grid grid-cols-2 gap-3 sm:gap-4">
+        <AdminStatCard label="Total" value={stats.total} icon={CreditCard} accent="sky" />
+        <AdminStatCard label="Active" value={stats.active} icon={CheckCircle2} accent="emerald" />
       </div>
 
-      <Card className="mb-6 border-emerald-500/40 bg-emerald-500/5">
+      <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70 border-sky-300/70 dark:border-sky-500/40">
         <CardHeader>
-          <CardTitle className="text-base">TRC20 wallet — live (Gamca&apos;s wallet, reused 2026-12-01)</CardTitle>
+          <CardTitle className="flex items-center gap-2.5 text-base text-slate-900 dark:text-white">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-lg shadow-sky-500/30">
+              <Wallet className="h-5 w-5" aria-hidden />
+            </span>
+            TRC20 wallet — live (Gamca&apos;s wallet, reused 2026-12-01)
+          </CardTitle>
           <CardDescription>
             Single source of truth: getZamzamTrc20Wallet() — lib/zamzam-config.ts ZAMZAM_DEPOSIT, env
             NEXT_PUBLIC_ZAMZAM_TRC20_WALLET when set. Current value:{" "}
-            <span className="font-mono break-all">{ZAMZAM_TRC20_WALLET}</span>{" "}
+            <span className="break-all rounded-lg bg-sky-500/10 px-2 py-0.5 font-mono font-semibold text-sky-800 dark:text-sky-200" dir="ltr">{ZAMZAM_TRC20_WALLET}</span>{" "}
             {isZamzamTrc20WalletConfigured()
               ? "— valid TRON address, live for deposits."
               : "— WARNING: not a valid TRON address. Check the config."}
@@ -247,19 +249,21 @@ export default function AdminPaymentsPage() {
         </CardHeader>
       </Card>
 
-      <Card className="mb-6">
+      <Card className="rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
         <CardHeader>
-          <CardTitle>{editingId ? "Edit Payment Method" : "Add Payment Method"}</CardTitle>
+          <CardTitle className="text-xl text-slate-900 dark:text-white">{editingId ? "Edit Payment Method" : "Add Payment Method"}</CardTitle>
           <CardDescription>Keep wallet details accurate for fast deposit approvals.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="grid gap-4 md:grid-cols-2">
             <Input
+              className="min-h-11"
               placeholder="Method name (e.g. USDT TRC20)"
               value={form.name}
               onChange={(event) => setForm({ ...form, name: event.target.value })}
             />
             <Input
+              className="min-h-11"
               placeholder="Network — TRC20 only"
               value={form.network}
               onChange={(event) => setForm({ ...form, network: event.target.value })}
@@ -268,20 +272,23 @@ export default function AdminPaymentsPage() {
             />
           </div>
           <Input
+            className="min-h-11 font-mono"
             placeholder={`Wallet address (live: ${ZAMZAM_TRC20_WALLET})`}
             value={form.address}
             onChange={(event) => setForm({ ...form, address: event.target.value })}
           />
-          <p className="-mt-2 text-xs text-slate-600 dark:text-slate-500">
+          <p className="-mt-2 break-all text-xs text-slate-600 dark:text-slate-400">
             The live deposit wallet is {ZAMZAM_TRC20_WALLET}. Only change this if Gamca provides a different wallet.
           </p>
           <Textarea
+            className="rounded-xl"
             placeholder="Instructions for users (optional)"
             value={form.instructions}
             onChange={(event) => setForm({ ...form, instructions: event.target.value })}
           />
           <div className="grid gap-4 md:grid-cols-2">
             <Input
+              className="min-h-11"
               type="number"
               min="0"
               step="0.01"
@@ -290,6 +297,7 @@ export default function AdminPaymentsPage() {
               onChange={(event) => setForm({ ...form, minAmount: event.target.value })}
             />
             <Input
+              className="min-h-11"
               type="number"
               min="0"
               step="0.01"
@@ -298,32 +306,37 @@ export default function AdminPaymentsPage() {
               onChange={(event) => setForm({ ...form, maxAmount: event.target.value })}
             />
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex min-h-11 items-center gap-3 rounded-2xl border-2 border-sky-200/80 bg-sky-500/5 px-4 dark:border-sky-500/30">
             <Switch checked={form.isActive} onCheckedChange={(value) => setForm({ ...form, isActive: value })} />
-            <span className="text-sm text-gray-600">Active</span>
+            <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Active</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={handleSubmit} disabled={saving}>
+            <Button onClick={handleSubmit} disabled={saving} className="min-h-11 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500 px-6">
               {saving ? "Saving..." : editingId ? "Update" : "Create"}
             </Button>
-            <Button variant="outline" onClick={resetForm} disabled={saving}>
+            <Button variant="outline" onClick={resetForm} disabled={saving} className="min-h-11 border-2 border-slate-200 bg-white/70 font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300 px-6">
               Clear
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
         <CardHeader>
-          <CardTitle>Current Methods</CardTitle>
+          <CardTitle className="text-xl text-slate-900 dark:text-white">Current Methods</CardTitle>
           <CardDescription>Real-time updates from Firestore.</CardDescription>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <p className="text-sm text-gray-500">Loading payment methods...</p>
+            <div className="space-y-3" aria-label="Loading payment methods...">
+              <div className="h-11 animate-pulse rounded-2xl" />
+              <div className="h-11 animate-pulse rounded-2xl" />
+              <p className="text-sm text-slate-500 dark:text-slate-400">Loading payment methods...</p>
+            </div>
           ) : methods.length === 0 ? (
-            <p className="text-sm text-gray-500">No payment methods added yet.</p>
+            <p className="rounded-2xl border-2 border-dashed border-slate-300/80 bg-slate-500/5 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">No payment methods added yet.</p>
           ) : (
+            <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -338,30 +351,30 @@ export default function AdminPaymentsPage() {
               <TableBody>
                 {methods.map((method) => (
                   <TableRow key={method.id}>
-                    <TableCell className="font-medium">{method.name || "Unnamed"}</TableCell>
-                    <TableCell>{method.network || "-"}</TableCell>
-                    <TableCell className="max-w-[220px] truncate" title={method.address || ""}>
+                    <TableCell className="font-semibold text-slate-900 dark:text-white">{method.name || "Unnamed"}</TableCell>
+                    <TableCell>
+                      <span className="inline-flex rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-sky-700 ring-1 ring-sky-500/40 dark:text-sky-300">{method.network || "-"}</span>
+                    </TableCell>
+                    <TableCell className="max-w-[220px] truncate font-mono text-xs" title={method.address || ""}>
                       {method.address || "-"}
                     </TableCell>
                     <TableCell>
                       {method.isActive ? (
-                        <Badge className="bg-green-100 text-green-700" variant="secondary">
-                          Active
-                        </Badge>
+                        <AdminStatusPill status="active" label="Active" />
                       ) : (
-                        <Badge variant="outline">Inactive</Badge>
+                        <AdminStatusPill status="closed" label="Inactive" />
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap font-medium text-slate-700 dark:text-slate-200">
                       {method.minAmount ? `$${method.minAmount}` : "-"} / {method.maxAmount ? `$${method.maxAmount}` : "-"}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="outline" size="sm" onClick={() => handleEdit(method)}>
+                        <Button variant="outline" size="sm" onClick={() => handleEdit(method)} className="min-h-11 border-2 border-slate-200 bg-white/70 font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300 min-w-11 px-0" aria-label="Edit payment method">
                           <Pencil className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete(method.id)}>
-                          <Trash2 className="w-4 h-4 text-red-500" />
+                        <Button variant="ghost" size="sm" onClick={() => handleDelete(method.id)} className="min-h-11 min-w-11 bg-rose-500/10 px-0 text-rose-600 hover:bg-rose-500/20 hover:text-rose-700 dark:text-rose-400" aria-label="Delete payment method">
+                          <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
                     </TableCell>
@@ -369,6 +382,7 @@ export default function AdminPaymentsPage() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           )}
         </CardContent>
       </Card>

@@ -33,7 +33,7 @@ import { formatCurrency, formatDateTime } from "@/lib/formatting"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { PageShell } from "@/components/ui/page-shell"
+import { AdminFilterChip, AdminPageHeader, AdminStatCard, type AdminAccent } from "@/components/admin/admin-ui"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
@@ -215,76 +215,64 @@ export default function AdminAnalyticsPage() {
     [data],
   )
 
-  const summaryCards = [
-    { label: "New users", value: String(totals.newUsers), icon: UserPlus, sub: `${totals.referrals} referrals · ${totals.referralClicks} referral clicks` },
-    { label: "Deposits", value: formatCurrency(totals.depositTotal), icon: ArrowDownToLine, sub: `${totals.deposits} deposits` },
-    { label: "Withdrawals", value: formatCurrency(totals.withdrawalTotal), icon: ArrowUpFromLine, sub: `${totals.withdrawals} withdrawals` },
-    { label: "Investments", value: formatCurrency(totals.investmentTotal), icon: TrendingUp, sub: `${totals.investments} investments` },
-    { label: "Chats", value: String(totals.newChats), icon: MessageCircle, sub: `${totals.chatMessages} messages` },
-    { label: "Active users", value: String(totals.activeUsers), icon: Users, sub: `${data?.onlineNow ?? 0} online now` },
+  const summaryCards: { label: string; value: string; icon: typeof UserPlus; sub: string; accent: AdminAccent }[] = [
+    { label: "New users", value: String(totals.newUsers), icon: UserPlus, sub: `${totals.referrals} referrals · ${totals.referralClicks} referral clicks`, accent: "cyan" },
+    { label: "Deposits", value: formatCurrency(totals.depositTotal), icon: ArrowDownToLine, sub: `${totals.deposits} deposits`, accent: "emerald" },
+    { label: "Withdrawals", value: formatCurrency(totals.withdrawalTotal), icon: ArrowUpFromLine, sub: `${totals.withdrawals} withdrawals`, accent: "rose" },
+    { label: "Investments", value: formatCurrency(totals.investmentTotal), icon: TrendingUp, sub: `${totals.investments} investments`, accent: "violet" },
+    { label: "Chats", value: String(totals.newChats), icon: MessageCircle, sub: `${totals.chatMessages} messages`, accent: "sky" },
+    { label: "Active users", value: String(totals.activeUsers), icon: Users, sub: `${data?.onlineNow ?? 0} online now`, accent: "fuchsia" },
   ]
 
   return (
-    <PageShell
-      eyebrow="Analytics"
-      title="Daily analytics"
-      description="New users, money in and out, chats, referrals and activity — day by day, in Asia/Riyadh time (UTC+3). All figures are live Firestore data."
-      actions={
-        <Button variant="outline" size="sm" onClick={() => { loadAnalytics(range); loadFeed(feedType) }} disabled={loading || feedLoading}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${loading || feedLoading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
-      }
-    >
+    <div className="adm-page space-y-6">
+      <AdminPageHeader
+        eyebrow="Analytics"
+        title="Daily analytics"
+        description="New users, money in and out, chats, referrals and activity — day by day, in Asia/Riyadh time (UTC+3). All figures are live Firestore data."
+        accent="cyan"
+        actions={(
+          <Button variant="outline" onClick={() => { loadAnalytics(range); loadFeed(feedType) }} disabled={loading || feedLoading} className="min-h-11 border-2 border-slate-200 bg-white/70 font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:text-indigo-300">
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading || feedLoading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        )}
+      />
       <div className="flex flex-wrap items-center gap-2">
         {RANGES.map((item) => (
-          <Button
-            key={item.key}
-            size="sm"
-            variant={range === item.key ? "default" : "outline"}
-            onClick={() => setRange(item.key)}
-          >
+          <AdminFilterChip key={item.key} active={range === item.key} onClick={() => setRange(item.key)} accent="cyan">
             {item.label}
-          </Button>
+          </AdminFilterChip>
         ))}
-        <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300">
+        <Badge variant="outline" className="min-h-11 rounded-full border-2 border-cyan-300/70 bg-cyan-500/10 px-4 text-sm font-bold text-cyan-700 dark:border-cyan-500/40 dark:text-cyan-300">
           <BarChart3 className="mr-1 h-3 w-3" />
           {data ? `${data.totals.date}` : range}
         </Badge>
       </div>
 
       {error ? (
-        <Card className="border-red-500/40 bg-red-500/5 shadow-none">
-          <CardContent className="pt-4 text-sm text-red-600 dark:text-red-400">{error}</CardContent>
+        <Card className="rounded-3xl border-2 border-rose-300/70 bg-rose-500/5 shadow-none dark:border-rose-500/40">
+          <CardContent className="pt-4 text-sm font-medium text-rose-600 dark:text-rose-400">{error}</CardContent>
         </Card>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {summaryCards.map((card) => {
-          const Icon = card.icon
-          return (
-            <Card key={card.label} className="border-slate-200/80 dark:border-slate-800/80 bg-white/55 dark:bg-slate-950/55 shadow-none">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
-                  <Icon className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
-                  {card.label}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-semibold text-slate-900 dark:text-slate-50">
-                  {loading ? "…" : card.value}
-                </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{card.sub}</p>
-              </CardContent>
-            </Card>
-          )
-        })}
+      <div className="adm-stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {summaryCards.map((card) => (
+          <AdminStatCard
+            key={card.label}
+            label={card.label}
+            value={loading ? "…" : card.value}
+            icon={card.icon}
+            accent={card.accent}
+            hint={card.sub}
+          />
+        ))}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card className="border-slate-200/80 dark:border-slate-800/80 bg-white/55 dark:bg-slate-950/55 shadow-none">
+        <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
           <CardHeader>
-            <CardTitle>Daily activity</CardTitle>
+            <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Daily activity</CardTitle>
             <CardDescription>New users, deposits and investments per day.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -299,11 +287,11 @@ export default function AdminAnalyticsPage() {
                     <CartesianGrid stroke="#cbd5e1" strokeOpacity={0.35} vertical={false} />
                     <XAxis dataKey="label" tick={{ fill: "#94a3b8", fontSize: 12 }} tickLine={false} axisLine={false} />
                     <YAxis allowDecimals={false} tick={{ fill: "#94a3b8", fontSize: 12 }} tickLine={false} axisLine={false} />
-                    <Tooltip />
+                    <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #cbd5e1", fontSize: 12 }} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="newUsers" name="New users" fill="#10b981" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="deposits" name="Deposits" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="investments" name="Investments" fill="#d946ef" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="newUsers" name="New users" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="deposits" name="Deposits" fill="#06b6d4" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="investments" name="Investments" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -311,9 +299,9 @@ export default function AdminAnalyticsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200/80 dark:border-slate-800/80 bg-white/55 dark:bg-slate-950/55 shadow-none">
+        <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
           <CardHeader>
-            <CardTitle>Money movement (USDT)</CardTitle>
+            <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Money movement (USDT)</CardTitle>
             <CardDescription>Daily deposit, withdrawal and investment totals.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -328,11 +316,11 @@ export default function AdminAnalyticsPage() {
                     <CartesianGrid stroke="#cbd5e1" strokeOpacity={0.35} vertical={false} />
                     <XAxis dataKey="label" tick={{ fill: "#94a3b8", fontSize: 12 }} tickLine={false} axisLine={false} />
                     <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} tickLine={false} axisLine={false} />
-                    <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+                    <Tooltip formatter={(value) => formatCurrency(Number(value))} contentStyle={{ borderRadius: 12, border: "1px solid #cbd5e1", fontSize: 12 }} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Line type="monotone" dataKey="depositTotal" name="Deposits" stroke="#10b981" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="withdrawalTotal" name="Withdrawals" stroke="#f43f5e" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="investmentTotal" name="Investments" stroke="#0ea5e9" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="depositTotal" name="Deposits" stroke="#10b981" strokeWidth={2.5} dot={false} />
+                    <Line type="monotone" dataKey="withdrawalTotal" name="Withdrawals" stroke="#f43f5e" strokeWidth={2.5} dot={false} />
+                    <Line type="monotone" dataKey="investmentTotal" name="Investments" stroke="#f59e0b" strokeWidth={2.5} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -341,9 +329,9 @@ export default function AdminAnalyticsPage() {
         </Card>
       </div>
 
-      <Card className="border-slate-200/80 dark:border-slate-800/80 bg-white/55 dark:bg-slate-950/55 shadow-none">
+      <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
         <CardHeader>
-          <CardTitle>Per-day breakdown</CardTitle>
+          <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Per-day breakdown</CardTitle>
           <CardDescription>Every day in the selected range, with new-user emails for the latest signups.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -393,7 +381,7 @@ export default function AdminAnalyticsPage() {
                       <TableCell className="text-right">{day.activeUsers}</TableCell>
                     </TableRow>
                   ))}
-                  <TableRow>
+                  <TableRow className="bg-cyan-500/10 font-semibold hover:bg-cyan-500/15">
                     <TableCell className="font-semibold">Total</TableCell>
                     <TableCell className="text-right font-semibold">{totals.newUsers}</TableCell>
                     <TableCell />
@@ -419,14 +407,14 @@ export default function AdminAnalyticsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-slate-200/80 dark:border-slate-800/80 bg-white/55 dark:bg-slate-950/55 shadow-none">
+      <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div>
-            <CardTitle>Activity feed</CardTitle>
+            <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Activity feed</CardTitle>
             <CardDescription>Who is doing what, newest first — signups, deposits, withdrawals, investments, chats and referrals.</CardDescription>
           </div>
           <Select value={feedType} onValueChange={(value) => setFeedType(value as FeedType)}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger className="min-h-11 w-44 border-2 font-semibold">
               <SelectValue placeholder="All activity" />
             </SelectTrigger>
             <SelectContent>
@@ -440,11 +428,11 @@ export default function AdminAnalyticsPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {feedError ? (
-            <div className="rounded-2xl border border-red-500/40 bg-red-500/5 p-4 text-sm text-red-600 dark:text-red-400">{feedError}</div>
+            <div className="rounded-2xl border-2 border-rose-300/70 bg-rose-500/5 p-4 text-sm font-medium text-rose-600 dark:border-rose-500/40 dark:text-rose-400">{feedError}</div>
           ) : feedLoading ? (
             <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Loading activity…</div>
           ) : feed.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-100/40 dark:bg-slate-900/40 p-4 text-sm text-slate-500 dark:text-slate-400">
+            <div className="rounded-3xl border-2 border-dashed border-cyan-300/70 bg-cyan-500/5 p-6 text-center text-sm text-slate-500 dark:border-cyan-500/30 dark:text-slate-400">
               No activity yet for this filter.
             </div>
           ) : (
@@ -453,13 +441,13 @@ export default function AdminAnalyticsPage() {
               return (
                 <div
                   key={item.id}
-                  className="flex items-start gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-900/50 p-4"
+                  className="adm-hoverable flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white/60 p-4 dark:border-slate-800 dark:bg-slate-900/60"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-lg shadow-cyan-500/30">
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{item.title}</div>
+                    <div className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.title}</div>
                     <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{item.detail}</div>
                   </div>
                   <div className="shrink-0 text-right text-xs text-slate-500 dark:text-slate-400">
@@ -471,6 +459,6 @@ export default function AdminAnalyticsPage() {
           )}
         </CardContent>
       </Card>
-    </PageShell>
+    </div>
   )
 }

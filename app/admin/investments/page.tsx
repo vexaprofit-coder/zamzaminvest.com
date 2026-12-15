@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { PageShell } from "@/components/ui/page-shell"
+import { AdminFilterChip, AdminPageHeader, AdminStatCard, AdminStatusPill } from "@/components/admin/admin-ui"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
@@ -58,13 +58,6 @@ const daysElapsed = (createdAt: any): number => {
 /** Admin-facing status label: completed = matured (60 days done). */
 const displayStatus = (status: string) =>
   status === "completed" ? "matured" : status === "released" ? "principal returned" : status
-
-const statCardStyles = [
-  "border-emerald-500/20 bg-emerald-500/5",
-  "border-sky-500/20 bg-sky-500/5",
-  "border-emerald-500/20 bg-emerald-500/5",
-  "border-fuchsia-500/20 bg-fuchsia-500/5",
-]
 
 export default function AdminInvestmentsPage() {
   const { user } = useAuth()
@@ -174,60 +167,58 @@ export default function AdminInvestmentsPage() {
   }, [investments])
 
   return (
-    <PageShell
-      eyebrow="Portfolio Monitor"
-      title="Investment management"
-      description="Track pooled-plan positions, day X/60 progress, and daily profit credits across user accounts. One plan only: 100–1,000,000 USDT, fixed 60 days, 60–120% expected / target total return by tier."
-      actions={
-        <Button variant="outline" size="sm" onClick={loadUsers} disabled={refreshingUsers}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${refreshingUsers ? "animate-spin" : ""}`} />
-          Refresh users
-        </Button>
-      }
-    >
-      <Card className="border-emerald-500/40 bg-emerald-500/5">
-        <CardContent className="pt-4 text-sm text-emerald-800">{ZAMZAM_RISK_WARNING.en}</CardContent>
+    <div className="adm-page space-y-6">
+      <AdminPageHeader
+        eyebrow="Portfolio Monitor"
+        title="Investment management"
+        description="Track pooled-plan positions, day X/60 progress, and daily profit credits across user accounts. One plan only: 100–1,000,000 USDT, fixed 60 days, 60–120% expected / target total return by tier."
+        accent="violet"
+        actions={
+          <Button
+            variant="outline"
+            onClick={loadUsers}
+            disabled={refreshingUsers}
+            className="min-h-11 rounded-xl border-2 border-violet-300/80 bg-white/70 font-semibold text-violet-700 hover:bg-violet-500/10 hover:text-violet-800 dark:border-violet-500/40 dark:bg-slate-900/60 dark:text-violet-300"
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${refreshingUsers ? "animate-spin" : ""}`} />
+            Refresh users
+          </Button>
+        }
+      />
+      <Card className="rounded-3xl border-2 border-amber-300/80 bg-amber-500/10 shadow-none backdrop-blur dark:border-amber-500/40">
+        <CardContent className="pt-4 text-sm font-medium text-amber-900 dark:text-amber-100">{ZAMZAM_RISK_WARNING.en}</CardContent>
       </Card>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        {[
-          { label: "Active plans", value: stats.active, icon: TrendingUp },
-          { label: "Matured (60 days)", value: stats.completed, icon: Wallet },
-          { label: "Principal returned", value: stats.released, icon: Wallet },
-          { label: "Total invested (pooled)", value: formatCurrency(stats.totalValue), icon: Wallet },
-          { label: "Daily profit live (expected)", value: formatCurrency(stats.activeDailyProfit), icon: TrendingUp },
-        ].map((item, index) => {
-          const Icon = item.icon
-          return (
-            <Card key={item.label} className={statCardStyles[index] || statCardStyles[0]}>
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-2xl font-semibold text-slate-900 dark:text-slate-50">{item.value}</CardContent>
-            </Card>
-          )
-        })}
+      <div className="adm-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {(
+          [
+            { label: "Active plans", value: stats.active, icon: TrendingUp, accent: "emerald" },
+            { label: "Matured (60 days)", value: stats.completed, icon: Wallet, accent: "cyan" },
+            { label: "Principal returned", value: stats.released, icon: Wallet, accent: "violet" },
+            { label: "Total invested (pooled)", value: formatCurrency(stats.totalValue), icon: Wallet, accent: "indigo" },
+            { label: "Daily profit live (expected)", value: formatCurrency(stats.activeDailyProfit), icon: TrendingUp, accent: "fuchsia" },
+          ] as const
+        ).map((item) => (
+          <AdminStatCard key={item.label} label={item.label} value={item.value} icon={item.icon} accent={item.accent} />
+        ))}
       </div>
 
-      <Card className="border-border/70 bg-card/80">
+      <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
         <CardHeader>
-          <CardTitle>Filters</CardTitle>
+          <CardTitle className="text-lg font-bold text-slate-900 dark:text-white">Filters</CardTitle>
           <CardDescription>Find positions by user, product, or lifecycle state.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-[1fr_220px]">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-violet-500" />
             <Input
-              className="pl-9"
+              className="min-h-11 rounded-xl pl-11"
               placeholder="Search by user, email, product, or investment ID"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger>
+            <SelectTrigger className="min-h-11 rounded-xl border-2">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
@@ -238,19 +229,39 @@ export default function AdminInvestmentsPage() {
               <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
+          <div className="flex flex-wrap gap-2 md:col-span-2">
+            {(
+              [
+                { value: "all", label: "All statuses", accent: "violet" },
+                { value: "active", label: "Active", accent: "emerald" },
+                { value: "completed", label: "Matured", accent: "cyan" },
+                { value: "released", label: "Principal returned", accent: "violet" },
+                { value: "cancelled", label: "Cancelled", accent: "rose" },
+              ] as const
+            ).map((chip) => (
+              <AdminFilterChip
+                key={chip.value}
+                active={statusFilter === chip.value}
+                onClick={() => setStatusFilter(chip.value)}
+                accent={chip.accent}
+              >
+                {chip.label}
+              </AdminFilterChip>
+            ))}
+          </div>
         </CardContent>
       </Card>
 
-      <Card className="border-border/70 bg-card/80">
+      <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
         <CardHeader>
-          <CardTitle>All investments</CardTitle>
+          <CardTitle className="text-lg font-bold text-slate-900 dark:text-white">All investments</CardTitle>
           <CardDescription>Live Firestore feed with richer user context for admin review.</CardDescription>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading investments...</p>
+            <p className="rounded-2xl border-2 border-dashed border-violet-300/70 bg-violet-500/5 p-6 text-center text-sm font-medium text-slate-500 dark:border-violet-500/30 dark:text-slate-400">Loading investments...</p>
           ) : filteredInvestments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No investments matched the current filters.</p>
+            <p className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-500/5 p-6 text-center text-sm font-medium text-slate-500 dark:border-slate-700 dark:text-slate-400">No investments matched the current filters.</p>
           ) : (
             <Table>
               <TableHeader>
@@ -282,30 +293,39 @@ export default function AdminInvestmentsPage() {
                   return (
                     <TableRow key={investment.id}>
                       <TableCell>
-                        <div className="font-medium">{lookup?.email || lookup?.displayName || investment.userId || "-"}</div>
+                        <div className="font-semibold text-slate-900 dark:text-white">{lookup?.email || lookup?.displayName || investment.userId || "-"}</div>
                         <div className="text-xs text-muted-foreground">{lookup?.displayName || investment.userId}</div>
                       </TableCell>
                       <TableCell>
-                        <div className="font-medium">Zamzam Invest — Pooled Plan</div>
+                        <div className="font-semibold text-violet-700 dark:text-violet-300">Zamzam Invest — Pooled Plan</div>
                         <div className="text-xs text-muted-foreground">{investment.productId || investment.id}</div>
                       </TableCell>
-                      <TableCell>{formatCurrency(toNumber(investment.amount))}</TableCell>
+                      <TableCell className="font-bold tabular-nums text-slate-900 dark:text-white">{formatCurrency(toNumber(investment.amount))}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="capitalize">
+                        <Badge
+                          variant="outline"
+                          className="rounded-full border-violet-300/80 bg-violet-500/10 px-2.5 py-1 font-bold capitalize text-violet-700 dark:border-violet-500/40 dark:text-violet-300"
+                        >
                           {tierLabel}
                         </Badge>
                       </TableCell>
-                      <TableCell>{formatCurrency(expectedDaily)}</TableCell>
+                      <TableCell className="font-semibold tabular-nums text-fuchsia-700 dark:text-fuchsia-300">{formatCurrency(expectedDaily)}</TableCell>
                       <TableCell>
-                        <div className="font-medium">Day {day}/{ZAMZAM_DURATION_DAYS}</div>
-                        <div className="text-xs text-muted-foreground">Capital locked 60 days</div>
+                        <div className="font-semibold tabular-nums">
+                          Day {day}/{ZAMZAM_DURATION_DAYS}
+                        </div>
+                        <div className="mt-1.5 h-2 w-28 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500"
+                            style={{ width: `${Math.round((day / ZAMZAM_DURATION_DAYS) * 100)}%` }}
+                          />
+                        </div>
+                        <div className="mt-1 text-xs text-muted-foreground">Capital locked 60 days</div>
                       </TableCell>
                       <TableCell>{formatDate(investment.lockUntil)}</TableCell>
                       <TableCell>{formatDate(investment.principalReturnAt)}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="capitalize">
-                          {displayStatus(currentStatus)}
-                        </Badge>
+<AdminStatusPill status={currentStatus} label={displayStatus(currentStatus)} />
                       </TableCell>
                     </TableRow>
                   )
@@ -316,16 +336,16 @@ export default function AdminInvestmentsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-border/70 bg-card/80">
+      <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
         <CardHeader>
-          <CardTitle>Daily credit log</CardTitle>
+          <CardTitle className="text-lg font-bold text-slate-900 dark:text-white">Daily credit log</CardTitle>
           <CardDescription>
             Recent daily-profit credits recorded in transactions (latest 50). Expected daily credit = amount × tier rate / 60 (60–120% over 60 days by tier).
           </CardDescription>
         </CardHeader>
         <CardContent>
           {dailyCredits.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-500/5 p-6 text-center text-sm font-medium text-slate-500 dark:border-slate-700 dark:text-slate-400">
               No daily-profit credit transactions recorded yet. The daily-earnings job writes one credit per active investment per day.
             </p>
           ) : (
@@ -344,8 +364,8 @@ export default function AdminInvestmentsPage() {
                   return (
                     <TableRow key={credit.id}>
                       <TableCell>{lookup?.email || lookup?.displayName || credit.userId || "-"}</TableCell>
-                      <TableCell className="font-mono text-xs">{credit.investmentId || "-"}</TableCell>
-                      <TableCell>{formatCurrency(toNumber(credit.amount))}</TableCell>
+                      <TableCell className="font-mono text-xs text-slate-500 dark:text-slate-400">{credit.investmentId || "-"}</TableCell>
+                      <TableCell className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{formatCurrency(toNumber(credit.amount))}</TableCell>
                       <TableCell>{formatDate(credit.createdAt || credit.date)}</TableCell>
                     </TableRow>
                   )
@@ -355,6 +375,6 @@ export default function AdminInvestmentsPage() {
           )}
         </CardContent>
       </Card>
-    </PageShell>
+    </div>
   )
 }

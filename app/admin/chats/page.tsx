@@ -7,9 +7,9 @@
  * (POST /api/chat/admin-reply verifies the admin role and notifies the user).
  */
 import { useEffect, useMemo, useState } from "react"
-import { Headset, MessageCircle, RefreshCw, RotateCcw, Send, Star, XCircle } from "lucide-react"
+import { MessageCircle, RefreshCw, RotateCcw, Send, Star, XCircle } from "lucide-react"
 
-import { PageShell } from "@/components/ui/page-shell"
+import { AdminPageHeader, AdminStatusPill } from "@/components/admin/admin-ui"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -138,23 +138,27 @@ export default function AdminChatsPage() {
   }
 
   return (
-    <PageShell
-      eyebrow="Support"
-      title="Chats — Investment Assistant"
-      description="Every user's assistant thread, with their live investment summary beside it. Your replies appear in the user's chat and notify them."
-    >
+    <div className="adm-page space-y-6">
+      <AdminPageHeader
+        eyebrow="Support"
+        title="Chats — Investment Assistant"
+        description="Every user's assistant thread, with their live investment summary beside it. Your replies appear in the user's chat and notify them."
+        accent="cyan"
+      />
       <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-        <Card className="border-border/70 bg-card/80">
+        <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <MessageCircle className="h-4 w-4 text-emerald-500" />
+            <CardTitle className="flex items-center gap-2.5 text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-lg shadow-cyan-500/30">
+                <MessageCircle className="h-4 w-4" />
+              </span>
               Conversations ({threads.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {loading ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <RefreshCw className="h-4 w-4 animate-spin" /> Loading…
+                <RefreshCw className="h-4 w-4 animate-spin text-cyan-600 dark:text-cyan-300" /> Loading…
               </p>
             ) : threads.length === 0 ? (
               <p className="text-sm text-muted-foreground">No chats yet. Threads appear when a user opens the assistant.</p>
@@ -164,29 +168,25 @@ export default function AdminChatsPage() {
                   key={t.userId}
                   type="button"
                   onClick={() => setSelectedId(t.userId)}
-                  className={`w-full rounded-xl border p-3 text-start ${
-                    selectedId === t.userId ? "border-[#C9A227]/60 bg-[#f3e8cf]/40 dark:bg-amber-400/10" : "border-border/60 bg-muted/20"
+                  className={`adm-hoverable min-h-11 w-full rounded-2xl border-2 p-3.5 text-start transition-colors ${
+                    selectedId === t.userId
+                      ? "border-cyan-400 bg-cyan-500/10 shadow-lg shadow-cyan-500/10 dark:border-cyan-500/60"
+                      : "border-slate-200/80 bg-white/60 hover:border-cyan-300 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-cyan-500/40"
                   }`}
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-semibold">{t.userName || t.userEmail || t.userId}</span>
                     <span className="flex shrink-0 items-center gap-1.5">
-                      {t.needsHuman ? (
-                        <Badge className="bg-red-600 text-white hover:bg-red-600">
-                          <Headset className="mr-1 h-3 w-3" /> Needs human
-                        </Badge>
-                      ) : null}
-                      {isChatThreadClosed(t) ? (
-                        <Badge variant="outline" className="text-muted-foreground">
-                          <XCircle className="mr-1 h-3 w-3" /> Closed
-                        </Badge>
-                      ) : null}
+                      {t.needsHuman ? <AdminStatusPill status="failed" label="Needs human" /> : null}
+                      {isChatThreadClosed(t) ? <AdminStatusPill status="closed" label="Closed" /> : null}
                       {typeof t.rating === "number" ? (
-                        <Badge className="bg-[#C9A227] text-black hover:bg-[#C9A227]">
-                          <Star className="mr-1 h-3 w-3 fill-black" /> {t.rating}/5
+                        <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-500 hover:to-orange-500">
+                          <Star className="mr-1 h-3 w-3 fill-white" /> {t.rating}/5
                         </Badge>
                       ) : null}
-                      {t.unreadAdmin ? <Badge className="bg-[#C9A227] text-black">{t.unreadAdmin} new</Badge> : null}
+                      {t.unreadAdmin ? (
+                        <Badge className="bg-gradient-to-r from-cyan-500 to-sky-600 text-white">{t.unreadAdmin} new</Badge>
+                      ) : null}
                     </span>
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-muted-foreground">{t.userEmail}</span>
@@ -197,30 +197,28 @@ export default function AdminChatsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/70 bg-card/80">
+        <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
           {!selected ? (
-            <CardContent className="p-6 text-sm text-muted-foreground">
+            <CardContent className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               Select a conversation to read it and reply.
             </CardContent>
           ) : (
             <>
-              <CardHeader className="border-b border-border/60">
-                <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+              <CardHeader className="border-b border-slate-200/80 dark:border-slate-800">
+                <CardTitle className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
                   {selected.userName || selected.userEmail}
                   {selected.needsHuman ? (
-                    <Badge className="bg-red-600 text-white hover:bg-red-600">
-                      <Headset className="mr-1 h-3 w-3" /> Needs human — auto-replies paused
-                    </Badge>
+                    <AdminStatusPill status="failed" label="Needs human — auto-replies paused" />
                   ) : null}
                   {isChatThreadClosed(selected) ? (
-                    <Badge variant="outline" className="text-muted-foreground">
-                      <XCircle className="mr-1 h-3 w-3" /> Closed
-                      {selected.closedReason ? ` (${selected.closedReason === "admin" ? "by admin" : "24h inactivity"})` : ""}
-                    </Badge>
+                    <AdminStatusPill
+                      status="closed"
+                      label={`Closed${selected.closedReason ? ` (${selected.closedReason === "admin" ? "by admin" : "24h inactivity"})` : ""}`}
+                    />
                   ) : null}
                   {typeof selected.rating === "number" ? (
-                    <Badge className="bg-[#C9A227] text-black hover:bg-[#C9A227]">
-                      <Star className="mr-1 h-3 w-3 fill-black" /> Rated {selected.rating}/5
+                    <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-500 hover:to-orange-500">
+                      <Star className="mr-1 h-3 w-3 fill-white" /> Rated {selected.rating}/5
                     </Badge>
                   ) : null}
                 </CardTitle>
@@ -233,7 +231,7 @@ export default function AdminChatsPage() {
                       size="sm"
                       onClick={() => void resolveHandover()}
                       disabled={resolving}
-                      className="gap-2 border-[#C9A227]/60 text-[#b98a2f] hover:bg-[#E8C15A]/10"
+                      className="min-h-11 gap-2 border-2 border-emerald-300 bg-emerald-500/10 font-semibold text-emerald-700 hover:bg-emerald-500/20 hover:text-emerald-800 dark:border-emerald-500/40 dark:text-emerald-300"
                     >
                       <RotateCcw className="h-4 w-4" />
                       {resolving ? "Handing back…" : "Resolve — hand back to auto-replies"}
@@ -246,7 +244,7 @@ export default function AdminChatsPage() {
                       size="sm"
                       onClick={() => void closeChat()}
                       disabled={closing}
-                      className="gap-2 border-red-500/60 text-red-600 hover:bg-red-500/10 dark:text-red-400"
+                      className="min-h-11 gap-2 border-2 border-rose-300 bg-rose-500/5 font-semibold text-rose-600 hover:bg-rose-500/15 hover:text-rose-700 dark:border-rose-500/40 dark:text-rose-400"
                     >
                       <XCircle className="h-4 w-4" />
                       {closing ? "Closing…" : "Close chat"}
@@ -254,27 +252,27 @@ export default function AdminChatsPage() {
                   ) : null}
                 </div>
                 {userInfo ? (
-                  <div className="mt-3 rounded-xl border border-[#C9A227]/40 bg-[#f3e8cf]/40 p-3 dark:bg-amber-400/5">
+                  <div className="mt-3 rounded-3xl border-2 border-cyan-300/60 bg-cyan-500/5 p-4 dark:border-cyan-500/30">
                     <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                       User info
                       {userInfo.level > 0 ? (
-                        <span className="ml-2 rounded-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal text-black">
+                        <span className="ml-2 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-600 px-2.5 py-0.5 text-[11px] font-bold normal-case tracking-normal text-white shadow-lg shadow-violet-500/30">
                           Level {userInfo.level}
                         </span>
                       ) : null}
                     </p>
                     <div className="mt-2 grid gap-2 text-xs sm:grid-cols-4">
-                      <div className="rounded-lg bg-card/70 p-2.5">
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                         <p className="text-muted-foreground">Name / email</p>
                         <p className="mt-0.5 truncate text-sm font-bold">{userInfo.displayName || "—"}</p>
                         <p className="truncate text-muted-foreground">{userInfo.email || selected.userEmail || "—"}</p>
                       </div>
-                      <div className="rounded-lg bg-card/70 p-2.5">
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                         <p className="text-muted-foreground">Main balance</p>
                         <p className="mt-0.5 text-sm font-bold">{formatCurrency(userInfo.mainBalance)}</p>
                         <p className="text-muted-foreground">Earning {formatCurrency(userInfo.earningBalance)}</p>
                       </div>
-                      <div className="rounded-lg bg-card/70 p-2.5">
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                         <p className="text-muted-foreground">Total invested</p>
                         <p className="mt-0.5 text-sm font-bold">{formatCurrency(userInfo.totalInvested)}</p>
                         <p className="text-muted-foreground">
@@ -282,7 +280,7 @@ export default function AdminChatsPage() {
                           {snapshot ? ` · earned ${formatCurrency(snapshot.totalEarned)}` : ""}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-card/70 p-2.5">
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                         <p className="text-muted-foreground">Last deposit</p>
                         {userInfo.lastDeposit ? (
                           <>
@@ -297,26 +295,26 @@ export default function AdminChatsPage() {
                           <p className="mt-0.5 text-sm font-bold">No deposits</p>
                         )}
                       </div>
-                      <div className="rounded-lg bg-card/70 p-2.5">
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                         <p className="text-muted-foreground">Referrals</p>
                         <p className="mt-0.5 text-sm font-bold">{userInfo.referralCount}</p>
                         {snapshot ? (
                           <p className="text-muted-foreground">Earned {formatCurrency(snapshot.referralEarnings)}</p>
                         ) : null}
                       </div>
-                      <div className="rounded-lg bg-card/70 p-2.5">
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                         <p className="text-muted-foreground">Account created</p>
                         <p className="mt-0.5 text-sm font-bold">
                           {userInfo.accountCreatedAt ? formatDate(userInfo.accountCreatedAt) : "—"}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-card/70 p-2.5">
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                         <p className="text-muted-foreground">Language</p>
                         <p className="mt-0.5 text-sm font-bold uppercase">
                           {userInfo.language || selected.language || "—"}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-card/70 p-2.5">
+                      <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                         <p className="text-muted-foreground">User ID</p>
                         <p className="mt-0.5 truncate font-mono text-[11px] font-semibold">{selected.userId}</p>
                       </div>
@@ -339,12 +337,12 @@ export default function AdminChatsPage() {
                   {messages.map((m) => (
                     <div key={m.id} className={`flex ${m.sender === "admin" ? "justify-end" : "justify-start"}`}>
                       <div
-                        className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                        className={`max-w-[85%] whitespace-pre-wrap rounded-3xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
                           m.sender === "admin"
-                            ? "bg-[#E8C15A] text-black dark:bg-[#0f4d38] dark:text-white"
+                            ? "rounded-ee-md bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25"
                             : m.sender === "assistant"
-                              ? "border border-[#C9A227]/40 bg-[#f3e8cf]/60 text-foreground dark:bg-amber-400/10"
-                              : "border border-border/70 bg-muted/30 text-foreground"
+                              ? "rounded-es-md border-2 border-cyan-300/60 bg-cyan-500/10 text-slate-800 dark:border-cyan-500/30 dark:text-slate-100"
+                              : "rounded-es-md border border-slate-200 bg-white/80 text-slate-800 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
                         }`}
                       >
                         <p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-70">
@@ -356,7 +354,7 @@ export default function AdminChatsPage() {
                   ))}
                 </div>
                 {isChatThreadClosed(selected) ? (
-                  <p className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5 text-center text-sm text-muted-foreground">
+                  <p className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-500/5 px-3 py-3 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
                     This chat is closed — the user can start a new chat from their panel.
                   </p>
                 ) : (
@@ -373,7 +371,7 @@ export default function AdminChatsPage() {
                       placeholder="Reply in this thread…"
                       className="h-11 flex-1"
                     />
-                    <Button type="submit" disabled={sending || !reply.trim()} className="h-11 bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
+                    <Button type="submit" disabled={sending || !reply.trim()} className="h-11 min-h-11 bg-gradient-to-r from-indigo-600 to-violet-600 font-semibold text-white shadow-lg shadow-indigo-500/30 hover:from-indigo-500 hover:to-violet-500">
                       <Send className="h-4 w-4" />
                       Send
                     </Button>
@@ -384,6 +382,6 @@ export default function AdminChatsPage() {
           )}
         </Card>
       </div>
-    </PageShell>
+    </div>
   )
 }

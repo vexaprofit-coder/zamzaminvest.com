@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
-import { Badge } from "@/components/ui/badge"
+import { AdminPageHeader, AdminStatCard, AdminStatusPill } from "@/components/admin/admin-ui"
+import { CalendarDays, Coins, TrendingUp, Wallet } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { useRouter } from "next/navigation"
@@ -148,31 +149,40 @@ export default function AdminProductsPage() {
   }
 
   if (loading) {
-    return <p className="text-sm text-gray-500">Loading pooled plan...</p>
+    return <p className="text-sm text-slate-500 dark:text-slate-400">Loading pooled plan...</p>
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Pooled Plan</h1>
-          <p className="text-gray-600">
-            The single Zamzam Invest plan. Investors invest once overall — no per-project picker, no duration picker.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary">{existsInFirestore ? "Saved in Firestore" : "Using locked defaults"}</Badge>
-          <Badge variant="outline">{form.isActive ? "Active" : "Paused"}</Badge>
-        </div>
-      </div>
+    <div className="adm-page space-y-6">
+      <AdminPageHeader
+        title="Pooled Plan"
+        description="The single Zamzam Invest plan. Investors invest once overall — no per-project picker, no duration picker."
+        accent="amber"
+        actions={(
+          <>
+            <AdminStatusPill
+              status={existsInFirestore ? "verified" : "pending"}
+              label={existsInFirestore ? "Saved in Firestore" : "Using locked defaults"}
+            />
+            <AdminStatusPill status={form.isActive ? "active" : "closed"} label={form.isActive ? "Active" : "Paused"} />
+          </>
+        )}
+      />
 
-      <Card className="border-emerald-500/40 bg-emerald-500/5">
-        <CardContent className="pt-4 text-sm text-emerald-800">{ZAMZAM_RISK_WARNING.en}</CardContent>
+      <Card className="rounded-3xl border-2 border-amber-400/60 bg-amber-500/10 shadow-none dark:border-amber-500/40">
+        <CardContent className="pt-4 text-sm font-medium text-amber-900 dark:text-amber-200">{ZAMZAM_RISK_WARNING.en}</CardContent>
       </Card>
 
-      <Card>
+      <div className="adm-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdminStatCard label="Min amount (USDT)" value={form.minAmount} icon={Coins} accent="amber" hint={`Lower bound: ${ZAMZAM_MIN_INVEST} USDT.`} />
+        <AdminStatCard label="Max amount (USDT)" value={form.maxAmount} icon={Wallet} accent="rose" hint={`Upper bound: ${ZAMZAM_MAX_INVEST.toLocaleString()} USDT.`} />
+        <AdminStatCard label="Duration (days)" value={ZAMZAM_DURATION_DAYS} icon={CalendarDays} accent="violet" hint="Fixed, not editable" />
+        <AdminStatCard label="Example total profit" value={`$${example.totalProfit.toFixed(2)}`} icon={TrendingUp} accent="emerald" hint={`$1,000 example · $${example.dailyProfit.toFixed(2)}/day`} />
+      </div>
+
+      <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70 border-amber-300/70 dark:border-amber-500/40">
         <CardHeader>
-          <CardTitle>{ZAMZAM_POOLED_PLAN.name}</CardTitle>
+          <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">{ZAMZAM_POOLED_PLAN.name}</CardTitle>
           <CardDescription>
             Fixed 60 days · 60–120% expected / target total return by tier · daily profit = amount × tier rate / 60 · capital locked 60 days,
             capital back day 60. Example: $1,000 → ${example.dailyProfit.toFixed(2)}/day, ${example.totalProfit.toFixed(2)} total.
@@ -189,9 +199,9 @@ export default function AdminProductsPage() {
             value={form.description}
             onChange={(event) => setForm({ ...form, description: event.target.value })}
           />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-sm font-medium">Min amount (USDT)</label>
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">Min amount (USDT)</label>
               <Input
                 type="number"
                 min={ZAMZAM_MIN_INVEST}
@@ -199,10 +209,10 @@ export default function AdminProductsPage() {
                 value={form.minAmount}
                 onChange={(event) => setForm({ ...form, minAmount: event.target.value })}
               />
-              <p className="mt-1 text-xs text-gray-500">Lower bound: {ZAMZAM_MIN_INVEST} USDT.</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Lower bound: {ZAMZAM_MIN_INVEST} USDT.</p>
             </div>
             <div>
-              <label className="text-sm font-medium">Max amount (USDT)</label>
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">Max amount (USDT)</label>
               <Input
                 type="number"
                 min={ZAMZAM_MIN_INVEST}
@@ -210,44 +220,52 @@ export default function AdminProductsPage() {
                 value={form.maxAmount}
                 onChange={(event) => setForm({ ...form, maxAmount: event.target.value })}
               />
-              <p className="mt-1 text-xs text-gray-500">Upper bound: {ZAMZAM_MAX_INVEST.toLocaleString()} USDT.</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Upper bound: {ZAMZAM_MAX_INVEST.toLocaleString()} USDT.</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-sm font-medium">Duration (days) — fixed, not editable</label>
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">Duration (days) — fixed, not editable</label>
               <Input type="number" value={ZAMZAM_DURATION_DAYS} disabled title="Duration is fixed at 60 days" />
             </div>
             <div>
-              <label className="text-sm font-medium">Capital return</label>
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">Capital return</label>
               <Input value="Day 60" disabled title="Capital returns on day 60" />
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex min-h-11 items-center gap-3 rounded-2xl border-2 border-amber-300/60 bg-amber-500/5 px-4 py-3 dark:border-amber-500/30">
             <Switch checked={form.isActive} onCheckedChange={(value) => setForm({ ...form, isActive: value })} />
-            <span className="text-sm text-gray-600">Active plan</span>
+            <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Active plan</span>
           </div>
-          <Button onClick={handleSave} disabled={saving}>
+          <Button onClick={handleSave} disabled={saving} className="min-h-11 bg-gradient-to-r from-indigo-600 to-violet-600 font-semibold text-white shadow-lg shadow-indigo-500/30 hover:from-indigo-500 hover:to-violet-500">
             {saving ? "Saving..." : "Save pooled plan"}
           </Button>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="adm-hoverable rounded-3xl border border-slate-200/80 bg-white/80 shadow-[0_18px_44px_-28px_rgba(30,41,82,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/70">
         <CardHeader>
-          <CardTitle>Where pooled money is allocated</CardTitle>
+          <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Where pooled money is allocated</CardTitle>
           <CardDescription>
             Company allocation businesses — shown for admin context only. Investors do NOT pick one of these.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-gray-700">
-            <li>Property</li>
-            <li>Mobile &amp; Electronics Trading</li>
-            <li>Trading Fund</li>
-            <li>Perfumes</li>
+          <ul className="adm-stagger grid gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100 sm:grid-cols-2">
+            <li className="adm-hoverable flex min-h-11 items-center gap-2.5 rounded-2xl border-2 border-emerald-300/60 bg-emerald-500/5 px-4 py-3 dark:border-emerald-500/30">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" aria-hidden /> Property
+            </li>
+            <li className="adm-hoverable flex min-h-11 items-center gap-2.5 rounded-2xl border-2 border-cyan-300/60 bg-cyan-500/5 px-4 py-3 dark:border-cyan-500/30">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-cyan-500" aria-hidden /> Mobile &amp; Electronics Trading
+            </li>
+            <li className="adm-hoverable flex min-h-11 items-center gap-2.5 rounded-2xl border-2 border-violet-300/60 bg-violet-500/5 px-4 py-3 dark:border-violet-500/30">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-violet-500" aria-hidden /> Trading Fund
+            </li>
+            <li className="adm-hoverable flex min-h-11 items-center gap-2.5 rounded-2xl border-2 border-rose-300/60 bg-rose-500/5 px-4 py-3 dark:border-rose-500/30">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-500" aria-hidden /> Perfumes
+            </li>
           </ul>
-          <p className="mt-3 text-sm text-gray-500">
+          <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
             Dual Nationality / Citizenship is a service (consult / apply), not part of the 60-day pool.
           </p>
         </CardContent>
