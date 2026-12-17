@@ -104,6 +104,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const paletteInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    let redirecting = false
     const checkAdminAccess = async () => {
       try {
         if (loading) {
@@ -111,11 +112,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         }
 
         if (!user) {
+          redirecting = true
           router.replace("/admin-login")
           return
         }
 
         if (user.role !== "admin") {
+          redirecting = true
           router.replace("/dashboard")
           return
         }
@@ -125,6 +128,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         const uid = user.uid || user.id || ""
         if (!isAdminPinVerified(uid)) {
           setPinBlocked(true)
+          redirecting = true
           router.replace("/admin-login")
           return
         }
@@ -157,10 +161,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           // Status unknown — no banner; the settings page shows the state.
         }
       } catch (error) {
+        redirecting = true
         await signOut().catch(() => undefined)
         router.replace("/admin-login")
       } finally {
-        setCheckingAccess(false)
+        // While redirecting away keep the spinner: dropping it here flashed
+        // the "Access Denied" card for a frame on every bounce.
+        if (!redirecting && !loading) setCheckingAccess(false)
       }
     }
 
