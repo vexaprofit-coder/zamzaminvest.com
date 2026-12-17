@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { createContext, useState, useEffect, useContext, type ReactNode, useRef } from "react"
-import { login, initiateLogin, completeLogin, register, logout, activateAccount, isOtpGateActive } from "@/lib/auth"
+import { login, initiateLogin, completeLogin, register, logout, activateAccount, isOtpGateActive, loginWithGoogle } from "@/lib/auth"
 import type { User } from "@/lib/auth"
 import { useRouter } from "next/navigation"
 import { useFirebase } from "@/components/firebase-provider"
@@ -12,6 +12,7 @@ interface AuthContextProps {
   loading: boolean
   signIn: (email: string, password: string, otp?: string) => Promise<User>
   signUp: typeof register
+  signInWithGoogle: (referralCode?: string) => Promise<User>
   signOut: () => Promise<void>
   logout: () => Promise<void>
   otpStep: boolean
@@ -34,6 +35,9 @@ const AuthContext = createContext<AuthContextProps>({
   },
   signUp: async () => {
     throw new Error("signUp function not implemented")
+  },
+  signInWithGoogle: async () => {
+    throw new Error("signInWithGoogle function not implemented")
   },
   signOut: async () => {
     throw new Error("signOut function not implemented")
@@ -290,6 +294,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }
 
+  const signInWithGoogle = async (referralCode?: string): Promise<User> => {
+    const { user: googleUser } = await loginWithGoogle(referralCode)
+    if (isMounted.current) {
+      setUser(googleUser)
+      setOtpStep(false)
+      setPendingUserId("")
+    }
+    return googleUser
+  }
+
   const signOut = async () => {
     if (isMounted.current) setLoggingOut(true)
     try {
@@ -383,6 +397,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     loading,
     signIn,
     signUp: register,
+    signInWithGoogle,
     signOut,
     logout: signOut,
     otpStep,

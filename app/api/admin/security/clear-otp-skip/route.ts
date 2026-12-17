@@ -1,7 +1,7 @@
 /**
  * POST /api/admin/security/clear-otp-skip — clear the calling admin's own
- * 24h OTP skip (2026-12-04, item G2). Admin-only (Bearer ID token).
- * Deletes `otpVerifiedUntil` + `lastOtpVerifiedAt` from the admin's own
+ * 48h trusted-device OTP skip (2026-12-04, item G2). Admin-only (Bearer ID token).
+ * Deletes `otpVerifiedUntil` + `lastOtpVerifiedAt` + `trustedDevices` from the admin's own
  * user doc, so the next user-side login asks for an OTP code again.
  * Logged to `admin_logs`.
  */
@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
     await db.collection("users").doc(adminId).update({
       otpVerifiedUntil: FieldValue.delete(),
       lastOtpVerifiedAt: FieldValue.delete(),
+      trustedDevices: FieldValue.delete(),
     })
     await logAdminAction(db, { action: "admin_otp_skip_cleared", adminId, adminEmail })
     return NextResponse.json({ ok: true })

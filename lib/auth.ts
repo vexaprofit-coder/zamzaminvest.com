@@ -4,19 +4,23 @@ import {
   signOut,
   updateProfile,
   signInWithCustomToken,
+  GoogleAuthProvider,
+  signInWithPopup,
+  getAdditionalUserInfo,
 } from "firebase/auth"
 import { deleteDoc, doc, setDoc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore"
 import { generateAndSendEmailOtp } from "./otp-service"
+import { getDeviceIdHash, isTrustedDevice } from "./device-trust"
 
 // ---------------------------------------------------------------------------
-// OTP gate + 24h OTP window
+// OTP gate + 48h trusted-device OTP window
 // ---------------------------------------------------------------------------
 // After a password login Firebase is briefly signed in while the OTP step is
 // still pending. The auth listener (contexts/auth-context.tsx) must NOT
 // publish the user during that window, or the login page would flash the
 // dashboard before the OTP is entered. login() raises this gate the moment
 // the password is accepted; verifyEmailOtpAndCompleteLogin() lowers it right
-// before signing in with the custom token. The 24h-skip path and every
+// before signing in with the custom token. The 48h trusted-device skip path and every
 // failure path lower it too, so a stale gate can never strand a later
 // sign-in (register / logout also clear it).
 let otpGateActive = false
@@ -25,8 +29,10 @@ export const setOtpGateActive = (value: boolean) => {
   otpGateActive = value
 }
 
-/** OTP is required at most once per 24 hours after a successful verification. */
-export const OTP_VERIFIED_WINDOW_MS = 24 * 60 * 60 * 1000
+/** OTP is required at most once per 48 hours after a successful
+ *  verification, and only on a trusted device (owner decision
+ *  2026-12-17: 48h + new device always gets a code). */
+export const OTP_VERIFIED_WINDOW_MS = 48 * 60 * 60 * 1000
 /** Client-side mirror of the server-recorded window (display only — the
  *  Firestore users/{uid}.otpVerifiedUntil field is the source of truth and
  *  is what login() checks before skipping the OTP). */
@@ -52,8 +58,9 @@ const toMillis = (value: unknown): number | null => {
 
 /**
  * Server-recorded OTP validity: users/{uid}.otpVerifiedUntil is written by
- * POST /api/verify-otp-server after a successful OTP (now + 24h). Older
- * docs that only carry lastOtpVerifiedAt are treated as valid for 24h from
+ * POST /api/verify-otp-server after a successful OTP (now + 48h) together with the trusted-device
+ * hash. Older docs that only carry lastOtpVerifiedAt are treated as valid
+ * for 48h from
  * that stamp. Returns null when no verification has ever been recorded.
  */
 const otpVerifiedUntilMillis = (userData: Record<string, unknown> | null): number | null => {
@@ -221,7 +228,7 @@ export const login = async (email: string, password: string): Promise<{ user: Us
       throw new Error("Unable to verify account status. Please try again later.")
     }
 
-    // Build the user object once — both the 24h-skip path and the OTP path
+    // Build the user object once — both the skip path and the OTP path
     // return it (the OTP path with requiresOTP: true).
     const user: User = {
       id: firebaseUser.uid,
@@ -242,13 +249,18 @@ export const login = async (email: string, password: string): Promise<{ user: Us
       accountStatus: userData?.accountStatus || "active", // Default to active
     }
 
-    // OTP ONLY ONCE PER 24 HOURS: the verify route records otpVerifiedUntil
-    // (server-side) on users/{uid} after a successful OTP. Inside that
-    // window the password alone is enough — skip the OTP entirely, stay
-    // signed in, and lower the gate so the listener can publish the user.
+    // OTP AT MOST ONCE PER 48 HOURS, TRUSTED DEVICE ONLY (2026-12-17):
+    // the verify route records otpVerifiedUntil (now + 48h) and this
+    // browser's device hash in trustedDevices after a successful OTP.
+    // Inside the window AND on a trusted device the password alone is
+    // enough. A new device/browser always gets a code, even inside the
+    // window — that is where a stolen password would be used. Existing
+    // users have no trustedDevices yet, so their first login after this
+    // change asks for one code and then trusts the device.
     const verifiedUntil = otpVerifiedUntilMillis(userData)
-    if (verifiedUntil !== null && verifiedUntil > Date.now()) {
-      console.log("✅ OTP verified within the last 24h (until", new Date(verifiedUntil).toISOString(), ") — skipping OTP")
+    const deviceHash = await getDeviceIdHash()
+    if (verifiedUntil !== null && verifiedUntil > Date.now() && isTrustedDevice(userData, deviceHash)) {
+      console.log("✅ OTP verified within the last 48h on a trusted device (until", new Date(verifiedUntil).toISOString(), ") — skipping OTP")
       setOtpGateActive(false)
       return { user, requiresOTP: false }
     }
@@ -295,7 +307,7 @@ export const login = async (email: string, password: string): Promise<{ user: Us
 }
 
 /**
- * Admin password login — same OTP + 24h-skip rule as the user login.
+ * Admin password login — password + PIN (admin flow unchanged by the OTP policy).
  *
  * ADMIN LOGIN — PASSWORD + PIN (2026-12-04, item G; supersedes the
  * 2026-12-04 OTP version of this function).
@@ -500,12 +512,15 @@ export const verifyEmailOtpAndCompleteLogin = async (userId: string, otp: string
     // Use server-side OTP verification
     console.log("🔑 Using server-side OTP verification...")
 
+    // The verify route trusts this device (hash only) on success, so the
+    // next 48h of password logins on this browser skip the code.
+    const deviceIdHash = await getDeviceIdHash()
     const response = await fetch("/api/verify-otp-server", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ userId, otp }),
+      body: JSON.stringify({ userId, otp, deviceIdHash }),
     })
 
     if (!response.ok) {
@@ -530,7 +545,7 @@ export const verifyEmailOtpAndCompleteLogin = async (userId: string, otp: string
 
     console.log("✅ Sign in with custom token successful")
 
-    // Client-side mirror of the 24h window (display only — the Firestore
+    // Client-side mirror of the 48h window (display only — the Firestore
     // users/{uid}.otpVerifiedUntil written by the verify route is the source
     // of truth for the next login's OTP skip).
     if (typeof window !== "undefined") {
@@ -892,5 +907,98 @@ export const resendOTP = async (userId: string, email: string): Promise<void> =>
   } catch (error: any) {
     console.error("❌ Error resending OTP:", error)
     throw new Error(error.message || "Failed to resend OTP. Please try again.")
+  }
+}
+
+/**
+ * Continue with Google (2026-12-17). One tap: Firebase popup, then
+ * POST /api/auth/google-profile creates the profile doc on first sign-in
+ * (server-side, because Firestore rules rightly forbid the client from
+ * writing emailVerified: true) or returns the existing one.
+ *
+ * - Google emails arrive pre-verified: NO verification email is sent.
+ * - Google users skip the email OTP entirely (owner decision to confirm:
+ *   Google already runs its own sign-in security; a code on top only adds
+ *   friction and burns the 100/day email quota). Password users keep the
+ *   48h trusted-device OTP rule above.
+ * - Same email as an existing password account: Firebase throws
+ *   auth/account-exists-with-different-credential (when "one account per
+ *   email" is on) — surfaced as a clear "log in with your password first"
+ *   message. If Firebase instead links/merges, the existing profile doc
+ *   is reused and no second account is created.
+ * - referralCode: from ?ref= / stored ref on the register page; only
+ *   applied when the profile is first created.
+ */
+export const loginWithGoogle = async (
+  referralCode?: string,
+): Promise<{ user: User; isNewUser: boolean }> => {
+  const { auth, isFirebaseReady } = await import("./firebase")
+  if (!isFirebaseReady() || !auth) {
+    throw new Error("Firebase services not ready")
+  }
+  // Hold the listener back until the profile doc exists, so a first-time
+  // Google user is never published half-created (same gate as OTP login).
+  setOtpGateActive(true)
+  try {
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: "select_account" })
+    const credential = await signInWithPopup(auth, provider)
+    const firebaseUser = credential.user
+    const isNewAuthUser = getAdditionalUserInfo(credential)?.isNewUser === true
+
+    const idToken = await firebaseUser.getIdToken()
+    const response = await fetch("/api/auth/google-profile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({
+        referralCode: referralCode?.trim().toUpperCase() || undefined,
+      }),
+    })
+    const result = await response.json().catch(() => null)
+    if (!response.ok || !result?.user) {
+      await signOutUser().catch(() => undefined)
+      throw new Error(result?.error || "Google sign-in failed. Please try again.")
+    }
+
+    setOtpGateActive(false)
+    const u = result.user
+    return {
+      isNewUser: Boolean(result.isNewUser ?? isNewAuthUser),
+      user: {
+        id: u.id,
+        uid: u.id,
+        email: u.email || firebaseUser.email || "",
+        displayName: u.displayName || firebaseUser.displayName,
+        photoURL: u.photoURL || firebaseUser.photoURL || null,
+        role: u.role || "user",
+        emailVerified: true,
+        isActive: u.isActive !== false,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        phone: u.phone,
+        countryCode: u.countryCode,
+        referralCode: u.referralCode,
+        referredBy: u.referredBy,
+        twoFactorEnabled: u.twoFactorEnabled || false,
+        accountStatus: u.accountStatus || "active",
+      },
+    }
+  } catch (error: any) {
+    setOtpGateActive(false)
+    if (error?.code === "auth/account-exists-with-different-credential") {
+      throw new Error(
+        "An account with this email already exists. Please log in with your email and password first.",
+      )
+    }
+    if (error?.code === "auth/popup-closed-by-user" || error?.code === "auth/cancelled-popup-request") {
+      throw new Error("Google sign-in was cancelled.")
+    }
+    if (error?.code === "auth/popup-blocked") {
+      throw new Error("Your browser blocked the Google sign-in popup. Please allow popups and try again.")
+    }
+    if (error?.code === "auth/operation-not-allowed") {
+      throw new Error("Google sign-in is not enabled yet. Please use email and password.")
+    }
+    throw new Error(error?.message || "Google sign-in failed. Please try again.")
   }
 }

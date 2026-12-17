@@ -27,6 +27,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ZamzamLogo } from "@/components/zamzam-logo"
+import { GoogleSignInButton } from "@/components/google-sign-in-button"
 import { useAuth } from "@/contexts/auth-context"
 import { clearStoredRefCode, getStoredRefCode, storeRefCode } from "@/lib/referral-ref"
 
@@ -35,7 +36,7 @@ const GULF_COUNTRY_CODES = ["+971", "+966", "+974", "+965", "+968", "+973", "+92
 function RegisterForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { user, loading: authLoading, signUp } = useAuth()
+  const { user, loading: authLoading, signUp, signInWithGoogle } = useAuth()
 
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
@@ -52,6 +53,7 @@ function RegisterForm() {
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
   const [verificationMailFailed, setVerificationMailFailed] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
 
   // Guard so the referral-click is recorded exactly once per mount.
   const clickRecordedRef = useRef(false)
@@ -165,6 +167,23 @@ function RegisterForm() {
     }
   }
 
+  const handleGoogleSignIn = async () => {
+    setError("")
+    setGoogleLoading(true)
+    try {
+      // First Google sign-in creates the account (email pre-verified, no
+      // verification mail, no OTP); the referral code in the form / ?ref=
+      // is carried over and applied on creation.
+      await signInWithGoogle(referralCode.trim().toUpperCase() || undefined)
+      clearStoredRefCode()
+      router.push("/dashboard")
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Google sign-in failed. Please try again.")
+    } finally {
+      setGoogleLoading(false)
+    }
+  }
+
   // (E) No authLoading gate on the form: the register form is static and
   // renders immediately. The redirect-if-signed-in effect above still
   // waits for auth to resolve, so no dashboard flash.
@@ -215,6 +234,7 @@ function RegisterForm() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-5">
+              <GoogleSignInButton onClick={handleGoogleSignIn} loading={googleLoading} disabled={loading} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="register-first-name">First name</Label>

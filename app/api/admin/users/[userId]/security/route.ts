@@ -4,7 +4,7 @@
  * + ADMIN_EMAILS allowlist). Every action is written to `admin_logs`.
  *
  * Actions:
- * - reset-otp-skip: clear the user's 24h OTP skip (next login asks for a code).
+ * - reset-otp-skip: clear the user's 48h trusted-device OTP skip (next login asks for a code).
  * - lock / unlock: accountStatus "suspended" / "active" (login rejects suspended).
  * - ban / unban: isBanned + accountStatus "banned" / "active", with a reason.
  *
@@ -59,6 +59,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
     if (action === "reset-otp-skip") {
       updates.otpVerifiedUntil = FieldValue.delete()
       updates.lastOtpVerifiedAt = FieldValue.delete()
+      updates.trustedDevices = FieldValue.delete()
     } else if (action === "lock") {
       updates.accountStatus = "suspended"
       updates.suspensionReason = reason

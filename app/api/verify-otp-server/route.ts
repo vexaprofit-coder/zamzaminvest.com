@@ -12,8 +12,10 @@
  * - Errors never leak internals (`details` / stack removed).
  *
  * On success it mints a Firebase custom token for the user and records
- * the 24h OTP window server-side (users/{uid}.otpVerifiedUntil), which
- * the next password login reads to skip the OTP.
+ * the 48h OTP window server-side (users/{uid}.otpVerifiedUntil) plus the
+ * trusted-device hash (users/{uid}.trustedDevices). The next password
+ * login skips the OTP only inside that window AND on a trusted device;
+ * a new device always gets a code (owner decision 2026-12-17).
  */
 import { timingSafeEqual } from "crypto"
 import { type NextRequest, NextResponse } from "next/server"
@@ -38,7 +40,7 @@ const safeEqual = (a: string, b: string): boolean => {
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId, otp } = await request.json().catch(() => ({}))
+    const { userId, otp, deviceIdHash } = await request.json().catch(() => ({}))
 
     if (!userId || typeof userId !== "string" || !otp || typeof otp !== "string") {
       return NextResponse.json({ error: "User ID and OTP are required" }, { status: 400 })
@@ -103,23 +105,36 @@ export async function POST(request: NextRequest) {
     // Generate custom token
     const customToken = await adminAuth.createCustomToken(userId)
 
-    // OTP verified — record the 24h window SERVER-SIDE on users/{uid}.
-    // login() reads otpVerifiedUntil on the next password login and skips
-    // the OTP entirely while it is in the future. Best-effort: if this
-    // write fails the login still succeeds, the user just gets an OTP again
-    // next time.
+    // OTP verified — record the 48h window + trusted device SERVER-SIDE
+    // on users/{uid}. login() skips the OTP only while otpVerifiedUntil
+    // is in the future AND this browser's device hash is trusted; a new
+    // device always gets a code. Only a SHA-256 hash is stored, never
+    // the raw device id. Best-effort: if this write fails the login
+    // still succeeds, the user just gets an OTP again next time.
     try {
       const verifiedAt = Timestamp.now()
+      const validDeviceHash =
+        typeof deviceIdHash === "string" && /^[a-f0-9]{64}$/.test(deviceIdHash) ? deviceIdHash : null
+      const existingDevices = Array.isArray(userData.trustedDevices) ? userData.trustedDevices : []
+      const trustedDevices = validDeviceHash
+        ? [
+            ...existingDevices.filter(
+              (entry: any) => entry && typeof entry === "object" && entry.hash !== validDeviceHash,
+            ),
+            { hash: validDeviceHash, trustedAt: verifiedAt },
+          ].slice(-10)
+        : existingDevices
       await adminDb
         .collection("users")
         .doc(userId)
         .update({
           lastOtpVerifiedAt: verifiedAt,
-          otpVerifiedUntil: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000),
+          otpVerifiedUntil: Timestamp.fromMillis(Date.now() + 48 * 60 * 60 * 1000),
+          trustedDevices,
           updatedAt: verifiedAt,
         })
     } catch (stampError) {
-      console.error("⚠️ Could not record OTP 24h window (login still succeeds):", stampError)
+      console.error("⚠️ Could not record OTP 48h window (login still succeeds):", stampError)
     }
 
     return NextResponse.json({

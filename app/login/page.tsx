@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import { OtpSingleInput } from "@/components/otp-single-input"
+import { GoogleSignInButton } from "@/components/google-sign-in-button"
 import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { resendOTP } from "@/lib/auth"
@@ -24,7 +25,7 @@ function LoginContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { t } = useZamzamLanguage()
-  const { user, loading: authLoading, signIn, otpStep, pendingUserId, completeLogin } = useAuth()
+  const { user, loading: authLoading, signIn, signInWithGoogle, otpStep, pendingUserId, completeLogin } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -34,6 +35,7 @@ function LoginContent() {
   const [otpLoading, setOtpLoading] = useState(false)
   const [otpNotice, setOtpNotice] = useState("")
   const [resendLoading, setResendLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   // Email-link auto-verify (?code=&uid=&email=): the uid comes from the link,
   // not from the OTP-step state, because no password was typed on this visit.
   const [autoOtpUid, setAutoOtpUid] = useState("")
@@ -121,7 +123,7 @@ function LoginContent() {
       } catch {
         // ignore
       }
-      // No OTP was required (verified within the last 24h) — the auth
+      // No OTP was required (48h window on a trusted device) — the auth
       // context published the user and the redirect effect takes over.
       router.push("/dashboard")
     } catch (err: unknown) {
@@ -134,6 +136,20 @@ function LoginContent() {
       }
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleGoogleSignIn = async () => {
+    setError("")
+    setGoogleLoading(true)
+    try {
+      // Google users skip the email OTP entirely (see lib/auth.ts).
+      await signInWithGoogle()
+      router.push("/dashboard")
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Google sign-in failed. Please try again.")
+    } finally {
+      setGoogleLoading(false)
     }
   }
 
@@ -266,6 +282,7 @@ function LoginContent() {
               </form>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
+                <GoogleSignInButton onClick={handleGoogleSignIn} loading={googleLoading} disabled={loading} />
                 <div>
                   <Label htmlFor="login-email">{t.auth.emailLabel}</Label>
                   <div className="relative mt-2">
