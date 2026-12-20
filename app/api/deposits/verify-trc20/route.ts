@@ -12,6 +12,7 @@ import {
   DepositAlreadyProcessedError,
   TxidAlreadyUsedError,
 } from "@/lib/server-deposit-approval"
+import { sendAdminDepositAlert } from "@/lib/admin-money-alert"
 
 export const runtime = "nodejs"
 
@@ -96,6 +97,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ status: "manual_review", error: "Deposit amount needs admin review." }, { status: 400 })
     }
 
+    const alertEmail = String(deposit.userEmail || decodedToken.email || "")
+
     // Fast replay check (the atomic claim in the credit transaction is
     // the real guard; this just avoids a TronGrid call for known reuse).
     const existingClaim = await db.collection("used_txids").doc(txid).get()
@@ -160,6 +163,7 @@ export async function POST(req: Request) {
         autoVerifyLastResult: "not_found_yet",
         updatedAt: FieldValue.serverTimestamp(),
       })
+      await sendAdminDepositAlert({ db, depositId, userEmail: alertEmail, amount: requestedAmount, status: "new_request", reason: "Transaction not confirmed yet" })
       return NextResponse.json({
         status: "not_found_yet",
         error: "Transaction not found or not confirmed yet. Please try again in a minute.",
@@ -174,6 +178,7 @@ export async function POST(req: Request) {
         autoVerifyLastResult: decision.reason,
         updatedAt: FieldValue.serverTimestamp(),
       })
+      await sendAdminDepositAlert({ db, depositId, userEmail: alertEmail, amount: requestedAmount, status: "new_request", reason: decision.reason })
       return NextResponse.json({
         status: "tx_failed",
         error: "This transaction failed on the TRON network. No USDT was received.",
@@ -205,6 +210,7 @@ export async function POST(req: Request) {
         autoVerifyLastResult: decision.reason,
         updatedAt: FieldValue.serverTimestamp(),
       })
+      await sendAdminDepositAlert({ db, depositId, userEmail: alertEmail, amount: requestedAmount, status: "manual_review", receivedAmount: decision.receivedAmount, reason: decision.reason })
       return NextResponse.json({
         status: "manual_review",
         reason: decision.reason,
@@ -237,6 +243,7 @@ export async function POST(req: Request) {
       throw error
     }
 
+    await sendAdminDepositAlert({ db, depositId, userEmail: alertEmail, amount: requestedAmount, status: "auto_approved", receivedAmount: decision.receivedAmount })
     return NextResponse.json({
       status: "approved",
       creditedAmount: decision.receivedAmount,

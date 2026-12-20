@@ -21,6 +21,7 @@ import { FieldValue } from "firebase-admin/firestore"
 
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
 import { checkRateLimit } from "@/lib/rate-limit"
+import { sendAdminWithdrawalAlert } from "@/lib/admin-money-alert"
 
 export const runtime = "nodejs"
 
@@ -148,6 +149,23 @@ export async function POST(request: NextRequest) {
           method,
         },
       })
+    })
+
+    // Admin alert (owner 2026-12-20) — never blocks the withdrawal.
+    let userEmail = String(decoded.email || "")
+    if (!userEmail) {
+      try {
+        const userSnap = await db.collection("users").doc(userId).get()
+        userEmail = String(userSnap.data()?.email || "")
+      } catch {}
+    }
+    await sendAdminWithdrawalAlert({
+      db,
+      withdrawalId: withdrawalRef.id,
+      userEmail,
+      amount,
+      finalAmount,
+      walletAddress: address,
     })
 
     return NextResponse.json({
