@@ -15,7 +15,7 @@ export function openSupportChat() {
   window.dispatchEvent(new Event(OPEN_SUPPORT_CHAT_EVENT))
 }
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Bot, Headset, MessageSquarePlus, Send, Star, X } from "lucide-react"
+import { Bot, ChevronDown, Headset, MessageSquarePlus, Send, Star, X } from "lucide-react"
 
 import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
@@ -65,6 +65,14 @@ export function InvestmentAssistantChat() {
   const [hoverRating, setHoverRating] = useState(0)
   const [submittingRating, setSubmittingRating] = useState(false)
   const [startingNewChat, setStartingNewChat] = useState(false)
+  // Minimize (owner 2026-12-20): panel shrinks to a waiting bubble so
+  // the user can keep waiting for the admin without the panel covering
+  // the page. Unread badge counts admin replies that land while the
+  // panel is minimized or closed.
+  const [minimized, setMinimized] = useState(false)
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false)
+  const [unreadAdmin, setUnreadAdmin] = useState(0)
+  const panelVisibleRef = useRef(false)
   const greetedRef = useRef(false)
   // Admin-reply sound (owner 2026-12-14: sound instead of email +
   // notification per chat message). Tracks admin message ids already
@@ -82,13 +90,15 @@ export function InvestmentAssistantChat() {
   // audio before the user interacts with the page, so the context is
   // created/resumed on first pointer/key interaction and every failure
   // is silent.
-  const playAdminReplySound = () => {
+  const playAdminReplySound = async () => {
     try {
       const Ctx = window.AudioContext || (window as any).webkitAudioContext
       if (!Ctx) return
       if (!audioCtxRef.current) audioCtxRef.current = new Ctx()
       const ctx = audioCtxRef.current
-      if (ctx.state === "suspended") void ctx.resume().catch(() => undefined)
+      // Await the resume: checking state right after resume() still
+      // reads "suspended" and the chime was silently dropped.
+      if (ctx.state === "suspended") await ctx.resume().catch(() => undefined)
       if (ctx.state !== "running") return
       const notes: Array<[number, number]> = [
         [880, 0],
@@ -101,7 +111,7 @@ export function InvestmentAssistantChat() {
         osc.frequency.value = freq
         const start = ctx.currentTime + offset
         gain.gain.setValueAtTime(0.0001, start)
-        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02)
+        gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02)
         gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.32)
         osc.connect(gain).connect(ctx.destination)
         osc.start(start)
@@ -136,12 +146,20 @@ export function InvestmentAssistantChat() {
 
   // Open from the signed-in nav's "Contact Support" entry.
   useEffect(() => {
-    const onOpen = () => setOpen(true)
+    const onOpen = () => {
+      setOpen(true)
+      setMinimized(false)
+      setUnreadAdmin(0)
+    }
     window.addEventListener(OPEN_SUPPORT_CHAT_EVENT, onOpen)
     return () => window.removeEventListener(OPEN_SUPPORT_CHAT_EVENT, onOpen)
   }, [])
   // Human handover active — auto-replies are paused, the admin answers live.
   const needsHuman = thread?.needsHuman === true
+  useEffect(() => {
+    panelVisibleRef.current = open && !minimized
+    if (panelVisibleRef.current) setUnreadAdmin(0)
+  }, [open, minimized])
   // Admin-closed thread — read-only + star rating, then fresh chat.
   const isClosed = isChatThreadClosed(thread)
   const alreadyRated = typeof thread?.rating === "number"
@@ -208,15 +226,21 @@ export function InvestmentAssistantChat() {
           for (const m of adminRows) seenAdminIdsRef.current.add(m.id)
           return
         }
-        let hasNew = false
+        let newCount = 0
         for (const m of adminRows) {
           if (seenAdminIdsRef.current.has(m.id)) continue
           seenAdminIdsRef.current.add(m.id)
           // Freshness guard: a delayed history replay must not sound.
           const secs = m.createdAt?.seconds
-          if (typeof secs !== "number" || Date.now() / 1000 - secs < 300) hasNew = true
+          if (typeof secs !== "number" || Date.now() / 1000 - secs < 300) newCount += 1
         }
-        if (hasNew) playAdminReplySound()
+        if (newCount > 0) {
+          // Sound on EVERY admin reply (owner 2026-12-20), panel open,
+          // minimized or closed. Bot/assistant replies never reach
+          // here: adminRows is sender === "admin" only.
+          void playAdminReplySound()
+          if (!panelVisibleRef.current) setUnreadAdmin((n) => n + newCount)
+        }
       },
       () => {
         if (!cancelled) setChatError(true)
@@ -323,6 +347,22 @@ export function InvestmentAssistantChat() {
 
   const suggestions = useMemo(() => t.chat.suggestions, [t.chat])
 
+  // Close (owner 2026-12-20): while waiting for a live admin reply the
+  // panel must not close directly — ask Yes/No first, with minimize as
+  // the keep-waiting path. Otherwise close straight away.
+  const closePanel = () => {
+    setShowCloseConfirm(false)
+    setMinimized(false)
+    setOpen(false)
+  }
+  const requestClose = () => {
+    if (needsHuman && !isClosed) {
+      setShowCloseConfirm(true)
+      return
+    }
+    closePanel()
+  }
+
   // 5-star rating for an admin-closed chat (owner 2026-12-20): rating
   // ENDS the session — it is stored (preserved as lastRating for admin),
   // the old chat archives away and a fresh chat starts immediately.
@@ -370,7 +410,76 @@ export function InvestmentAssistantChat() {
 
   return (
     <>
-      {open ? (
+      {open && minimized ? (
+        <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex items-center gap-1 rounded-full border border-[#C9A227]/60 bg-[#0B2E26] py-1.5 pl-4 pr-1.5 text-white shadow-2xl">
+          <button
+            type="button"
+            onClick={() => {
+              setMinimized(false)
+              setUnreadAdmin(0)
+            }}
+            className="flex min-h-[44px] items-center gap-2.5 text-left"
+            aria-label={t.chat.title}
+          >
+            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E8C15A]/20">
+              <Headset className="h-5 w-5 text-[#E8C15A]" />
+              {unreadAdmin > 0 ? (
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">
+                  {unreadAdmin > 9 ? "9+" : unreadAdmin}
+                </span>
+              ) : null}
+            </span>
+            <span className="min-w-0">
+              <span className="block max-w-[180px] truncate text-sm font-bold">{t.chat.title}</span>
+              <span className="flex items-center gap-1.5 text-[11px] text-white/70">
+                <span className={`h-2 w-2 shrink-0 rounded-full ${isClosed ? "bg-zinc-400" : "bg-emerald-400"}`} />
+                {unreadAdmin > 0 ? t.chat.humanActive : needsHuman ? t.chat.waitingForTeam : t.chat.online}
+              </span>
+            </span>
+          </button>
+          <button type="button" onClick={requestClose} aria-label="Close chat" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      ) : null}
+      {showCloseConfirm ? (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center" role="alertdialog" aria-modal="true" aria-label={t.chat.closeWhileWaitingTitle}>
+          <div className="w-full max-w-sm rounded-2xl border border-border/70 bg-card p-5 shadow-2xl">
+            <p className="text-base font-bold">{t.chat.closeWhileWaitingTitle}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.chat.closeWhileWaitingBody}</p>
+            <div className="mt-4 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCloseConfirm(false)
+                  setMinimized(true)
+                }}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B2E26] px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90 dark:bg-[#E8C15A] dark:text-black"
+              >
+                <ChevronDown className="h-4 w-4 shrink-0" />
+                {t.chat.minimizeChat}
+              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCloseConfirm(false)}
+                  className="min-h-[44px] flex-1 rounded-xl border border-border px-3 py-2 text-sm font-semibold transition hover:bg-muted/50"
+                >
+                  {t.chat.closeChatNo}
+                </button>
+                <button
+                  type="button"
+                  onClick={closePanel}
+                  className="min-h-[44px] flex-1 rounded-xl border border-red-300 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-500/40 dark:hover:bg-red-500/10"
+                >
+                  {t.chat.closeChatYes}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {open && !minimized ? (
         <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 flex h-[min(540px,calc(100dvh-6rem))] max-h-[calc(100dvh-6rem)] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-2xl">
           <div className="flex items-center gap-3 border-b border-border/60 bg-white px-4 py-3 text-black dark:bg-[#0B2E26] dark:text-white">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E8C15A]/20">
@@ -383,7 +492,10 @@ export function InvestmentAssistantChat() {
                 {isClosed ? t.chat.chatClosedNotice : needsHuman ? t.chat.humanActive : t.chat.online}
               </p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10">
+            <button type="button" onClick={() => setMinimized(true)} aria-label={t.chat.minimizeChat} title={t.chat.minimizeChat} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10">
+              <ChevronDown className="h-5 w-5" />
+            </button>
+            <button type="button" onClick={requestClose} aria-label="Close chat" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10">
               <X className="h-4 w-4" />
             </button>
           </div>

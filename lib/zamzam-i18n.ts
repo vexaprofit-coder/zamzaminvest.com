@@ -394,6 +394,12 @@ export const en = {
     rateChat: "How was your chat with us?",
     ratingThanks: "Thanks for your feedback!",
     startNewChat: "Start a new chat",
+    closeWhileWaitingTitle: "Close this chat?",
+    closeWhileWaitingBody: "You are waiting for a reply from our team. If you close the chat, you may miss their reply. You can minimize it and keep waiting instead.",
+    closeChatYes: "Yes, close it",
+    closeChatNo: "No, keep waiting",
+    minimizeChat: "Minimize chat",
+    waitingForTeam: "Waiting for our team…",
   },
 
   common: {
@@ -1194,6 +1200,12 @@ export const ar: ZamzamDict = {
     rateChat: "كيف كانت تجربتك معنا؟",
     ratingThanks: "شكرًا لملاحظاتك!",
     startNewChat: "ابدأ محادثة جديدة",
+    closeWhileWaitingTitle: "إغلاق هذه المحادثة؟",
+    closeWhileWaitingBody: "أنت بانتظار رد فريقنا. إذا أغلقت المحادثة فقد يفوتك الرد. يمكنك تصغيرها ومواصلة الانتظار بدلًا من ذلك.",
+    closeChatYes: "نعم، أغلقها",
+    closeChatNo: "لا، سأنتظر",
+    minimizeChat: "تصغير المحادثة",
+    waitingForTeam: "بانتظار فريقنا…",
   },
 
   common: {
@@ -1994,6 +2006,12 @@ export const ur: ZamzamDict = {
     rateChat: "ہماری چیٹ کیسی رہی؟",
     ratingThanks: "آپ کی رائے کا شکریہ!",
     startNewChat: "نئی چیٹ شروع کریں",
+    closeWhileWaitingTitle: "یہ چیٹ بند کر دیں؟",
+    closeWhileWaitingBody: "آپ ہماری ٹیم کے جواب کا انتظار کر رہے ہیں۔ چیٹ بند کی تو جواب رہ سکتا ہے۔ اس کے بجائے چیٹ چھوٹی کر کے انتظار جاری رکھ سکتے ہیں۔",
+    closeChatYes: "ہاں، بند کر دیں",
+    closeChatNo: "نہیں، انتظار کروں گا",
+    minimizeChat: "چیٹ چھوٹی کریں",
+    waitingForTeam: "ہماری ٹیم کا انتظار…",
   },
 
   common: {
