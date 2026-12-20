@@ -111,15 +111,20 @@ export async function POST(request: NextRequest) {
     const userStatsRef = db.collection("userStats").doc(userId)
     try {
       await db.runTransaction(async (tx) => {
+        // Firestore transactions require ALL reads before ANY write.
+        // The old code did tx.update(withdrawal) then tx.get(userStats)
+        // on the reject path, which throws and surfaced as a 500
+        // "Failed to process withdrawal" — reject never worked, while
+        // approve (no second read) was unaffected.
         const fresh = await tx.get(withdrawalRef)
+        const statsSnap = action === "rejected" ? await tx.get(userStatsRef) : null
         if (!fresh.exists) throw new Error("Withdrawal not found")
         const freshStatus = String(fresh.data()?.status || "pending")
         if (freshStatus !== "pending" && freshStatus !== "processing") {
           throw new Error(`Withdrawal already processed with status: ${freshStatus}`)
         }
         tx.update(withdrawalRef, updates)
-        if (action === "rejected") {
-          const statsSnap = await tx.get(userStatsRef)
+        if (action === "rejected" && statsSnap) {
           if (statsSnap.exists) {
             tx.update(userStatsRef, {
               earning_wallet: FieldValue.increment(amount),
@@ -148,6 +153,11 @@ export async function POST(request: NextRequest) {
       throw txError
     }
 
+    // Everything below is best-effort: the withdrawal is already
+    // processed and (on reject) refunded in the transaction above.
+    // A failure here must not return 500, or the admin retries and
+    // hits "already processed" thinking nothing happened.
+    try {
     const relatedTransactions = await db
       .collection("transactions")
       .where("type", "==", "withdrawal")
@@ -240,9 +250,18 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    } catch (postError: any) {
+      console.error("[ADMIN_PROCESS_WITHDRAWAL] post-processing failed (withdrawal already processed):", postError?.message || postError)
+    }
+
     return NextResponse.json({ success: true })
   } catch (error: any) {
     console.error("[ADMIN_PROCESS_WITHDRAWAL]", error?.message || error)
-    return NextResponse.json({ error: "Failed to process withdrawal" }, { status: 500 })
+    // Admin-only route: show the real reason on screen instead of a
+    // generic message the admin cannot act on.
+    return NextResponse.json(
+      { error: `Failed to process withdrawal: ${String(error?.message || "unknown error").slice(0, 300)}` },
+      { status: 500 }
+    )
   }
 }
