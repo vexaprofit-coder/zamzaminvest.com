@@ -162,7 +162,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         }
       } catch (error) {
         redirecting = true
-        await signOut().catch(() => undefined)
+        await signOut(null).catch(() => undefined)
         router.replace("/admin-login")
       } finally {
         // While redirecting away keep the spinner: dropping it here flashed
@@ -201,7 +201,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [pathname])
 
   const handleAdminLogout = async () => {
-    await signOut().catch(() => undefined)
+    await signOut(null).catch(() => undefined)
     router.replace("/admin-login")
   }
 

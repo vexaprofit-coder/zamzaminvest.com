@@ -213,17 +213,16 @@ export const loginCodeEmail = (input: {
   lang?: EmailLang
 }): BuiltEmail => {
   const lang = input.lang || "en"
-  // UNIQUE subject per send: Gmail threads mails with identical subjects
-  // together, so the send date/time breaks threading — every OTP mail
-  // stands alone in the inbox. Format: "10:51 AM, 4 Dec".
-  const now = new Date()
-  const sentAt = `${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })}, ${now.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
+  // Code FIRST in the subject (Gamca, 2026-12-20): phone notification
+  // previews show the subject start, so the user reads the code
+  // without opening Gmail. The code also keeps every subject unique,
+  // so Gmail still does not thread OTP mails together.
   const copy: Record<
     EmailLang,
     { subject: string; heading: string; line1: string; warn: string; copyHint: string; autoCta: string; autoNote: string }
   > = {
     en: {
-      subject: `Your Zamzam Invest login code — ${sentAt}`,
+      subject: `${input.code} is your Zamzam Invest login code`,
       heading: "Your login code",
       line1:
         "Someone is trying to sign in to your Zamzam Invest account. If this was you, use the code below — it expires in 10 minutes.",
@@ -234,7 +233,7 @@ export const loginCodeEmail = (input: {
         "Or tap the button below to log in without typing the code. The link works for 10 minutes, same as the code.",
     },
     ar: {
-      subject: `رمز تسجيل الدخول إلى زمزم إنفست — ${sentAt}`,
+      subject: `${input.code} هو رمز تسجيل الدخول إلى زمزم إنفست`,
       heading: "رمز تسجيل الدخول",
       line1:
         "يحاول شخص ما تسجيل الدخول إلى حسابك في زمزم إنفست. إذا كان هذا أنت، استخدم الرمز أدناه — ينتهي خلال 10 دقائق.",
@@ -244,7 +243,7 @@ export const loginCodeEmail = (input: {
       autoNote: "أو انقر على الزر أدناه لتسجيل الدخول دون كتابة الرمز. يعمل الرابط لمدة 10 دقائق، مثل الرمز تمامًا.",
     },
     ur: {
-      subject: `آپ کا زمزم انویسٹ لاگ ان کوڈ — ${sentAt}`,
+      subject: `${input.code} آپ کا زمزم انویسٹ لاگ ان کوڈ ہے`,
       heading: "آپ کا لاگ ان کوڈ",
       line1:
         "کوئی آپ کے زمزم انویسٹ اکاؤنٹ میں لاگ ان کرنے کی کوشش کر رہا ہے۔ اگر یہ آپ ہیں تو نیچے دیا گیا کوڈ استعمال کریں — یہ 10 منٹ میں ختم ہو جائے گا۔",
@@ -264,10 +263,10 @@ export const loginCodeEmail = (input: {
   return baseLayout({
     lang,
     title: c.subject,
-    preheader: c.line1,
+    preheader: `${input.code} — ${c.line1}`,
     heading: c.heading,
-    bodyHtml: `${p(GREETINGS[lang](input.name))}${p(c.line1)}${codeBlock}${autoVerifyBlock}${p(c.warn)}${signoff(lang)}`,
-    bodyText: `${GREETINGS[lang](input.name)}\n\n${c.line1}\n\nYour code: ${input.code}\n\n${input.verifyUrl ? `Or log in automatically (valid 10 minutes): ${input.verifyUrl}\n\n` : ""}${c.warn}\n\n${SIGNOFFS[lang]}`,
+    bodyHtml: `${codeBlock}${p(GREETINGS[lang](input.name))}${p(c.line1)}${autoVerifyBlock}${p(c.warn)}${signoff(lang)}`,
+    bodyText: `${input.code} is your Zamzam Invest login code (valid 10 minutes).\n\n${GREETINGS[lang](input.name)}\n\n${c.line1}\n\n${input.verifyUrl ? `Or log in automatically (valid 10 minutes): ${input.verifyUrl}\n\n` : ""}${c.warn}\n\n${SIGNOFFS[lang]}`,
   })
 }
 

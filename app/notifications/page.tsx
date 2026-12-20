@@ -1,21 +1,16 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { AlertTriangle, Bell, Check, CheckCheck, CheckCircle2, Info, AlertCircle } from "lucide-react"
+import { AlertTriangle, Bell, CheckCheck, CheckCircle2, Info, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import {
-  deleteUserNotification,
-  getUserNotifications,
-  markAllNotificationsAsRead,
-  markNotificationAsRead,
-  type UserNotification,
-} from "@/lib/notification-service"
+import type { UserNotification } from "@/lib/notification-service"
+import { useNotifications } from "@/contexts/notifications-context"
 import { parseDate } from "@/lib/formatting"
 import { formatDistanceToNow } from "date-fns"
 import { PageShell } from "@/components/ui/page-shell"
@@ -33,21 +28,14 @@ export default function NotificationsPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const { t } = useZamzamLanguage()
-  const [notifications, setNotifications] = useState<UserNotification[]>([])
-  const [loading, setLoading] = useState(true)
+  // Same shared list/count as the bell everywhere (2026-12-20): no
+  // separate fetch here, so this page can never disagree with the badge.
+  const { notifications, loading, markAllRead, remove } = useNotifications()
   const [filter, setFilter] = useState<"all" | "unread">("all")
-
-  const load = async () => {
-    if (!user) return
-    try {
-      const rows = await getUserNotifications(user.uid || user.id, 50)
-      setNotifications(rows)
-    } catch (error) {
-      console.error("Failed to load notifications:", error)
-    } finally {
-      setLoading(false)
-    }
-  }
+  // Items that were unread when this page was opened keep their "New"
+  // pill for this visit, even though viewing clears the badge.
+  const [justSeenIds, setJustSeenIds] = useState<Set<string>>(new Set())
+  const clearedRef = useRef(false)
 
   useEffect(() => {
     if (authLoading) return
@@ -55,44 +43,35 @@ export default function NotificationsPage() {
       router.push("/login")
       return
     }
-    load()
+    // Viewed = read, same as opening the bell dropdown. No tapping
+    // each notification to clear it.
+    if (!loading && !clearedRef.current) {
+      clearedRef.current = true
+      const freshIds = notifications
+        .filter((n) => !n.read)
+        .map((n) => (n.id ?? n.notificationId) as string)
+        .filter(Boolean)
+      if (freshIds.length > 0) {
+        setJustSeenIds(new Set(freshIds))
+        void markAllRead()
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading, router])
+  }, [user, authLoading, router, loading])
 
-  const unreadCount = notifications.filter((n) => !n.read).length
-  const visible = filter === "unread" ? notifications.filter((n) => !n.read) : notifications
+  const isFresh = (n: UserNotification) =>
+    !n.read || justSeenIds.has((n.id ?? n.notificationId) as string)
+  const unreadCount = notifications.filter(isFresh).length
+  const visible = filter === "unread" ? notifications.filter(isFresh) : notifications
 
-  const markRead = async (notification: UserNotification) => {
-    if (!user || notification.read) return
-    const id = notification.id ?? notification.notificationId
-    if (!id) return
-    try {
-      await markNotificationAsRead(id, user.uid || user.id)
-      setNotifications((prev) => prev.map((n) => (n === notification ? { ...n, read: true } : n)))
-    } catch (error) {
-      console.error("Failed to mark notification as read:", error)
-    }
-  }
-
-  const markAllRead = async () => {
-    if (!user) return
-    try {
-      await markAllNotificationsAsRead(user.uid || user.id)
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
-    } catch (error) {
-      console.error("Failed to mark all as read:", error)
-    }
-  }
-
-  const remove = async (notification: UserNotification) => {
-    if (!user) return
-    const id = notification.id ?? notification.notificationId
-    if (!id) return
-    try {
-      await deleteUserNotification(user.uid || user.id, id)
-      setNotifications((prev) => prev.filter((n) => n !== notification))
-    } catch (error) {
-      console.error("Failed to delete notification:", error)
+  const markAll = async () => {
+    const freshIds = notifications
+      .filter((n) => !n.read)
+      .map((n) => (n.id ?? n.notificationId) as string)
+      .filter(Boolean)
+    if (freshIds.length > 0) {
+      setJustSeenIds((prev) => new Set([...prev, ...freshIds]))
+      await markAllRead()
     }
   }
 
@@ -115,7 +94,7 @@ export default function NotificationsPage() {
         <Button variant={filter === "unread" ? "default" : "outline"} size="sm" onClick={() => setFilter("unread")}>
           {t.user.unread} ({unreadCount})
         </Button>
-        <Button variant="ghost" size="sm" onClick={markAllRead} disabled={unreadCount === 0} className="ms-auto">
+        <Button variant="ghost" size="sm" onClick={markAll} disabled={unreadCount === 0} className="ms-auto">
           <CheckCheck className="mr-2 h-4 w-4" />
           {t.user.markAllRead}
         </Button>
@@ -129,7 +108,7 @@ export default function NotificationsPage() {
             <Bell className="h-5 w-5 text-emerald-500" />
             Your notifications
           </CardTitle>
-          <CardDescription>Tap a notification to mark it as read.</CardDescription>
+          <CardDescription>Opening this page clears the bell badge. New items stay highlighted for this visit.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {isLoading ? (
@@ -152,14 +131,16 @@ export default function NotificationsPage() {
                 <div
                   key={notification.id ?? notification.notificationId}
                   className={`flex items-start gap-3 rounded-2xl border p-4 ${
-                    notification.read ? "border-border/60 bg-muted/10" : "border-emerald-500/25 bg-emerald-500/5"
+                    isFresh(notification)
+                      ? "border-emerald-500/25 bg-emerald-500/5"
+                      : "border-border/60 bg-muted/10"
                   }`}
                 >
                   <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${meta.className}`} />
-                  <button type="button" onClick={() => markRead(notification)} className="min-w-0 flex-1 text-start">
+                  <div className="min-w-0 flex-1 text-start">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-semibold">{notification.title}</p>
-                      {!notification.read ? <Badge className="bg-emerald-500 text-xs text-black">New</Badge> : null}
+                      {isFresh(notification) ? <Badge className="bg-emerald-500 text-xs text-black">New</Badge> : null}
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{notification.message}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -177,13 +158,8 @@ export default function NotificationsPage() {
                         </>
                       ) : null}
                     </p>
-                  </button>
+                  </div>
                   <div className="flex shrink-0 flex-col gap-1">
-                    {!notification.read ? (
-                      <Button variant="ghost" size="sm" onClick={() => markRead(notification)} title="Mark as read">
-                        <Check className="h-4 w-4" />
-                      </Button>
-                    ) : null}
                     <Button variant="ghost" size="sm" onClick={() => remove(notification)} title="Delete">
                       ×
                     </Button>

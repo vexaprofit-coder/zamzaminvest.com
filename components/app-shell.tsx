@@ -47,10 +47,25 @@ const isUserRoute = (pathname: string) =>
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const { user } = useAuth()
+  const { user, loggingOut } = useAuth()
   // Presence heartbeat (W1): no-ops when signed out or on admin pages.
   usePresenceHeartbeat()
   const isAdminChromeRoute = pathname.startsWith("/admin") || pathname === "/admin-login"
+
+  // Logout: one clean loading screen until the login page shows.
+  // Without this, user hitting null swapped the shell to public chrome
+  // over the still-visible dashboard (double-screen flash).
+  if (loggingOut && pathname !== "/login" && pathname !== "/admin-login") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div
+          className="h-10 w-10 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent"
+          role="status"
+          aria-label="Signing out"
+        />
+      </div>
+    )
+  }
 
   if (isAdminChromeRoute) {
     return (

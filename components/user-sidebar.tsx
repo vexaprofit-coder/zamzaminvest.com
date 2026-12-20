@@ -120,8 +120,8 @@ export function UserSidebar({ onNavigate, inDrawer = false }: { onNavigate?: () 
 
   const handleLogout = async () => {
     try {
+      // Auth context owns the single redirect to /login.
       await logout()
-      router.push("/login")
     } catch (error) {
       console.error("Logout error:", error)
     }

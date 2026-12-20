@@ -325,14 +325,17 @@ export async function markAllNotificationsAsRead(userId: string) {
     )
     const snapshot = await getDocs(userNotificationsQuery)
 
-    const batch = writeBatch(db)
-    snapshot.docs.forEach((doc) => {
-      batch.update(doc.ref, {
-        read: true,
-        readAt: serverTimestamp(),
+    // Chunked: a Firestore batch caps at 500 writes.
+    for (let i = 0; i < snapshot.docs.length; i += 450) {
+      const batch = writeBatch(db)
+      snapshot.docs.slice(i, i + 450).forEach((doc) => {
+        batch.update(doc.ref, {
+          read: true,
+          readAt: serverTimestamp(),
+        })
       })
-    })
-    await batch.commit()
+      await batch.commit()
+    }
 
     return true
   } catch (error) {
@@ -352,9 +355,15 @@ export async function deleteUserNotification(userId: string, notificationId: str
 }
 
 // Real-time subscriptions - simplified
-export function subscribeToUserNotifications(userId: string, callback: (notifications: UserNotification[]) => void) {
-  // Simple query without orderBy to avoid composite index
-  const q = query(collection(db, "userNotifications"), where("userId", "==", userId), limit(20))
+export function subscribeToUserNotifications(
+  userId: string,
+  callback: (notifications: UserNotification[]) => void,
+  limitCount = 50,
+) {
+  // Simple query without orderBy to avoid composite index. One shared
+  // limit (50) everywhere: bell, dropdown and full page read this same
+  // subscription via NotificationsProvider, so counts cannot diverge.
+  const q = query(collection(db, "userNotifications"), where("userId", "==", userId), limit(limitCount))
 
   return onSnapshot(
     q,

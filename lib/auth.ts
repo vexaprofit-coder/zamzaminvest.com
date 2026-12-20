@@ -191,14 +191,17 @@ export const login = async (email: string, password: string): Promise<{ user: Us
       throw new Error("Email and password are required.")
     }
 
+    // Raise the OTP gate BEFORE signing in (2026-12-20 fix): the auth
+    // listener fires the moment sign-in resolves, so raising the gate
+    // after firebaseLogin() left a race where the user was published
+    // and /dashboard flashed before the OTP screen. The catch below
+    // lowers the gate again on any failure; the 48h trusted-device
+    // skip path lowers it too.
+    setOtpGateActive(true)
+
     console.log("🔐 Attempting Firebase authentication...")
     const userCredential = await firebaseLogin(email, password)
     const firebaseUser = userCredential.user
-
-    // Password accepted — Firebase is now signed in and the auth listener is
-    // about to fire. Raise the OTP gate FIRST so it does not publish the
-    // user (and flash /dashboard) before the OTP step passes.
-    setOtpGateActive(true)
 
     console.log("✅ Firebase authentication successful for:", firebaseUser.uid)
 

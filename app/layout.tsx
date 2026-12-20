@@ -8,6 +8,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { FirebaseProvider } from "@/components/firebase-provider"
 import { AuthProvider } from "@/contexts/auth-context"
+import { NotificationsProvider } from "@/contexts/notifications-context"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { ConsoleInit } from "./console-init"
 import { PWAInit } from "@/components/pwa-init"
@@ -113,7 +114,9 @@ export default function RootLayout({
             <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
               <FirebaseProvider>
                 <AuthProvider>
-                  <AppShell>{children}</AppShell>
+                  <NotificationsProvider>
+                    <AppShell>{children}</AppShell>
+                  </NotificationsProvider>
                   <Toaster />
                   <SonnerToaster />
                   {/* PWA install popup removed (Gamca 2026-12-01) — PWAInit service-worker init kept. */}

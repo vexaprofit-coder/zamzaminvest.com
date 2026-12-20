@@ -4,7 +4,7 @@ import type React from "react"
 import { createContext, useState, useEffect, useContext, type ReactNode, useRef } from "react"
 import { login, initiateLogin, completeLogin, register, logout, activateAccount, isOtpGateActive, loginWithGoogle } from "@/lib/auth"
 import type { User } from "@/lib/auth"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useFirebase } from "@/components/firebase-provider"
 import { resolveUserPhotoURL } from "@/lib/avatar"
 
@@ -14,8 +14,8 @@ interface AuthContextProps {
   signIn: (email: string, password: string, otp?: string) => Promise<User>
   signUp: typeof register
   signInWithGoogle: (referralCode?: string) => Promise<User>
-  signOut: () => Promise<void>
-  logout: () => Promise<void>
+  signOut: (redirectTo?: string | null) => Promise<void>
+  logout: (redirectTo?: string | null) => Promise<void>
   otpStep: boolean
   pendingUserId: string
   initiateLogin: typeof initiateLogin
@@ -83,6 +83,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [firestoreListeners, setFirestoreListeners] = useState<(() => void)[]>([])
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
+  const pathname = usePathname()
   const isMounted = useRef(true)
   const { isReady: firebaseReady, error: firebaseError } = useFirebase()
 
@@ -215,6 +216,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                   accountStatus: userData.accountStatus,
                 }
 
+                // Re-check the gate after the async fetch: if a login
+                // raised it while this callback was in flight, the OTP
+                // step is pending and the user must stay unpublished.
+                if (isOtpGateActive()) {
+                  console.log("⏳ OTP pending (late gate) — holding user unpublished")
+                  if (isMounted.current) setLoading(false)
+                  return
+                }
+
                 console.log("✅ Setting authenticated user:", user.email)
                 if (isMounted.current) {
                   setUser(user)
@@ -267,6 +277,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [firebaseReady, firebaseError])
 
+  // Logout transition ends only once the login screen is showing, so
+  // AppShell keeps its single loading screen until then (no flash of
+  // the dashboard with public chrome, no double screen).
+  useEffect(() => {
+    if (loggingOut && (pathname === "/login" || pathname === "/admin-login")) {
+      setLoggingOut(false)
+    }
+  }, [loggingOut, pathname])
+
   const signIn = async (email: string, password: string, otp?: string): Promise<User> => {
     if (otp) {
       const authenticatedUser = await completeLogin(pendingUserId || email, otp)
@@ -305,7 +324,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return googleUser
   }
 
-  const signOut = async () => {
+  const signOut = async (redirectTo: string | null = "/login") => {
     if (isMounted.current) setLoggingOut(true)
     try {
       if (firestoreListeners && firestoreListeners.length > 0) {
@@ -335,11 +354,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           console.error("Error clearing cached data:", error)
         }
       }
+      // One clean transition: AppShell shows a single loading screen
+      // while loggingOut, and this is the only redirect. Callers must
+      // not push /login themselves (that double redirect, plus the
+      // shell swapping to public chrome when user hit null, was the
+      // logout double-screen flash). Admin passes null and routes to
+      // /admin-login itself.
+      if (redirectTo) router.replace(redirectTo)
     } catch (error) {
       console.error("Logout error:", error)
-      throw error
-    } finally {
       if (isMounted.current) setLoggingOut(false)
+      throw error
     }
   }
 

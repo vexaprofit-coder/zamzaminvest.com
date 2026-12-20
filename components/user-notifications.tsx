@@ -1,53 +1,34 @@
 "use client"
 
+/**
+ * Notification bell + dropdown (reworked 2026-12-20, Gamca).
+ *
+ * Reads the single shared list from NotificationsProvider, so the
+ * badge count is identical on the homepage, dashboard and full page.
+ * Opening the dropdown marks ALL notifications read in one batch
+ * (before, only the 5 preview items were marked, leaving a stuck
+ * badge). Items that were unread when the panel opened keep a small
+ * "New" pill for that viewing, so the user still sees what was fresh
+ * even though the badge has already cleared.
+ */
 import { useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { formatDistanceToNow } from "date-fns"
-import { Bell, CheckCheck, Clock, ExternalLink } from "lucide-react"
+import { Bell, BellRing, CheckCheck, Clock, ExternalLink, Sparkles } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { useAuth } from "@/contexts/auth-context"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
-import {
-  getUnreadNotificationCount,
-  markNotificationAsRead,
-  subscribeToUserNotifications,
-  type UserNotification,
-} from "@/lib/notification-service"
+import { useNotifications } from "@/contexts/notifications-context"
 
 export function NotificationBell() {
-  const { user } = useAuth()
   const { t } = useZamzamLanguage()
-  const [unreadCount, setUnreadCount] = useState(0)
+  const { notifications, unreadCount, markAllRead } = useNotifications()
   const [open, setOpen] = useState(false)
-  const [notifications, setNotifications] = useState<UserNotification[]>([])
+  const [justSeenIds, setJustSeenIds] = useState<Set<string>>(new Set())
   const router = useRouter()
   const pathname = usePathname()
   const wrapperRef = useRef<HTMLDivElement | null>(null)
-  const userId = user?.uid || user?.id || ""
-
-  useEffect(() => {
-    if (!userId) return
-
-    const loadCount = async () => {
-      const count = await getUnreadNotificationCount(userId)
-      setUnreadCount(count)
-    }
-
-    loadCount()
-    const unsubscribe = subscribeToUserNotifications(userId, (incomingNotifications) => {
-      const sorted = [...incomingNotifications].sort(
-        (a, b) => new Date(b.createdAt as any).getTime() - new Date(a.createdAt as any).getTime(),
-      )
-      setNotifications(sorted)
-      setUnreadCount(sorted.filter((notification) => !notification.read).length)
-    })
-
-    return () => {
-      if (unsubscribe) unsubscribe()
-    }
-  }, [userId])
 
   useEffect(() => {
     if (!open) return
@@ -69,22 +50,6 @@ export function NotificationBell() {
   }, [pathname])
 
   const previewNotifications = useMemo(() => notifications.slice(0, 5), [notifications])
-  const previewUnread = useMemo(
-    () => previewNotifications.filter((notification) => !notification.read),
-    [previewNotifications],
-  )
-
-  const markPreviewAsSeen = async () => {
-    if (!userId || previewUnread.length === 0) return
-
-    await Promise.all(
-      previewUnread.map(async (notification) => {
-        if (notification.id) {
-          await markNotificationAsRead(notification.id, userId).catch(() => null)
-        }
-      }),
-    )
-  }
 
   const handleBellClick = async () => {
     if (pathname === "/notifications") {
@@ -97,17 +62,21 @@ export function NotificationBell() {
     setOpen(nextOpen)
 
     if (nextOpen) {
-      await markPreviewAsSeen()
+      // Viewed = read. Remember which were fresh for the "New" pills,
+      // then clear the badge everywhere in one batch.
+      const freshIds = notifications
+        .filter((notification) => !notification.read)
+        .map((notification) => (notification.id ?? notification.notificationId) as string)
+        .filter(Boolean)
+      setJustSeenIds(new Set(freshIds))
+      await markAllRead()
     }
   }
 
-  // Bell subheading (2026-12-04): "You are all caught up." shows ONLY
-  // when there are truly 0 notifications. With notifications listed
-  // below, all-read shows "All notifications have been read." instead.
   const bellSubtitle =
     notifications.length === 0
       ? t.user.bellAllCaughtUp
-      : unreadCount > 0
+      : justSeenIds.size > 0 && open
         ? t.user.bellUnreadCleared
         : t.user.bellAllRead
 
@@ -120,29 +89,35 @@ export function NotificationBell() {
         aria-label={pathname === "/notifications" ? t.user.bellHide : t.user.bellOpen}
         onClick={handleBellClick}
       >
-        <Bell className="h-4 w-4" />
+        {unreadCount > 0 ? <BellRing className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] rounded-full bg-emerald-500 px-1 text-[10px] font-semibold text-white">
+          <span className="absolute -top-1 -right-1 min-w-[18px] animate-pulse rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-1 text-[10px] font-bold text-white shadow-sm">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </Button>
 
       {open ? (
-        // Viewport-anchored on phones (2026-12-04): anchored to the bell it
-        // sat ~36px off-screen at 360px wide. Fixed, inset-x-3, just below
-        // the 64px header on mobile; the old absolute panel on sm and up.
-        // Scrollable (2026-12-04): the panel is a flex column bounded by
-        // the viewport, the list takes the remaining height and scrolls,
-        // so lower items and the footer button are never cut off.
-        <Card className="fixed inset-x-3 top-[4.5rem] z-[70] flex max-h-[calc(100dvh-6rem)] flex-col border-border bg-background/95 shadow-2xl backdrop-blur sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:max-h-[min(560px,calc(100dvh-8rem))] sm:w-[350px] sm:max-w-[calc(100vw-1rem)]">
+        // Viewport-anchored on phones: anchored to the bell it sat
+        // ~36px off-screen at 360px wide. Fixed, inset-x-3, just below
+        // the 64px header on mobile; absolute panel on sm and up.
+        // Flex column bounded by the viewport, list scrolls inside.
+        <Card className="fixed inset-x-3 top-[4.5rem] z-[70] flex max-h-[calc(100dvh-6rem)] flex-col overflow-hidden border-emerald-500/20 bg-background/95 shadow-2xl backdrop-blur sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:max-h-[min(560px,calc(100dvh-8rem))] sm:w-[350px] sm:max-w-[calc(100vw-1rem)]">
           <CardContent className="flex min-h-0 flex-1 flex-col p-0">
-            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
+            <div className="flex shrink-0 items-center justify-between bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 px-4 py-3 text-white">
               <div>
-                <p className="text-sm font-semibold">{t.user.bellTitle}</p>
-                <p className="text-xs text-muted-foreground">{bellSubtitle}</p>
+                <p className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Sparkles className="h-4 w-4" />
+                  {t.user.bellTitle}
+                </p>
+                <p className="text-xs text-emerald-50/90">{bellSubtitle}</p>
               </div>
-              <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => router.push("/notifications")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2 text-white hover:bg-white/15 hover:text-white"
+                onClick={() => router.push("/notifications")}
+              >
                 <ExternalLink className="mr-1 h-3.5 w-3.5" />
                 {t.user.bellFullPage}
               </Button>
@@ -154,31 +129,45 @@ export function NotificationBell() {
                   {t.user.bellNoNotifications}
                 </div>
               ) : (
-                previewNotifications.map((notification) => (
-                  <button
-                    key={notification.id}
-                    type="button"
-                    onClick={() => {
-                      setOpen(false)
-                      router.push("/notifications")
-                    }}
-                    className={`w-full border-b border-border/70 px-4 py-3 text-left transition-colors hover:bg-muted/40 ${
-                      !notification.read ? "bg-emerald-500/5" : ""
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{notification.title}</p>
-                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{notification.message}</p>
+                previewNotifications.map((notification) => {
+                  const id = (notification.id ?? notification.notificationId) as string
+                  const isFresh = justSeenIds.has(id)
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setOpen(false)
+                        router.push("/notifications")
+                      }}
+                      className={`w-full border-b border-border/70 px-4 py-3 text-left transition-colors hover:bg-muted/40 ${
+                        isFresh ? "bg-emerald-500/5" : ""
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-2 truncate text-sm font-semibold">
+                            {isFresh ? (
+                              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
+                            ) : null}
+                            <span className="truncate">{notification.title}</span>
+                            {isFresh ? (
+                              <span className="shrink-0 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-black">
+                                New
+                              </span>
+                            ) : null}
+                          </p>
+                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{notification.message}</p>
+                        </div>
+                        {isFresh ? <CheckCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> : null}
                       </div>
-                      {!notification.read ? <CheckCheck className="mt-0.5 h-4 w-4 text-emerald-500" /> : null}
-                    </div>
-                    <div className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
-                      <Clock className="h-3 w-3" />
-                      {formatDistanceToNow(new Date(notification.createdAt as any), { addSuffix: true })}
-                    </div>
-                  </button>
-                ))
+                      <div className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
+                        <Clock className="h-3 w-3" />
+                        {formatDistanceToNow(new Date(notification.createdAt as any), { addSuffix: true })}
+                      </div>
+                    </button>
+                  )
+                })
               )}
             </div>
 
