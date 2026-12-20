@@ -25,7 +25,6 @@ import {
   type ChatSnapshot,
 } from "@/lib/chat-assistant"
 import {
-  CHAT_AUTO_CLOSE_AFTER_MS,
   ensureChatDoc,
   filterMessagesForThread,
   getThreadLastActivityMs,
@@ -33,7 +32,7 @@ import {
   isChatThreadClosed,
   loadChatSnapshot,
   markChatReadByUser,
-  maybeAutoCloseChat,
+  expireChatSessionIfStale,
   postAssistantMessage,
   postUserMessageWithAssistantReply,
   requestHumanHandover,
@@ -73,7 +72,7 @@ export function InvestmentAssistantChat() {
   const seenAdminIdsRef = useRef<Set<string>>(new Set())
   const soundInitRef = useRef(false)
   const audioCtxRef = useRef<AudioContext | null>(null)
-  const autoCloseKeyRef = useRef("")
+  const expiryKeyRef = useRef("")
   const bottomRef = useRef<HTMLDivElement>(null)
   const { toast } = useToast()
 
@@ -143,7 +142,7 @@ export function InvestmentAssistantChat() {
   }, [])
   // Human handover active — auto-replies are paused, the admin answers live.
   const needsHuman = thread?.needsHuman === true
-  // Closed thread (24h auto-close or admin close) — read-only + rating.
+  // Admin-closed thread — read-only + star rating, then fresh chat.
   const isClosed = isChatThreadClosed(thread)
   const alreadyRated = typeof thread?.rating === "number"
   const showRatingPrompt = isClosed && !alreadyRated && rating === null
@@ -163,22 +162,30 @@ export function InvestmentAssistantChat() {
     return () => unsubThread()
   }, [uid, open])
 
-  // Auto-close on thread load: if the thread is open and the last message
-  // (either side) is older than 24h, close it. Checked against the
-  // thread's lastMessageAt — no cron, no server call needed. Runs once
-  // per last-message value (guarded by ref); the live subscription then
-  // flips the panel to the closed state.
+  // Session expiry on open (owner 2026-12-20): a session idle 12h+, a
+  // legacy auto-closed thread, or an admin-closed thread left unrated
+  // 12h+ archives straight into a FRESH chat — old messages never
+  // reappear. An admin-closed thread inside 12h stays for the rating
+  // prompt. Guarded once per thread state; the live subscription then
+  // flips the panel to the fresh session and the greeting lands.
   useEffect(() => {
-    if (!uid || !open || !thread || isClosed) return
-    const lastActivity = getThreadLastActivityMs(thread)
-    if (lastActivity === null) return
-    const key = `${uid}:${lastActivity}`
-    if (autoCloseKeyRef.current === key) return
-    autoCloseKeyRef.current = key
-    if (Date.now() - lastActivity > CHAT_AUTO_CLOSE_AFTER_MS) {
-      void maybeAutoCloseChat(uid, thread).catch(() => undefined)
-    }
-  }, [uid, open, thread, isClosed])
+    if (!uid || !open || !thread) return
+    const key = `${uid}:${thread.status || "open"}:${thread.closedReason || ""}:${
+      getThreadLastActivityMs(thread) || 0
+    }:${typeof thread.rating === "number" ? thread.rating : ""}`
+    if (expiryKeyRef.current === key) return
+    expiryKeyRef.current = key
+    void expireChatSessionIfStale(uid, thread)
+      .then((expired) => {
+        if (expired) {
+          greetedRef.current = false
+          setRating(null)
+          setHoverRating(0)
+          setShowHandoverOffer(false)
+        }
+      })
+      .catch(() => undefined)
+  }, [uid, open, thread])
 
   // Messages listener runs whenever signed in (not only while the panel
   // is open) so an admin reply plays the sound even with the panel
@@ -316,14 +323,20 @@ export function InvestmentAssistantChat() {
 
   const suggestions = useMemo(() => t.chat.suggestions, [t.chat])
 
-  // 5-star rating for a closed chat — stored on the thread doc
-  // (chats/{userId}.rating + ratedAt).
+  // 5-star rating for an admin-closed chat (owner 2026-12-20): rating
+  // ENDS the session — it is stored (preserved as lastRating for admin),
+  // the old chat archives away and a fresh chat starts immediately.
   const submitRating = async (stars: number) => {
     if (!uid || submittingRating || !isClosed) return
     setSubmittingRating(true)
     try {
       await submitChatRating(uid, stars)
       setRating(stars)
+      toast({ title: t.chat.ratingThanks, description: `★ ${stars}/5` })
+      await startNewChat(uid)
+      setRating(null)
+      setHoverRating(0)
+      greetedRef.current = false
     } catch (error) {
       console.error("Chat rating failed:", error)
       toast({ title: "Rating not saved", description: "Please try again in a moment.", variant: "destructive" })

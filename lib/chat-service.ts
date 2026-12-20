@@ -69,14 +69,20 @@ export interface ChatThread {
   needsHuman?: boolean
   humanRequestedAt?: any
   // Close + rating (2026-12-04): status is "open" unless explicitly
-  // "closed". A closed thread shows "This chat is closed" + a 5-star
-  // rating prompt; the user can start a new chat (reopens the thread).
-  // closedReason is "auto" (24h inactivity) or "admin".
+  // "closed" (admin close only — a session idle 12h+ expires straight
+  // into a fresh chat, owner 2026-12-20). A closed thread shows "This
+  // chat is closed" + a 5-star rating prompt; rating ends the session
+  // and the next open is a fresh chat. closedReason "auto" is legacy
+  // (pre-2026-12-20 24h auto-close) and also fresh-starts on open.
   status?: "open" | "closed"
   closedAt?: any
   closedReason?: "auto" | "admin"
   rating?: number
   ratedAt?: any
+  // Rating of the LAST finished session, preserved when a fresh chat
+  // archives the rated one (admin inbox keeps showing it).
+  lastRating?: number
+  lastRatedAt?: any
   // Thread archiving (2026-12-04, item X): when a closed thread is
   // reopened — by the user ("Start a new chat") or by a server message —
   // threadStartedAt is set to now. Messages older than it belong to the
@@ -85,8 +91,15 @@ export interface ChatThread {
   threadStartedAt?: any
 }
 
-/** Auto-close: a thread with no messages from either side for 24h closes. */
-export const CHAT_AUTO_CLOSE_AFTER_MS = 24 * 60 * 60 * 1000
+/**
+ * Session expiry (owner 2026-12-20): a chat session with no messages
+ * from either side for 12 hours is over. When the user next opens
+ * support, the old session is archived (hidden from the user, kept for
+ * admin records) and they get a fresh chat — the old conversation never
+ * reappears. An active conversation keeps itself alive with each
+ * message, so a live admin chat is never cut mid-flow.
+ */
+export const CHAT_SESSION_EXPIRE_AFTER_MS = 12 * 60 * 60 * 1000
 
 /** Last activity of a thread in ms since epoch (from lastMessageAt). */
 export const getThreadLastActivityMs = (thread: Pick<ChatThread, "lastMessageAt">): number | null => {
@@ -152,55 +165,18 @@ export const filterMessagesForThread = (messages: ChatMessage[], sinceMs: number
 }
 
 /**
- * Auto-close check — call when a thread loads. If the thread is open and
- * its last message (either side) is older than 24h, mark it closed
- * (closedReason "auto") and clear the human-handover flag: the thread is
- * ended, so nobody is waiting for a live person on it any more. Returns
- * true when the thread was just closed. A thread with no messages yet is
- * never auto-closed (nothing to close, and the greeting still has to land).
- */
-export const maybeAutoCloseChat = async (userId: string, thread: ChatThread | null): Promise<boolean> => {
-  if (!thread || isChatThreadClosed(thread)) return false
-  const lastActivity = getThreadLastActivityMs(thread)
-  if (lastActivity === null) return false
-  if (Date.now() - lastActivity <= CHAT_AUTO_CLOSE_AFTER_MS) return false
-  const db = getDb()
-  await setDoc(
-    doc(db, "chats", userId),
-    {
-      status: "closed",
-      closedAt: serverTimestamp(),
-      closedReason: "auto",
-      needsHuman: false,
-      updatedAt: serverTimestamp(),
-    },
-    { merge: true },
-  )
-  return true
-}
-
-/** User rates a closed chat (1–5 stars). Stored on the thread doc. */
-export const submitChatRating = async (userId: string, stars: number) => {
-  const db = getDb()
-  const value = Math.max(1, Math.min(5, Math.round(stars)))
-  await setDoc(
-    doc(db, "chats", userId),
-    { rating: value, ratedAt: serverTimestamp(), updatedAt: serverTimestamp() },
-    { merge: true },
-  )
-}
-
-/**
- * Start a new chat from a closed thread (item X): reopens the thread doc
- * AND archives the old conversation — threadStartedAt is set to now, so
- * every message of the closed thread is hidden from the user panel (the
- * admin inbox still shows them). The panel then greets fresh and the bot
- * answers from the live snapshot only, with no old-chat context. Also
- * clears the previous close + rating so the next close prompts for a
- * fresh rating. No messages are deleted.
+ * Start a fresh chat session (item X): archives the old conversation —
+ * threadStartedAt is set to now, so every message of the old session is
+ * hidden from the user panel (the admin inbox still shows them; no
+ * messages are deleted). The panel then greets fresh and the bot answers
+ * from the live snapshot only, with no old-chat context. Clears the
+ * previous close so the next admin close prompts for a fresh rating;
+ * the finished session's rating is preserved as lastRating for admin.
  */
 export const startNewChat = async (userId: string) => {
   const db = getDb()
+  const snap = await getDoc(doc(db, "chats", userId)).catch(() => null)
+  const prev: any = snap && (snap as any).exists ? (snap as any).data() : {}
   await setDoc(
     doc(db, "chats", userId),
     {
@@ -210,9 +186,60 @@ export const startNewChat = async (userId: string) => {
       needsHuman: false,
       rating: null,
       ratedAt: null,
+      ...(typeof prev.rating === "number"
+        ? { lastRating: prev.rating, lastRatedAt: prev.ratedAt || serverTimestamp() }
+        : {}),
       threadStartedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     },
+    { merge: true },
+  )
+}
+
+/**
+ * Session-expiry check — call when support opens. The session is over
+ * when (owner 2026-12-20):
+ *  - open thread, no message from either side for 12h+, or
+ *  - legacy auto-closed thread (pre-2026-12-20 24h auto-close), or
+ *  - admin-closed thread left unrated for 12h+ since the close.
+ * An expired session archives straight into a FRESH chat (startNewChat)
+ * — the user never sees the old conversation again and no rating is
+ * asked for an expired bot session. An admin-closed thread inside 12h
+ * stays closed so the star-rating prompt can show. Returns true when
+ * the session was just expired into a fresh chat.
+ */
+export const expireChatSessionIfStale = async (
+  userId: string,
+  thread: ChatThread | null,
+): Promise<boolean> => {
+  if (!thread) return false
+  if (isChatThreadClosed(thread)) {
+    if (thread.closedReason === "admin" && typeof thread.rating !== "number") {
+      const closedMs = getThreadLastActivityMs({ lastMessageAt: thread.closedAt })
+      if (closedMs !== null && Date.now() - closedMs <= CHAT_SESSION_EXPIRE_AFTER_MS) return false
+    }
+    await startNewChat(userId)
+    return true
+  }
+  const lastActivity = getThreadLastActivityMs(thread)
+  if (lastActivity === null) return false
+  // A just-started fresh session has an old lastMessageAt until the
+  // greeting lands — its threadStartedAt is the real activity stamp.
+  const startedMs = getThreadStartedAtMs(thread)
+  const effectiveActivity = Math.max(lastActivity, startedMs || 0)
+  if (Date.now() - effectiveActivity <= CHAT_SESSION_EXPIRE_AFTER_MS) return false
+  await startNewChat(userId)
+  return true
+}
+
+/** User rates an admin-closed chat (1–5 stars). Stored on the thread doc;
+ * the caller then starts a fresh chat, which preserves it as lastRating. */
+export const submitChatRating = async (userId: string, stars: number) => {
+  const db = getDb()
+  const value = Math.max(1, Math.min(5, Math.round(stars)))
+  await setDoc(
+    doc(db, "chats", userId),
+    { rating: value, ratedAt: serverTimestamp(), updatedAt: serverTimestamp() },
     { merge: true },
   )
 }
@@ -422,6 +449,8 @@ export const subscribeToChatThread = (userId: string, cb: (thread: ChatThread | 
         closedReason: data.closedReason === "admin" ? "admin" : data.closedReason === "auto" ? "auto" : undefined,
         rating: typeof data.rating === "number" ? data.rating : undefined,
         ratedAt: data.ratedAt || null,
+        lastRating: typeof data.lastRating === "number" ? data.lastRating : undefined,
+        lastRatedAt: data.lastRatedAt || null,
         threadStartedAt: data.threadStartedAt || null,
       })
     },
@@ -545,56 +574,34 @@ export const postUserMessageWithAssistantReply = async (
 }
 
 /**
- * Human handover (2026-12-04): the user asked for a live person. Posts
- * their request + the assistant's connecting message, flags the thread
- * (needsHuman) so the admin inbox shows it first, and pauses auto-replies
- * until the admin resolves it. Works under the live rules — the owner may
- * update their own chats doc, no rule change needed.
+ * Human handover: the user asked for a live person. Goes through
+ * POST /api/chat/request-human (server verifies the user's token) so
+ * the admin gets ONE email alert per handover session (owner
+ * 2026-12-20). The server posts the request + connecting messages,
+ * flags needsHuman (admin inbox shows it first) and pauses auto-replies
+ * until the admin resolves or closes. Already-waiting requests are
+ * no-ops server-side — no duplicate messages, no duplicate email.
  */
 export const requestHumanHandover = async (
   userId: string,
-  userName: string,
-  userEmail: string,
+  _userName: string,
+  _userEmail: string,
   language: string,
-  requestText: string,
-  connectingText: string,
+  _requestText: string,
+  _connectingText: string,
 ) => {
-  const db = getDb()
-  await addDoc(collection(db, "chatMessages"), {
-    chatId: userId,
-    userId,
-    sender: "user",
-    text: requestText,
-    createdAt: serverTimestamp(),
-    readByUser: true,
-    readByAdmin: false,
+  void userId
+  const auth = getFirebaseAuth()
+  const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null
+  if (!token) throw new Error("Sign-in required")
+  const res = await fetch("/api/chat/request-human", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ language }),
   })
-  await addDoc(collection(db, "chatMessages"), {
-    chatId: userId,
-    userId,
-    sender: "assistant",
-    text: connectingText,
-    createdAt: serverTimestamp(),
-    readByUser: false,
-    readByAdmin: true,
-  })
-  await setDoc(
-    doc(db, "chats", userId),
-    {
-      userId,
-      userName,
-      userEmail,
-      language,
-      needsHuman: true,
-      humanRequestedAt: serverTimestamp(),
-      lastMessage: connectingText.slice(0, 200),
-      lastMessageAt: serverTimestamp(),
-      unreadAdmin: increment(1),
-      unreadUser: 1,
-      updatedAt: serverTimestamp(),
-    },
-    { merge: true },
-  )
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data?.error || "Failed to request a live person")
+  return data
 }
 
 /** Admin hands the thread back to auto-replies (via the API route — the
@@ -719,6 +726,8 @@ export const subscribeToAllChats = (cb: (threads: ChatThread[]) => void) => {
           closedReason: data.closedReason === "admin" ? ("admin" as const) : data.closedReason === "auto" ? ("auto" as const) : undefined,
           rating: typeof data.rating === "number" ? data.rating : undefined,
           ratedAt: data.ratedAt || null,
+          lastRating: typeof data.lastRating === "number" ? data.lastRating : undefined,
+          lastRatedAt: data.lastRatedAt || null,
         }
       }),
     )

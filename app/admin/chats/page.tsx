@@ -179,9 +179,9 @@ export default function AdminChatsPage() {
                     <span className="flex shrink-0 items-center gap-1.5">
                       {t.needsHuman ? <AdminStatusPill status="failed" label="Needs human" /> : null}
                       {isChatThreadClosed(t) ? <AdminStatusPill status="closed" label="Closed" /> : null}
-                      {typeof t.rating === "number" ? (
+                      {typeof (t.rating ?? t.lastRating) === "number" ? (
                         <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-500 hover:to-orange-500">
-                          <Star className="mr-1 h-3 w-3 fill-white" /> {t.rating}/5
+                          <Star className="mr-1 h-3 w-3 fill-white" /> {t.rating ?? t.lastRating}/5
                         </Badge>
                       ) : null}
                       {t.unreadAdmin ? (
@@ -213,12 +213,12 @@ export default function AdminChatsPage() {
                   {isChatThreadClosed(selected) ? (
                     <AdminStatusPill
                       status="closed"
-                      label={`Closed${selected.closedReason ? ` (${selected.closedReason === "admin" ? "by admin" : "24h inactivity"})` : ""}`}
+                      label={`Closed${selected.closedReason ? ` (${selected.closedReason === "admin" ? "by admin" : "12h inactivity"})` : ""}`}
                     />
                   ) : null}
-                  {typeof selected.rating === "number" ? (
+                  {typeof (selected.rating ?? selected.lastRating) === "number" ? (
                     <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-500 hover:to-orange-500">
-                      <Star className="mr-1 h-3 w-3 fill-white" /> Rated {selected.rating}/5
+                      <Star className="mr-1 h-3 w-3 fill-white" /> Rated {selected.rating ?? selected.lastRating}/5
                     </Badge>
                   ) : null}
                 </CardTitle>
