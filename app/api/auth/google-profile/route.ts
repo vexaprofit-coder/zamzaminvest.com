@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
       const data = existing.data() || {}
       if (data.accountStatus === "suspended" || data.isBanned === true) {
         return NextResponse.json(
-          { error: "Your account has been suspended. Please contact support." },
+          { error: "Your account has been banned or suspended. Please email support@zamzaminvest.com to appeal." },
           { status: 403 },
         )
       }

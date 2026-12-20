@@ -18,6 +18,9 @@
 export const ZAMZAM_LOGO_URL = "https://zamzaminvest.com/zamzam-logo.webp"
 export const ZAMZAM_SITE_URL = "https://zamzaminvest.com"
 export const ZAMZAM_FROM = "Zamzam Invest <noreply@zamzaminvest.com>"
+/** Public support inbox (already the reply-to on password-reset mail).
+ *  Sender stays noreply@; replies land here. */
+export const ZAMZAM_SUPPORT_EMAIL = "support@zamzaminvest.com"
 
 export type EmailLang = "en" | "ar" | "ur"
 
@@ -812,6 +815,83 @@ export const announcementEmail = (input: { name: string; title: string; body: st
 }
 
 // ---------------------------------------------------------------------------
+// Account banned / unbanned (owner request 2026-12-20: banned user cannot
+// open support chat, so the email + login message must carry the support
+// address). Trilingual, reason shown when the admin gave one.
+// ---------------------------------------------------------------------------
+const BAN_COPY: Record<EmailLang, { subject: string; heading: string; body: string; reasonLabel: string; appeal: string }> = {
+  en: {
+    subject: "Your Zamzam Invest account has been banned",
+    heading: "Your account has been banned",
+    body: "Your Zamzam Invest account has been banned by our team, so you can no longer log in.",
+    reasonLabel: "Reason",
+    appeal: `If you believe this is a mistake, or you want to explain your side, email us at ${ZAMZAM_SUPPORT_EMAIL} from this email address and we will review your case.`,
+  },
+  ur: {
+    subject: "آپ کا زمزم انویسٹ اکاؤنٹ بند کر دیا گیا ہے",
+    heading: "آپ کا اکاؤنٹ بند کر دیا گیا ہے",
+    body: "ہماری ٹیم نے آپ کا زمزم انویسٹ اکاؤنٹ بند کر دیا ہے، اس لیے اب آپ لاگ ان نہیں کر سکتے۔",
+    reasonLabel: "وجہ",
+    appeal: `اگر آپ سمجھتے ہیں کہ یہ غلطی ہے، یا آپ اپنی بات بتانا چاہتے ہیں، تو اسی ای میل سے ${ZAMZAM_SUPPORT_EMAIL} پر ہمیں لکھیں، ہم آپ کا معاملہ دوبارہ دیکھیں گے۔`,
+  },
+  ar: {
+    subject: "تم حظر حسابك في زمزم إنفست",
+    heading: "تم حظر حسابك",
+    body: "قام فريقنا بحظر حسابك في زمزم إنفست، لذلك لم يعد بإمكانك تسجيل الدخول.",
+    reasonLabel: "السبب",
+    appeal: `إذا كنت تعتقد أن هذا خطأ، أو تريد شرح موقفك، راسلنا من هذا البريد على ${ZAMZAM_SUPPORT_EMAIL} وسنراجع حالتك.`,
+  },
+}
+
+export const accountBannedEmail = (input: { name: string; reason?: string; lang?: EmailLang }): BuiltEmail => {
+  const lang = input.lang || "en"
+  const c = BAN_COPY[lang]
+  const reason = (input.reason || "").trim()
+  return baseLayout({
+    lang,
+    title: c.subject,
+    preheader: c.body,
+    heading: c.heading,
+    bodyHtml: `${p(GREETINGS[lang](input.name))}${p(c.body)}${reason ? detailsTable([[c.reasonLabel, esc(reason)]]) : ""}${p(c.appeal)}${signoff(lang)}`,
+    bodyText: `${GREETINGS[lang](input.name)}\n\n${c.body}${reason ? `\n\n${c.reasonLabel}: ${reason}` : ""}\n\n${c.appeal}\n\n${SIGNOFFS[lang]}`,
+  })
+}
+
+const UNBAN_COPY: Record<EmailLang, { subject: string; heading: string; body: string; cta: string }> = {
+  en: {
+    subject: "Your Zamzam Invest account is active again",
+    heading: "Your account is active again",
+    body: "Good news: the ban on your Zamzam Invest account has been removed. You can log in again as normal.",
+    cta: "Log in",
+  },
+  ur: {
+    subject: "آپ کا زمزم انویسٹ اکاؤنٹ دوبارہ فعال ہو گیا ہے",
+    heading: "آپ کا اکاؤنٹ دوبارہ فعال ہو گیا ہے",
+    body: "اچھی خبر: آپ کے زمزم انویسٹ اکاؤنٹ سے پابندی ہٹا دی گئی ہے۔ اب آپ معمول کے مطابق دوبارہ لاگ ان کر سکتے ہیں۔",
+    cta: "لاگ ان کریں",
+  },
+  ar: {
+    subject: "حسابك في زمزم إنفست نشط من جديد",
+    heading: "حسابك نشط من جديد",
+    body: "خبر سار: تم رفع الحظر عن حسابك في زمزم إنفست. يمكنك الآن تسجيل الدخول من جديد كالمعتاد.",
+    cta: "تسجيل الدخول",
+  },
+}
+
+export const accountUnbannedEmail = (input: { name: string; lang?: EmailLang }): BuiltEmail => {
+  const lang = input.lang || "en"
+  const c = UNBAN_COPY[lang]
+  return baseLayout({
+    lang,
+    title: c.subject,
+    preheader: c.body,
+    heading: c.heading,
+    bodyHtml: `${p(GREETINGS[lang](input.name))}${p(c.body)}<p style="text-align:center;">${button(`${ZAMZAM_SITE_URL}/login`, c.cta)}</p>${signoff(lang)}`,
+    bodyText: `${GREETINGS[lang](input.name)}\n\n${c.body}\n\n${ZAMZAM_SITE_URL}/login\n\n${SIGNOFFS[lang]}`,
+  })
+}
+
+// ---------------------------------------------------------------------------
 // Registry for the admin template picker (id → label + kind)
 // ---------------------------------------------------------------------------
 export const ZAMZAM_EMAIL_TEMPLATES: Array<{
@@ -840,4 +920,6 @@ export const ZAMZAM_EMAIL_TEMPLATES: Array<{
   { id: "capital_unlocked", label: "Day-60 capital unlocked", kind: "transactional", description: "Cycle complete + reinvest invitation." },
   { id: "admin_chat_reply", label: "Admin chat reply", kind: "transactional", description: "Admin replied in the assistant chat." },
   { id: "announcement", label: "Announcement (marketing)", kind: "marketing", description: "Admin broadcast with unsubscribe note." },
+  { id: "account_banned", label: "Account banned", kind: "transactional", description: "Ban notice with reason + support email. Trilingual." },
+  { id: "account_unbanned", label: "Account unbanned", kind: "transactional", description: "Ban removed, can log in again. Trilingual." },
 ]

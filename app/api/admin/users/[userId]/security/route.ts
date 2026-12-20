@@ -17,6 +17,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { logAdminAction, verifyAdmin } from "@/lib/admin-api-auth"
+import { sendAccountBanEmail } from "@/lib/account-status-email"
 
 export const runtime = "nodejs"
 
@@ -46,7 +47,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
     if (!userSnap.exists) {
       return NextResponse.json({ error: "User not found." }, { status: 404 })
     }
-    const targetEmail = String((userSnap.data() || {}).email || "")
+    const userData = userSnap.data() || {}
+    const targetEmail = String(userData.email || "")
 
     if (action === "force-password-reset") {
       // Logged only — the reset mail itself is sent by the profile page
@@ -78,6 +80,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ us
 
     await userRef.update(updates)
     await logAdminAction(db, { action, adminId, adminEmail, targetUserId: userId, targetEmail, reason })
+    // Ban/unban notice to the user, only on an actual state change.
+    if (action === "ban" && userData.isBanned !== true) {
+      await sendAccountBanEmail({ userData, banned: true, reason })
+    } else if (action === "unban" && userData.isBanned === true) {
+      await sendAccountBanEmail({ userData, banned: false })
+    }
     return NextResponse.json({ ok: true })
   } catch (error: any) {
     const status = error?.message === "Unauthorized" ? 403 : 500

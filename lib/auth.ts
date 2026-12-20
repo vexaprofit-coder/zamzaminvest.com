@@ -212,10 +212,16 @@ export const login = async (email: string, password: string): Promise<{ user: Us
       if (userDoc.exists()) {
         userData = userDoc.data()
 
-        // Just check if account is suspended
+        if (userData.isBanned === true || userData.accountStatus === "banned") {
+          await signOutUser()
+          const banReason = String(userData.banReason || userData.bannedReason || "").trim()
+          throw new Error(
+            `Your account has been banned.${banReason ? ` Reason: ${banReason}.` : ""} Please email support@zamzaminvest.com to appeal.`,
+          )
+        }
         if (userData.accountStatus === "suspended") {
           await signOutUser()
-          throw new Error("Your account has been suspended. Please contact support.")
+          throw new Error("Your account has been suspended. Please email support@zamzaminvest.com for help.")
         }
 
         if (userData.role === "admin") {
@@ -301,7 +307,7 @@ export const login = async (email: string, password: string): Promise<{ user: Us
     } else if (error.code === "auth/too-many-requests") {
       throw new Error("Too many failed login attempts. Please try again later.")
     } else if (error.code === "auth/user-disabled") {
-      throw new Error("This account has been disabled. Please contact support.")
+      throw new Error("This account has been disabled. Please email support@zamzaminvest.com for help.")
     } else if (error.code === "auth/network-request-failed") {
       throw new Error("Network error. Please check your internet connection and try again.")
     } else {
@@ -394,7 +400,7 @@ export const initiateAdminLogin = async (
     const userData = userDoc.data()
     if (userData.accountStatus === "suspended") {
       await signOutUser()
-      throw new Error("Your account has been suspended. Please contact support.")
+      throw new Error("Your account has been suspended. Please email support@zamzaminvest.com for help.")
     }
     if (userData.role !== "admin") {
       await signOutUser()
@@ -417,7 +423,7 @@ export const initiateAdminLogin = async (
     } else if (error.code === "auth/too-many-requests") {
       throw new Error("Too many failed login attempts. Please try again later.")
     } else if (error.code === "auth/user-disabled") {
-      throw new Error("This account has been disabled. Please contact support.")
+      throw new Error("This account has been disabled. Please email support@zamzaminvest.com for help.")
     } else if (error.code === "auth/network-request-failed") {
       throw new Error("Network error. Please check your internet connection and try again.")
     } else {

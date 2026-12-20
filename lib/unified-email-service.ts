@@ -110,6 +110,8 @@ export const sendEmailViaResend = async (emailData: EmailTemplate): Promise<void
 
     const { data, error } = await resend.emails.send({
       from: from,
+      // Replies go to the support inbox, not the noreply sender.
+      replyTo: "support@zamzaminvest.com",
       to: emailData.to,
       subject: emailData.subject,
       html: emailData.html,

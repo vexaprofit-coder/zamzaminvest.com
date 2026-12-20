@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
+import { sendAccountBanEmail } from "@/lib/account-status-email"
 
 export const runtime = "nodejs"
 
@@ -198,6 +199,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     if (Object.keys(authUpdate).length > 0 && authTargetUid) {
       await auth.updateUser(authTargetUid, authUpdate)
+    }
+
+    // Ban/unban notice to the user, only on an actual state change.
+    if ("isBanned" in body && Boolean(body.isBanned) !== (existingUserData.isBanned === true)) {
+      await sendAccountBanEmail({
+        userData: existingUserData,
+        banned: Boolean(body.isBanned),
+        reason: normalizeText(body.bannedReason),
+      })
     }
 
     const updatedSnap = await userRef.get()
