@@ -133,8 +133,8 @@ export default function AdminLoginPage() {
           navigatingRef.current = true
           router.replace("/admin/settings")
         }
-      } catch {
-        setError("Could not check PIN status. Please sign in again.")
+      } catch (err: any) {
+        setError(err?.message?.includes("ADMIN_EMAILS") ? err.message : "Could not check PIN status. Please sign in again.")
       }
     })()
   }, [loading, user, router])
@@ -160,9 +160,11 @@ export default function AdminLoginPage() {
       let status: { hasPin: boolean; lockedUntil: string | null }
       try {
         status = await getAdminPinStatus()
-      } catch {
+      } catch (err: any) {
         await cancelAdminLoginGate()
-        throw new Error("Could not check PIN status. Please try again.")
+        throw new Error(
+          err?.message?.includes("ADMIN_EMAILS") ? err.message : "Could not check PIN status. Please try again.",
+        )
       }
 
       if (!status.hasPin) {

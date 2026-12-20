@@ -42,7 +42,10 @@ export const verifyAdmin = async (request: NextRequest) => {
   const allowlist = parseAllowlist(process.env.ADMIN_EMAILS)
   const email = (decoded.email || "").toLowerCase()
   if (allowlist.length > 0 && !allowlist.includes(email)) {
-    throw new Error("Unauthorized")
+    // Distinct message so admin-login can tell the owner exactly why:
+    // the account has role "admin" but its email is missing from the
+    // ADMIN_EMAILS env allowlist in Vercel.
+    throw new Error("Admin email is not in the ADMIN_EMAILS allowlist")
   }
 
   return { adminId: decoded.uid, adminEmail: decoded.email || "", db, auth }

@@ -25,7 +25,15 @@ export async function GET(request: NextRequest) {
     }
     return NextResponse.json({ hasPin: typeof data.pinHash === "string" && data.pinHash.length > 0, lockedUntil })
   } catch (error: any) {
-    const status = error?.message === "Unauthorized" ? 403 : 500
+    const message = String(error?.message || "")
+    console.error("[PIN_STATUS]", message)
+    if (message.includes("ADMIN_EMAILS allowlist")) {
+      return NextResponse.json(
+        { error: "This admin email is not in the ADMIN_EMAILS list in Vercel. Add it there and redeploy." },
+        { status: 403 },
+      )
+    }
+    const status = message === "Unauthorized" ? 403 : 500
     return NextResponse.json({ error: "Failed to check PIN status" }, { status })
   }
 }
