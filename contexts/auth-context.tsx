@@ -6,6 +6,7 @@ import { login, initiateLogin, completeLogin, register, logout, activateAccount,
 import type { User } from "@/lib/auth"
 import { useRouter } from "next/navigation"
 import { useFirebase } from "@/components/firebase-provider"
+import { resolveUserPhotoURL } from "@/lib/avatar"
 
 interface AuthContextProps {
   user: User | null
@@ -201,7 +202,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                   uid: firebaseUser.uid,
                   email: firebaseUser.email || "",
                   displayName: firebaseUser.displayName,
-                  photoURL: userData.photoURL || userData.profilePicture || firebaseUser.photoURL || null,
+                  photoURL: resolveUserPhotoURL(userData, firebaseUser.photoURL),
                   role: userData.role || "user",
                   emailVerified: userData.emailVerified || firebaseUser.emailVerified,
                   isActive: userData.isActive,
@@ -371,7 +372,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         uid: firebaseUser.uid,
         email: firebaseUser.email || "",
         displayName: userData.displayName || firebaseUser.displayName,
-        photoURL: userData.photoURL || userData.profilePicture || firebaseUser.photoURL || null,
+        photoURL: resolveUserPhotoURL(userData, firebaseUser.photoURL),
         role: userData.role || "user",
         emailVerified: userData.emailVerified || firebaseUser.emailVerified,
         isActive: userData.isActive,

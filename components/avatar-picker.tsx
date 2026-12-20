@@ -24,8 +24,11 @@ import { PRESET_AVATARS, resolveAvatarSrc, type AvatarGender } from "@/lib/avata
  * profile. Storage rules already let a user manage their own files.
  *
  * Preset avatar: the preset id is stored as `avatar` on users/{uid}
- * (owner writes are allowed by the Firestore rules). The uploaded photo
- * always takes precedence over the preset — see lib/avatar.ts.
+ * (owner writes are allowed by the Firestore rules). Picking a preset
+ * also clears every photo copy (same three places as Remove below) —
+ * otherwise resolveAvatarSrc keeps showing the photo, which is exactly
+ * what happened to Google users: "Avatar updated" toast, Gmail photo
+ * still everywhere. Uploading a photo afterwards wins again.
  *
  * REMOVE ROOT CAUSE (audit 2026-12-04, fixed 2026-12-04): the photo URL
  * lives in THREE places — users/{uid}.photoURL, users/{uid}.profilePicture,
@@ -132,6 +135,32 @@ const deleteStoredPhoto = async (userId: string, currentUrl: string | null) => {
   await Promise.all(deletes)
 }
 
+/**
+ * Clear the Firebase Auth profile photo. updateProfile(user,
+ * { photoURL: null }) does NOT clear it — the SDK sends photoUrl: null
+ * and Identity Toolkit ignores a null scalar, so the old URL survives.
+ * The documented delete path is accounts:update with
+ * deleteAttribute: ["PHOTO_URL"]; empty string is the fallback.
+ */
+const clearAuthPhoto = async () => {
+  const auth = getFirebaseAuth()
+  const currentUser = auth?.currentUser
+  if (!currentUser) throw new Error("Not signed in")
+  const idToken = await currentUser.getIdToken()
+  const res = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:update?key=${firebaseConfig.apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken, deleteAttribute: ["PHOTO_URL"], returnSecureToken: true }),
+    },
+  )
+  if (!res.ok) {
+    await updateProfile(currentUser, { photoURL: "" })
+  }
+  await currentUser.reload()
+}
+
 export function AvatarPicker({ userId, photoURL, avatar, displayName, onPhotoChange, onAvatarChange }: AvatarPickerProps) {
   const { t } = useZamzamLanguage()
   const { toast } = useToast()
@@ -194,31 +223,8 @@ export function AvatarPicker({ userId, photoURL, avatar, displayName, onPhotoCha
   const handleRemovePhoto = async () => {
     setRemoving(true)
     try {
-      const auth = getFirebaseAuth()
-      const currentUser = auth?.currentUser
-      if (!currentUser) throw new Error("Not signed in")
-
-      // 1) Clear the Firebase Auth profile photo FIRST. updateProfile(user,
-      // { photoURL: null }) does NOT clear it — the SDK sends photoUrl:
-      // null and Identity Toolkit ignores a null scalar, so the old URL
-      // survived and the photo returned on reload. The documented delete
-      // path is accounts:update with deleteAttribute: ["PHOTO_URL"].
-      const idToken = await currentUser.getIdToken()
-      const res = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:update?key=${firebaseConfig.apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken, deleteAttribute: ["PHOTO_URL"], returnSecureToken: true }),
-        },
-      )
-      if (!res.ok) {
-        // Fallback: an empty string resets a profile field (null leaves it
-        // unchanged). Either way the local user is reloaded below, so a
-        // stored "" still reads as "no photo" in the app.
-        await updateProfile(currentUser, { photoURL: "" })
-      }
-      await currentUser.reload()
+      // 1) Clear the Firebase Auth profile photo FIRST (see clearAuthPhoto).
+      await clearAuthPhoto()
 
       // 2) Delete the doc fields the UI reads (deleteField, not "" — the
       // fields are gone, not empty). Both are in the rules allowlist for
@@ -251,13 +257,33 @@ export function AvatarPicker({ userId, photoURL, avatar, displayName, onPhotoCha
   }
 
   const handleSelectAvatar = async (id: string) => {
-    if (id === avatar) return
+    // No early return when a photo is still set: users who picked this
+    // same avatar before the fix have avatar=id AND a photo overriding
+    // it — re-tapping must clear the photo so the avatar finally shows.
+    if (id === avatar && !previewPhoto) return
     setSavingAvatar(id)
     try {
       const db = getFirebaseFirestore()
       if (!db) throw new Error("Firestore not available")
-      await updateDoc(doc(db, "users", userId), { avatar: id, updatedAt: serverTimestamp() })
+      // Clear every photo copy, same as Remove: Auth profile first, then
+      // the doc fields in the same write that saves the preset, then the
+      // stored file (best effort). Without this the Gmail/uploaded photo
+      // keeps winning in resolveAvatarSrc and the avatar never appears.
+      await clearAuthPhoto()
+      await updateDoc(doc(db, "users", userId), {
+        avatar: id,
+        photoURL: deleteField(),
+        profilePicture: deleteField(),
+        updatedAt: serverTimestamp(),
+      })
+      await deleteStoredPhoto(userId, previewPhoto).catch((error) =>
+        console.warn("Could not delete stored profile photo:", error),
+      )
+      setPreviewPhoto(null)
       onAvatarChange(id)
+      // Refresh the signed-in user so header/sidebar/settings drop the
+      // old photoURL immediately instead of on next login.
+      onPhotoChange()
       toast({ title: t.user.avatarSaved })
     } catch (error) {
       console.error("Error saving avatar:", error)

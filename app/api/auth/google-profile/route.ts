@@ -42,6 +42,7 @@ const publicUser = (id: string, data: Record<string, any>) => ({
   email: data.email || "",
   displayName: data.displayName || null,
   photoURL: data.photoURL || data.profilePicture || null,
+  avatar: data.avatar || null,
   role: data.role || "user",
   emailVerified: true,
   isActive: data.isActive !== false,
@@ -109,12 +110,15 @@ export async function POST(request: NextRequest) {
         )
       }
       // Reuse the profile as-is; only record the Google provider, the
-      // now-verified email, and fill a missing photo/name.
+      // now-verified email, and fill a missing photo/name. Never refill
+      // the Gmail photo when a preset avatar is chosen — picking an
+      // avatar clears the photo on purpose, and refilling it here made
+      // the Gmail photo override the avatar on every Google login.
       await userRef.set(
         {
           authProviders: FieldValue.arrayUnion("google.com"),
           emailVerified: true,
-          ...(data.photoURL || !photoURL ? {} : { photoURL }),
+          ...(data.photoURL || data.profilePicture || data.avatar || !photoURL ? {} : { photoURL }),
           ...(data.displayName ? {} : { displayName }),
           lastLoginAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),

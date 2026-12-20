@@ -11,6 +11,7 @@ import {
 import { deleteDoc, doc, setDoc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore"
 import { generateAndSendEmailOtp } from "./otp-service"
 import { getDeviceIdHash, isTrustedDevice } from "./device-trust"
+import { resolveUserPhotoURL } from "./avatar"
 
 // ---------------------------------------------------------------------------
 // OTP gate + 48h trusted-device OTP window
@@ -235,7 +236,7 @@ export const login = async (email: string, password: string): Promise<{ user: Us
       uid: firebaseUser.uid,
       email: firebaseUser.email || "",
       displayName: firebaseUser.displayName,
-      photoURL: userData?.photoURL || userData?.profilePicture || firebaseUser.photoURL || null,
+      photoURL: resolveUserPhotoURL(userData, firebaseUser.photoURL),
       role: userData?.role || "user",
       emailVerified: userData?.emailVerified !== false, // Default to true
       isActive: userData?.isActive !== false, // Default to true
@@ -969,7 +970,7 @@ export const loginWithGoogle = async (
         uid: u.id,
         email: u.email || firebaseUser.email || "",
         displayName: u.displayName || firebaseUser.displayName,
-        photoURL: u.photoURL || firebaseUser.photoURL || null,
+        photoURL: resolveUserPhotoURL(u, firebaseUser.photoURL),
         role: u.role || "user",
         emailVerified: true,
         isActive: u.isActive !== false,
