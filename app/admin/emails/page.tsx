@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/components/ui/use-toast"
 import { ADMIN_ACCENTS, AdminPageHeader, AdminStatCard, AdminStatusPill } from "@/components/admin/admin-ui"
+import { AdminInbox } from "@/components/admin/admin-inbox"
 import { getFirebaseAuth } from "@/lib/firebase"
 import { useAuth } from "@/contexts/auth-context"
 import {
@@ -431,6 +432,8 @@ export default function AdminEmailsPage() {
           </>
         )}
       />
+
+      <AdminInbox />
 
       <div className="adm-stagger grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {PRESET_OPTIONS.map((preset, index) => {
