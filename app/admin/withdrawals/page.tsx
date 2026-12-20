@@ -460,7 +460,7 @@ export default function WithdrawalsPage() {
       <AdminPageHeader
         eyebrow="Admin Desk"
         title="💰 Withdrawal Management"
-        description="Manage USDT (TRC20) withdrawals with enhanced security and automation ✨"
+        description="Process withdrawal requests."
         accent="fuchsia"
         actions={(
           <>

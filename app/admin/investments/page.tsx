@@ -10,7 +10,6 @@ import { getFirebaseFirestore } from "@/lib/firebase"
 import { getUserDirectory, type UserDirectoryEntry } from "@/lib/firestore-service"
 import { formatCurrency, formatDate, toNumber } from "@/lib/formatting"
 import { calculateZamzamProfit, ZAMZAM_DURATION_DAYS } from "@/lib/zamzam-investment-data"
-import { ZAMZAM_RISK_WARNING } from "@/lib/zamzam-config"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -169,9 +168,8 @@ export default function AdminInvestmentsPage() {
   return (
     <div className="adm-page space-y-6">
       <AdminPageHeader
-        eyebrow="Portfolio Monitor"
         title="Investment management"
-        description="Track pooled-plan positions, day X/60 progress, and daily profit credits across user accounts. One plan only: 100–1,000,000 USDT, fixed 60 days, 60–120% expected / target total return by tier."
+        description="All user investments, day X/60 progress."
         accent="violet"
         actions={
           <Button
@@ -185,9 +183,6 @@ export default function AdminInvestmentsPage() {
           </Button>
         }
       />
-      <Card className="rounded-3xl border-2 border-amber-300/80 bg-amber-500/10 shadow-none backdrop-blur dark:border-amber-500/40">
-        <CardContent className="pt-4 text-sm font-medium text-amber-900 dark:text-amber-100">{ZAMZAM_RISK_WARNING.en}</CardContent>
-      </Card>
       <div className="adm-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {(
           [

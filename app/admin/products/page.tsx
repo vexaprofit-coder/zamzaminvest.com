@@ -20,7 +20,6 @@ import {
   ZAMZAM_DURATION_DAYS,
   calculateZamzamProfit,
 } from "@/lib/zamzam-investment-data"
-import { ZAMZAM_RISK_WARNING } from "@/lib/zamzam-config"
 
 /**
  * Products admin — POOLED PLAN ONLY (Zamzam Invest, locked 2026-12-01).
@@ -156,7 +155,7 @@ export default function AdminProductsPage() {
     <div className="adm-page space-y-6">
       <AdminPageHeader
         title="Pooled Plan"
-        description="The single Zamzam Invest plan. Investors invest once overall — no per-project picker, no duration picker."
+        description="Edit plan limits."
         accent="amber"
         actions={(
           <>
@@ -169,10 +168,6 @@ export default function AdminProductsPage() {
         )}
       />
 
-      <Card className="rounded-3xl border-2 border-amber-400/60 bg-amber-500/10 shadow-none dark:border-amber-500/40">
-        <CardContent className="pt-4 text-sm font-medium text-amber-900 dark:text-amber-200">{ZAMZAM_RISK_WARNING.en}</CardContent>
-      </Card>
-
       <div className="adm-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <AdminStatCard label="Min amount (USDT)" value={form.minAmount} icon={Coins} accent="amber" hint={`Lower bound: ${ZAMZAM_MIN_INVEST} USDT.`} />
         <AdminStatCard label="Max amount (USDT)" value={form.maxAmount} icon={Wallet} accent="rose" hint={`Upper bound: ${ZAMZAM_MAX_INVEST.toLocaleString()} USDT.`} />
@@ -184,8 +179,7 @@ export default function AdminProductsPage() {
         <CardHeader>
           <CardTitle className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">{ZAMZAM_POOLED_PLAN.name}</CardTitle>
           <CardDescription>
-            Fixed 60 days · 60–120% expected / target total return by tier · daily profit = amount × tier rate / 60 · capital locked 60 days,
-            capital back day 60. Example: $1,000 → ${example.dailyProfit.toFixed(2)}/day, ${example.totalProfit.toFixed(2)} total.
+            Fixed 60 days. Example: $1,000 → ${example.dailyProfit.toFixed(2)}/day, ${example.totalProfit.toFixed(2)} total.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

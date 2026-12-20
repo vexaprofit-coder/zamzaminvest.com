@@ -151,7 +151,7 @@ export default function AdminReferralsPage() {
       <AdminPageHeader
         eyebrow="Growth Monitor"
         title="Referral activity"
-        description="Watch direct signups, package conversion, and bonus payouts in real time. Referral rates LOCKED 2026-12-01: % of the referred user's PROFIT, credited daily — Level 1 = 5%, Level 2 = 2%, Level 3 = 1%. The old first-deposit bonus and monthly salaries stay disabled."
+        description="Referral signups and earnings (5% / 2% / 1% of profit)."
         accent="fuchsia"
         actions={
           <>

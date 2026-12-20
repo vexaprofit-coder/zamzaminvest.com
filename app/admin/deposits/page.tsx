@@ -248,7 +248,7 @@ export default function AdminDepositsPage() {
       <AdminPageHeader
         eyebrow="Admin Desk"
         title="Deposit management"
-        description="Review USDT (TRC20) wallet top-ups, inspect payment proof, and keep every approval decision documented. Deposits go to the Zamzam TRC20 wallet from lib/zamzam-config.ts (env NEXT_PUBLIC_ZAMZAM_TRC20_WALLET when set)."
+        description="Approve or reject deposit requests."
         accent="emerald"
         actions={
           <>

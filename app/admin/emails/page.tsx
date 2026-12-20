@@ -413,7 +413,7 @@ export default function AdminEmailsPage() {
     <div className="adm-page space-y-6">
       <AdminPageHeader
         title="Email Campaigns"
-        description="Select real users from Firestore, auto-sync their emails, choose a polished template, and send a Zamzam Invest comeback campaign."
+        description="Send an email campaign to users."
         accent="rose"
         actions={(
           <>

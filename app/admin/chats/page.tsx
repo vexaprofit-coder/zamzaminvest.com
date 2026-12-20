@@ -142,7 +142,7 @@ export default function AdminChatsPage() {
       <AdminPageHeader
         eyebrow="Support"
         title="Chats — Investment Assistant"
-        description="Every user's assistant thread, with their live investment summary beside it. Your replies appear in the user's chat and notify them."
+        description="Reply to users waiting for a human."
         accent="cyan"
       />
       <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
