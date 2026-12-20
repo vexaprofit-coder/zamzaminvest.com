@@ -27,7 +27,13 @@
 
 export const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyCuWSgtHqI0L7Azg9DM28QZq7_ExnaDxOM",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "vexa-a7d64.firebaseapp.com",
+  // Custom auth domain (2026-12-20): Google sign-in shows
+  // www.zamzaminvest.com instead of vexa-a7d64.firebaseapp.com.
+  // Requires the /__/auth rewrite in next.config.mjs proxying to the
+  // Firebase handler, and www.zamzaminvest.com in Firebase authorized
+  // domains (already added). If NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN is set
+  // in Vercel it overrides this default and must also be updated.
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "www.zamzaminvest.com",
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "vexa-a7d64",
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "vexa-a7d64.firebasestorage.app",
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "961727309157",

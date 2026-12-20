@@ -29,6 +29,18 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // Custom Firebase auth domain (2026-12-20): proxy the Firebase auth
+  // handler through our own domain so Google sign-in shows
+  // www.zamzaminvest.com instead of vexa-a7d64.firebaseapp.com.
+  // Pairs with authDomain in lib/firebase-config.ts.
+  async rewrites() {
+    return [
+      {
+        source: "/__/auth/:path*",
+        destination: "https://vexa-a7d64.firebaseapp.com/__/auth/:path*",
+      },
+    ]
+  },
   async headers() {
     return [
       {
