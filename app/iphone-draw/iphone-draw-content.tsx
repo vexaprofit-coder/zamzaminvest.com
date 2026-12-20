@@ -174,9 +174,9 @@ export function IphoneDrawContent() {
               <Image
                 src="/images/iphone-17-pro-max.webp"
                 alt="iPhone 17 Pro Max"
-                width={768}
-                height={768}
-                className="aspect-square h-auto w-full rounded-2xl object-cover"
+                width={721}
+                height={721}
+                className="aspect-square h-auto w-full rounded-2xl bg-white object-contain"
                 priority
               />
               <figcaption className="mt-2 text-center text-xs font-semibold text-white/80">4× iPhone 17 Pro Max</figcaption>
@@ -189,7 +189,7 @@ export function IphoneDrawContent() {
                 alt="iPhone 18 Pro Max colours"
                 width={447}
                 height={447}
-                className="aspect-square h-auto w-full rounded-2xl object-cover"
+                className="aspect-square h-auto w-full rounded-2xl bg-white object-contain"
               />
               <figcaption className="mt-2 text-center text-xs font-semibold text-white/80">4× iPhone 18 Pro Max</figcaption>
             </figure>

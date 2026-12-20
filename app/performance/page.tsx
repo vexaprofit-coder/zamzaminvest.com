@@ -150,7 +150,7 @@ export default function PerformancePage() {
                     alt="iPhone 17 Pro Max"
                     width={160}
                     height={160}
-                    className="aspect-[4/3] h-auto w-full rounded-2xl object-cover"
+                    className="aspect-square h-auto w-full rounded-2xl bg-white object-contain"
                   />
                   {/* Plain img: owner photo embedded as data URI until binary upload. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -159,7 +159,7 @@ export default function PerformancePage() {
                     alt="iPhone 18 Pro Max colours"
                     width={447}
                     height={447}
-                    className="aspect-[4/3] h-auto w-full rounded-2xl object-cover"
+                    className="aspect-square h-auto w-full rounded-2xl bg-white object-contain"
                   />
                 </div>
                 <div className="min-w-0 flex-1">

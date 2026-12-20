@@ -102,7 +102,7 @@ export function IphoneDrawPromo() {
                 alt="iPhone 17 Pro Max"
                 width={640}
                 height={640}
-                className="aspect-square h-auto w-full rounded-2xl object-cover"
+                className="aspect-square h-auto w-full rounded-2xl bg-white object-contain"
                 priority={false}
               />
               <figcaption className="mt-2 text-center text-xs font-semibold text-white/80">4× iPhone 17 Pro Max</figcaption>
@@ -115,7 +115,7 @@ export function IphoneDrawPromo() {
                 alt="iPhone 18 Pro Max colours"
                 width={447}
                 height={447}
-                className="aspect-square h-auto w-full rounded-2xl object-cover"
+                className="aspect-square h-auto w-full rounded-2xl bg-white object-contain"
               />
               <figcaption className="mt-2 text-center text-xs font-semibold text-white/80">4× iPhone 18 Pro Max</figcaption>
             </figure>
