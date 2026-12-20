@@ -204,7 +204,7 @@ function LoginContent() {
   // renders immediately. The redirect-if-signed-in effect above still
   // waits for auth to resolve, so no dashboard flash.
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-10">
+    <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-6 sm:py-10">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full">
         <div className="mb-6 flex justify-center">
           <ZamzamLogo size="md" showText={true} />
@@ -214,7 +214,7 @@ function LoginContent() {
             <AlertDescription>{t.auth.resetSuccess}</AlertDescription>
           </Alert>
         ) : null}
-        <Card className="border border-border/70 bg-card/85 shadow-xl">
+        <Card className="rounded-3xl border border-border/70 bg-card/85 shadow-xl">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-bold">{t.auth.welcomeBack}</CardTitle>
             <CardDescription>{t.auth.loginSubtitle}</CardDescription>
@@ -294,7 +294,7 @@ function LoginContent() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={t.auth.emailPlaceholder}
-                      className="h-12 ps-10"
+                      className="h-12 border-2 bg-background ps-10 text-base"
                       required
                     />
                   </div>
@@ -310,7 +310,7 @@ function LoginContent() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t.auth.passwordPlaceholder}
-                      className="h-12 pe-12 ps-10"
+                      className="h-12 border-2 bg-background pe-12 ps-10 text-base"
                       required
                     />
                     <button
@@ -351,8 +351,8 @@ function LoginContent() {
                 {t.auth.createAccount}
               </Link>
             </div>
-            <p className="mt-3 text-center text-sm">
-              <Link href="/help/sign-in" className="inline-flex min-h-11 items-center underline underline-offset-4">Sign-in and email code help</Link>
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              <Link href="/help/sign-in" className="inline-flex min-h-11 items-center underline underline-offset-4">{t.auth.needHelp}</Link>
             </p>
 
           </CardContent>

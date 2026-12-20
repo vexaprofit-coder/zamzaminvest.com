@@ -23,6 +23,7 @@ import { FieldValue } from "firebase-admin/firestore"
 
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
 import { createReferralRelationship, findReferrerByCode } from "@/lib/server-referrals"
+import { sendAdminSignupAlert } from "@/lib/admin-signup-alert"
 
 export const runtime = "nodejs"
 
@@ -182,6 +183,9 @@ export async function POST(request: NextRequest) {
         console.error("[GOOGLE_PROFILE] referral relationship failed:", referralError)
       }
     }
+
+    // Admin alert: exactly once per new Google user (idempotent claim).
+    await sendAdminSignupAlert({ db, uid, email, name: displayName, source: "google", referralCode: referredBy })
 
     return NextResponse.json({ success: true, isNewUser: true, user: publicUser(uid, userData) })
   } catch (error: any) {

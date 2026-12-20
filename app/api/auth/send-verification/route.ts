@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { ensureAdminInitialized } from "@/lib/firebase-admin"
 import { sendZamzamEmail, displayNameOf, langOf } from "@/lib/email"
 import { welcomeEmail } from "@/lib/email-templates"
+import { sendAdminSignupAlert } from "@/lib/admin-signup-alert"
 
 /**
  * POST /api/auth/send-verification
@@ -69,6 +70,21 @@ export async function POST(request: NextRequest) {
 
     if (userData.emailVerified === true) {
       return NextResponse.json({ success: true, alreadyVerified: true, message: "Email is already verified." })
+    }
+
+    // Admin alert on new email signup: this route runs right after
+    // signup; the 24h freshness guard + idempotent claim inside the
+    // helper mean verification resends for old users never alert.
+    const createdMs = userData.createdAt?.toDate ? userData.createdAt.toDate().getTime() : 0
+    if (createdMs && Date.now() - createdMs < 24 * 60 * 60 * 1000) {
+      await sendAdminSignupAlert({
+        db,
+        uid: userId,
+        email: String(userData.email || tokenEmail).trim().toLowerCase(),
+        name: displayNameOf(userData),
+        source: "email",
+        referralCode: userData.referredBy || null,
+      })
     }
 
     // Always mail the email on the account, never a client-supplied address.

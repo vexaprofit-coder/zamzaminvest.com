@@ -15,8 +15,6 @@ import {
   Lock,
   Mail,
   Phone,
-  ShieldCheck,
-  TrendingUp,
   User,
   Users,
 } from "lucide-react"
@@ -29,6 +27,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ZamzamLogo } from "@/components/zamzam-logo"
 import { GoogleSignInButton } from "@/components/google-sign-in-button"
 import { useAuth } from "@/contexts/auth-context"
+import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 import { clearStoredRefCode, getStoredRefCode, storeRefCode } from "@/lib/referral-ref"
 
 const GULF_COUNTRY_CODES = ["+971", "+966", "+974", "+965", "+968", "+973", "+92", "+91", "+880", "+1", "+44"]
@@ -37,6 +36,7 @@ function RegisterForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user, loading: authLoading, signUp, signInWithGoogle } = useAuth()
+  const { t } = useZamzamLanguage()
 
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
@@ -189,29 +189,26 @@ function RegisterForm() {
   // waits for auth to resolve, so no dashboard flash.
   if (success) {
     return (
-      <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-10">
-        <Card className="w-full border border-border/70 bg-card/85 shadow-xl">
+      <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-6 sm:py-10">
+        <Card className="w-full rounded-3xl border border-border/70 bg-card/85 shadow-xl">
           <CardHeader className="text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
-            <CardTitle className="mt-3 text-2xl font-bold">Welcome to Zamzam Invest!</CardTitle>
-            <CardDescription>
-              Your account was created. Please check your email to verify your address, then log in and activate
-              your account to start investing.
-            </CardDescription>
+            <CardTitle className="mt-3 text-2xl font-bold">{t.auth.welcomeTitle}</CardTitle>
+<CardDescription>{t.auth.welcomeBody}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {verificationMailFailed && (
               <Alert className="border-amber-200 bg-amber-50 text-left">
                 <AlertDescription className="text-amber-700">
-                  We could not send the verification email just now. Log in and request a new one from Settings.
+                  {t.auth.verificationMailFailed}
                 </AlertDescription>
               </Alert>
             )}
             <Button asChild className="h-12 w-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
-              <Link href="/login">Go to login</Link>
+              <Link href="/login">{t.auth.goToLogin}</Link>
             </Button>
             <Button asChild variant="outline" className="h-11 w-full">
-              <Link href="/activate-account">Activate my account</Link>
+              <Link href="/activate-account">{t.auth.activateAccount}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -220,51 +217,49 @@ function RegisterForm() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-10">
+    <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-6 sm:py-10">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full">
         <div className="mb-6 flex justify-center">
           <ZamzamLogo size="md" showText={true} />
         </div>
-        <Card className="border border-border/70 bg-card/85 shadow-xl">
+        <Card className="rounded-3xl border border-border/70 bg-card/85 shadow-xl">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold">Create your account</CardTitle>
-            <CardDescription>
-              Join Zamzam Invest — invest once in Zamzam Brothers, Dubai, and earn daily for 60 days.
-            </CardDescription>
+            <CardTitle className="text-2xl font-bold">{t.auth.registerTitle}</CardTitle>
+<CardDescription>{t.auth.registerSubtitle}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-5">
               <GoogleSignInButton onClick={handleGoogleSignIn} loading={googleLoading} disabled={loading} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <Label htmlFor="register-first-name">First name</Label>
+                  <Label htmlFor="register-first-name">{t.auth.firstName}</Label>
                   <div className="relative mt-2">
                     <User className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="register-first-name"
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
-                      placeholder="First name"
-                      className="h-11 ps-10"
+                      placeholder={t.auth.firstName}
+                      className="h-12 border-2 bg-background ps-10 text-base"
                       required
                     />
                   </div>
                 </div>
                 <div>
-                  <Label htmlFor="register-last-name">Last name</Label>
+                  <Label htmlFor="register-last-name">{t.auth.lastName}</Label>
                   <Input
                     id="register-last-name"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Last name"
-                    className="h-11"
+                    placeholder={t.auth.lastName}
+                    className="h-12 border-2 bg-background text-base"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <Label htmlFor="register-email">Email</Label>
+                <Label htmlFor="register-email">{t.auth.emailLabel}</Label>
                 <div className="relative mt-2">
                   <Mail className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -274,19 +269,22 @@ function RegisterForm() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="h-11 ps-10"
+                    className="h-12 border-2 bg-background ps-10 text-base"
                     required
                   />
                 </div>
               </div>
 
+              <details open={referralCode.trim() !== ""} className="rounded-2xl border border-border/70 p-4">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{t.auth.optionalDetails}</summary>
+                <div className="mt-4 space-y-5">
               <div>
-                <Label htmlFor="register-phone">Phone (optional)</Label>
+                <Label htmlFor="register-phone">{t.auth.phoneOptional}</Label>
                 <div className="mt-2 flex gap-2">
                   <select
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
-                    className="h-11 rounded-md border border-input bg-background px-2 text-sm"
+                    className="h-12 rounded-md border-2 border-input bg-background px-2 text-base"
                     aria-label="Country code"
                   >
                     {GULF_COUNTRY_CODES.map((code) => (
@@ -304,14 +302,14 @@ function RegisterForm() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="50 123 4567"
-                      className="h-11 ps-10"
+                      className="h-12 border-2 bg-background ps-10 text-base"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <Label htmlFor="register-password">Password</Label>
+                <Label htmlFor="register-password">{t.auth.passwordLabel}</Label>
                 <div className="relative mt-2">
                   <Lock className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -320,15 +318,15 @@ function RegisterForm() {
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 8 characters"
-                    className="h-11 pe-12 ps-10"
+                    placeholder={t.auth.passwordHint}
+                    className="h-12 border-2 bg-background pe-12 ps-10 text-base"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute end-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -336,7 +334,7 @@ function RegisterForm() {
               </div>
 
               <div>
-                <Label htmlFor="register-confirm-password">Confirm password</Label>
+                <Label htmlFor="register-confirm-password">{t.auth.confirmPassword}</Label>
                 <div className="relative mt-2">
                   <Lock className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -345,15 +343,15 @@ function RegisterForm() {
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Repeat your password"
-                    className="h-11 ps-10"
+                    placeholder={t.auth.confirmPasswordPlaceholder}
+                    className="h-12 border-2 bg-background ps-10 text-base"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <Label htmlFor="register-referral">Referral code (optional)</Label>
+                <Label htmlFor="register-referral">{t.auth.referralOptional}</Label>
                 <div className="relative mt-2">
                   <Users className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -361,21 +359,24 @@ function RegisterForm() {
                     value={referralCode}
                     onChange={(e) => setReferralCode(e.target.value.toUpperCase().replace(/\s+/g, ""))}
                     placeholder="e.g. ZAMZAM123"
-                    className="h-11 font-mono ps-10"
+                    className="h-12 border-2 bg-background font-mono ps-10 text-base"
                   />
                 </div>
                 {checkingReferral ? (
-                  <p className="mt-2 text-xs text-muted-foreground">Checking referral code…</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{t.auth.checkingReferral}</p>
                 ) : referralCode.trim() && referralValid === true ? (
                   <p className="mt-2 flex items-center gap-1 text-xs text-emerald-600">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Valid referral code.
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {t.auth.validReferral}
                   </p>
                 ) : referralCode.trim() && referralValid === false ? (
                   <p className="mt-2 flex items-center gap-1 text-xs text-destructive">
-                    <AlertCircle className="h-3.5 w-3.5" /> Invalid referral code — check it or leave it empty.
+                    <AlertCircle className="h-3.5 w-3.5" /> {t.auth.invalidReferral}
                   </p>
                 ) : null}
               </div>
+
+                </div>
+              </details>
 
               {error ? (
                 <Alert variant="destructive">
@@ -389,32 +390,21 @@ function RegisterForm() {
                 className="h-12 w-full bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black hover:from-[#F0D07A] hover:to-[#D4AF37]"
               >
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Create account
+                {t.auth.createAccount}
                 <ArrowRight className="ms-2 h-4 w-4" />
               </Button>
             </form>
 
-            <div className="mt-6 grid grid-cols-3 gap-2 text-center text-[11px] text-muted-foreground">
-              <span className="flex flex-col items-center gap-1 rounded-xl border border-border/60 bg-muted/20 p-2.5">
-                <TrendingUp className="h-4 w-4 text-emerald-500" /> 60–120% target / 60 days
-              </span>
-              <span className="flex flex-col items-center gap-1 rounded-xl border border-border/60 bg-muted/20 p-2.5">
-                <ShieldCheck className="h-4 w-4 text-emerald-500" /> USDT
-              </span>
-              <span className="flex flex-col items-center gap-1 rounded-xl border border-border/60 bg-muted/20 p-2.5">
-                <Users className="h-4 w-4 text-emerald-500" /> Min 100 USDT
-              </span>
-            </div>
 
             <div className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">
-              Already have an account?{" "}
+              {t.auth.alreadyAccount}{" "}
               <Link href="/login" className="font-medium text-emerald-600 hover:underline dark:text-emerald-400">
-                Log in
+                {t.auth.loginButton}
               </Link>
             </div>
             <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
-              By creating an account you agree to the{" "}
-              <Link href="/terms-of-service" className="underline">Terms of Service</Link>.
+              {t.auth.termsAgree}{" "}
+              <Link href="/terms-of-service" className="underline">{t.auth.termsOfService}</Link>.
             </p>
           </CardContent>
         </Card>

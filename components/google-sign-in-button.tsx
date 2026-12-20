@@ -49,7 +49,7 @@ export function GoogleSignInButton({
         variant="outline"
         onClick={onClick}
         disabled={loading || disabled}
-        className="h-12 w-full border-border bg-background font-semibold text-foreground hover:bg-muted/60"
+        className="h-14 w-full border-2 border-border bg-background text-base font-semibold text-foreground shadow-sm hover:bg-muted/60"
       >
         {loading ? <Loader2 className="me-2 h-5 w-5 animate-spin" /> : <span className="me-2"><GoogleLogo /></span>}
         {loading ? t.auth.googleSigningIn : t.auth.continueWithGoogle}
