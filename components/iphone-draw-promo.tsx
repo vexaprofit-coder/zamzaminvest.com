@@ -58,22 +58,13 @@ export function IphoneDrawPromo() {
   return (
     <section id="lucky-draw" className="scroll-mt-28">
       <div className="overflow-hidden rounded-3xl border border-[#C9A227]/40 bg-gradient-to-br from-[#052E28] via-[#0B2E26] to-[#052E28] text-white">
-        <div className="grid items-center gap-6 p-6 sm:p-10 md:grid-cols-[1fr_320px]">
-          <div>
+        <div className="grid items-center gap-5 p-5 sm:p-8 md:grid-cols-[1fr_380px]">
+          <div className="order-2 min-w-0 md:order-1">
             <Badge className="bg-[#E8C15A] text-black hover:bg-[#E8C15A]">{t.draw.title}</Badge>
-            <h2 className="mt-4 text-2xl font-bold leading-tight sm:text-3xl">{t.draw.description}</h2>
+            <h2 className="mt-3 text-2xl font-bold leading-snug sm:text-3xl">{t.draw.headline}</h2>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">{t.draw.shortText}</p>
             <p className="mt-3 inline-flex rounded-full bg-[#E8C15A]/15 px-3 py-1.5 text-sm font-semibold text-[#E8C15A]">{t.draw.prizeLine}</p>
-            <p className="mt-3 text-sm leading-relaxed text-white/75">
-              {status ? (
-                <>
-                  <span className="font-semibold text-white">{t.draw.entriesOpen}</span>
-                  {" · "}
-                  {t.draw.eligibilityExplained}
-                </>
-              ) : (
-                t.draw.eligibilityRequired
-              )}
-            </p>
+            <p className="mt-4 text-sm font-semibold text-[#E8C15A]">{t.draw.entriesOpen}</p>
             {status?.entered ? (
               <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-400/20 px-3 py-1.5 text-sm font-semibold text-emerald-300">
                 <Smartphone className="h-4 w-4" /> {t.draw.entered}
@@ -104,7 +95,7 @@ export function IphoneDrawPromo() {
               <DrawShareButtons showCopy={false} />
             </div>
           </div>
-          <div className="relative mx-auto grid w-full max-w-[320px] grid-cols-2 gap-3">
+          <div className="relative order-1 mx-auto grid w-full max-w-[420px] grid-cols-2 gap-3 md:order-2 md:max-w-none">
             <figure>
               <Image
                 src="/images/iphone-17-pro-max.webp"

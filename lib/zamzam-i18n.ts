@@ -698,6 +698,8 @@ export const en = {
   },
   draw: {
     title: "New Year Offer — Lucky Draw, 8 iPhones to Win",
+    headline: "Win 1 of 8 iPhones",
+    shortText: "Invest 100 USDT or bring 5 paid referrals. You are entered automatically.",
     description: "New Year Offer, for a limited time: activate a 100 USDT plan (invest $100 or more in total), or bring 5 paid referrals, and you are entered automatically into the lucky draw. 8 phones to win — 4 iPhone 17 Pro Max and 4 iPhone 18 Pro Max, in different colours. 8 winners.",
     prizeLine: "8 phones — 4× iPhone 17 Pro Max + 4× iPhone 18 Pro Max, in different colours · 8 winners",
     prizeNote: "The exact colour for each winner is confirmed at draw time and is subject to availability.",
@@ -1496,6 +1498,8 @@ export const ar: ZamzamDict = {
   },
   draw: {
     title: "عرض العام الجديد — السحب، 8 هواتف آيفون للفوز",
+    headline: "اربح واحدًا من 8 هواتف آيفون",
+    shortText: "استثمر 100 USDT أو أحضر 5 إحالات مدفوعة، وستدخل السحب تلقائيًا.",
     description: "عرض العام الجديد لفترة محدودة: فعّل خطة 100 USDT (استثمر 100 دولار أو أكثر إجمالًا)، أو أحضر 5 إحالات مدفوعة، وستدخل تلقائيًا في السحب. 8 هواتف للفوز — 4 أجهزة iPhone 17 Pro Max و4 أجهزة iPhone 18 Pro Max، بألوان مختلفة. 8 فائزين.",
     prizeLine: "8 هواتف — 4× iPhone 17 Pro Max + 4× iPhone 18 Pro Max، بألوان مختلفة · 8 فائزين",
     prizeNote: "يُؤكَّد اللون الدقيق لكل فائز وقت السحب ويخضع للتوفر.",
@@ -2294,6 +2298,8 @@ export const ur: ZamzamDict = {
   },
   draw: {
     title: "نیو ایئر آفر — لکی ڈرا، 8 آئی فون جیتنے کا موقع",
+    headline: "8 آئی فون میں سے 1 جیتیں",
+    shortText: "100 USDT سرمایہ کاری کریں یا 5 پیڈ ریفرلز لائیں، آپ خودکار طور پر شامل ہو جائیں گے۔",
     description: "نیو ایئر آفر، محدود مدت کے لیے: 100 USDT پلان فعال کریں (مجموعی طور پر $100 یا زیادہ سرمایہ کاری)، یا 5 پیڈ ریفرلز لائیں، اور آپ خودکار طور پر لکی ڈرا میں شامل ہو جائیں گے۔ 8 فون جیتنے کا موقع — 4 عدد iPhone 17 Pro Max اور 4 عدد iPhone 18 Pro Max، مختلف رنگوں میں۔ 8 فاتحین۔",
     prizeLine: "8 فون — 4× iPhone 17 Pro Max + 4× iPhone 18 Pro Max، مختلف رنگوں میں · 8 فاتحین",
     prizeNote: "ہر فاتح کے لیے درست رنگ ڈرا کے وقت تصدیق کیا جائے گا اور دستیابی سے مشروط ہے۔",

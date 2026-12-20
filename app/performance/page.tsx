@@ -143,14 +143,14 @@ export default function PerformancePage() {
           <div className="grid gap-6 lg:grid-cols-2">
             <LevelCard totalInvested={data.totalInvested} />
             <Card className="overflow-hidden border border-[#C9A227]/40 bg-gradient-to-br from-[#052E28] to-[#0B2E26] text-white">
-              <CardContent className="flex flex-wrap items-center gap-4 p-5">
-                <div className="flex shrink-0 gap-2">
+              <CardContent className="flex flex-col gap-4 p-5">
+                <div className="grid w-full grid-cols-2 gap-3">
                   <Image
                     src={IPHONE_DRAW.image}
                     alt="iPhone 17 Pro Max"
                     width={160}
                     height={160}
-                    className="h-24 w-24 rounded-2xl object-cover"
+                    className="aspect-[4/3] h-auto w-full rounded-2xl object-cover"
                   />
                   {/* Plain img: owner photo embedded as data URI until binary upload. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -159,21 +159,19 @@ export default function PerformancePage() {
                     alt="iPhone 18 Pro Max colours"
                     width={447}
                     height={447}
-                    className="h-24 w-24 rounded-2xl object-cover"
+                    className="aspect-[4/3] h-auto w-full rounded-2xl object-cover"
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold leading-snug">{t.draw.title}</p>
-                  <p className="mt-1 text-sm text-white/75">{t.draw.description}</p>
+                  <p className="text-lg font-bold leading-snug">{t.draw.headline}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-white/80">{t.draw.shortText}</p>
                   <p className="mt-2 inline-flex rounded-full bg-[#E8C15A]/15 px-3 py-1 text-xs font-semibold text-[#E8C15A]">{t.draw.prizeLine}</p>
-                  <p className="mt-2 text-sm font-semibold">{t.draw.entriesOpen}</p>
                   {data.draw.entered ? (
                     <Badge className="mt-2 bg-emerald-400/20 text-emerald-300 hover:bg-emerald-400/20">
                       <Smartphone className="mr-1 h-3.5 w-3.5" /> {t.draw.entered}
                     </Badge>
                   ) : (
                     <>
-                      <p className="mt-2 text-sm text-white/75">{t.draw.notEntered}</p>
                       <DrawProgress progress={data.draw.progress} />
                     </>
                   )}
