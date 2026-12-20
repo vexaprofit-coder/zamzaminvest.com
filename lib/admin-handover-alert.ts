@@ -2,8 +2,10 @@
  * Admin alert when a user asks for a live person in support chat
  * (owner request 2026-12-20: admin offline ho to email alert jaye).
  *
- * One email per handover session, to ADMIN_EMAILS / ADMIN_EMAIL only
- * (quota-aware: Resend free tier is 100/day; this is NOT a per-message
+ * One email per handover session, to ADMIN_EMAIL (alerts inbox) first;
+ * ADMIN_EMAILS (admin-login allowlist) only as fallback when ADMIN_EMAIL
+ * is unset, so alerts never go to the admin login account (2026-12-20).
+ * Quota-aware (Resend free tier is 100/day; this is NOT a per-message
  * email — the 2026-12-14 no-email-per-chat-message rule stands, admin
  * replies still only play a sound). Idempotent: the claim doc
  * admin_handover_alerts/{sessionKey} is created with .create(), and the
@@ -29,12 +31,16 @@ export async function sendAdminHandoverAlert(input: {
   message: string
 }): Promise<void> {
   try {
-    const admins = (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || "")
+    // Alerts inbox first (ADMIN_EMAIL); allowlist only as fallback.
+    const alertEnv = process.env.ADMIN_EMAIL?.trim()
+      ? process.env.ADMIN_EMAIL
+      : process.env.ADMIN_EMAILS || ""
+    const admins = alertEnv
       .split(",")
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean)
     if (admins.length === 0) {
-      console.error("[ADMIN_HANDOVER_ALERT] ADMIN_EMAILS/ADMIN_EMAIL env is empty, alert skipped for", input.email)
+      console.error("[ADMIN_HANDOVER_ALERT] ADMIN_EMAIL/ADMIN_EMAILS env is empty, alert skipped for", input.email)
       return
     }
 

@@ -2,8 +2,10 @@
  * Admin alert on every NEW user creation (owner request 2026-12-20:
  * new users signed up but no admin email arrived — there was none).
  *
- * One email per signup, to the ADMIN_EMAILS env list only (quota-aware:
- * Resend free tier is 100/day). Idempotent: the claim doc
+ * One email per signup, to ADMIN_EMAIL (alerts inbox) first; ADMIN_EMAILS
+ * (the admin-login allowlist) is only a fallback when ADMIN_EMAIL is unset,
+ * so alerts never go to the admin login account (owner 2026-12-20).
+ * Quota-aware (Resend free tier is 100/day). Idempotent: the claim doc
  * admin_signup_alerts/{uid} is created with .create(), so retries,
  * verification resends and returning Google logins can never re-send.
  * Never throws — an alert failure must not break signup/login.
@@ -24,12 +26,16 @@ export async function sendAdminSignupAlert(input: {
   referralCode?: string | null
 }): Promise<void> {
   try {
-    const admins = (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || "")
+    // Alerts inbox first (ADMIN_EMAIL); allowlist only as fallback.
+    const alertEnv = process.env.ADMIN_EMAIL?.trim()
+      ? process.env.ADMIN_EMAIL
+      : process.env.ADMIN_EMAILS || ""
+    const admins = alertEnv
       .split(",")
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean)
     if (admins.length === 0) {
-      console.error("[ADMIN_SIGNUP_ALERT] ADMIN_EMAILS env is empty, alert skipped for", input.email)
+      console.error("[ADMIN_SIGNUP_ALERT] ADMIN_EMAIL/ADMIN_EMAILS env is empty, alert skipped for", input.email)
       return
     }
 
