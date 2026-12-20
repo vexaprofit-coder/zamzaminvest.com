@@ -53,16 +53,29 @@ export async function POST(request: NextRequest) {
     const page = normalizePage(body?.page)
 
     try {
-      await db
-        .collection("users")
-        .doc(uid)
-        .set(
-          {
-            lastSeenAt: FieldValue.serverTimestamp(),
-            ...(page ? { lastPage: page } : {}),
-          },
-          { merge: true },
-        )
+      // update(), never set(merge): a heartbeat must not CREATE a
+      // users doc. A signed-in session whose profile doc was deleted
+      // (or never completed) used to recreate a stub doc with only
+      // lastSeenAt/lastPage, which showed in admin as "Unknown User /
+      // No email / Online" (owner report 2026-12-20).
+      const userRef = db.collection("users").doc(uid)
+      const snap = await userRef.get()
+      if (!snap.exists) {
+        return NextResponse.json({ ok: true })
+      }
+      const data = snap.data() || {}
+      if (!data.email) {
+        // Pre-existing presence-only stub: clean it up instead of
+        // keeping it "online" forever. Real profiles always have email.
+        const keys = Object.keys(data)
+        const presenceOnly = keys.every((k) => ["lastSeenAt", "lastPage"].includes(k))
+        if (presenceOnly) await userRef.delete()
+        return NextResponse.json({ ok: true })
+      }
+      await userRef.update({
+        lastSeenAt: FieldValue.serverTimestamp(),
+        ...(page ? { lastPage: page } : {}),
+      })
       lastWriteByUid.set(uid, now)
     } catch (writeError) {
       console.error("[HEARTBEAT] write failed:", writeError)

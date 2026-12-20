@@ -89,8 +89,12 @@ export async function POST(request: NextRequest) {
 
     const userRef = db.collection("users").doc(uid)
     const existing = await userRef.get()
+    // A doc without email is not a profile (presence/onboarding stub
+    // from the old set-merge writes). Treat it as first sign-in below
+    // so the full profile is created instead of stranding the user.
+    const hasProfile = existing.exists && Boolean(existing.data()?.email)
 
-    if (existing.exists) {
+    if (hasProfile) {
       const data = existing.data() || {}
       if (data.accountStatus === "suspended" || data.isBanned === true) {
         return NextResponse.json(

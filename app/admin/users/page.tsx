@@ -136,7 +136,11 @@ export default function UserManagementPage() {
   const fetchUsers = async () => {
     try {
       setLoading(true)
-      const fetchedUsers = (await getAllUsers()) as User[]
+      const fetchedUsers = ((await getAllUsers()) as User[]).filter(
+        // Hide profile-less stub docs (no email): presence/onboarding
+        // set-merge writes used to create them; they are not users.
+        (u) => typeof u.email === "string" && u.email.includes("@"),
+      )
 
       // Fetch stats for each user
       const usersWithStats = (await Promise.all(

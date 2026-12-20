@@ -23,15 +23,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    await db.collection("users").doc(decoded.uid).set(
-      {
-        onboardingAccepted: true,
-        onboardingAcceptedAt: FieldValue.serverTimestamp(),
-        onboardingVersion: ONBOARDING_VERSION,
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    )
+    // update(), never set(merge): acknowledging onboarding must not
+    // create a profile-less stub doc (see heartbeat, 2026-12-20).
+    const userRef = db.collection("users").doc(decoded.uid)
+    const snap = await userRef.get()
+    if (!snap.exists || !snap.data()?.email) {
+      return NextResponse.json({ error: "Profile not found" }, { status: 404 })
+    }
+    await userRef.update({
+      onboardingAccepted: true,
+      onboardingAcceptedAt: FieldValue.serverTimestamp(),
+      onboardingVersion: ONBOARDING_VERSION,
+      updatedAt: FieldValue.serverTimestamp(),
+    })
 
     return NextResponse.json({ success: true, version: ONBOARDING_VERSION })
   } catch (error: any) {
