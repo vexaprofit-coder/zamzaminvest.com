@@ -114,6 +114,16 @@ export function Footer() {
 
             <p className="text-xs text-black/60 dark:text-white/60">{ZAMZAM_CONTACT.propertyOffice}</p>
 
+            <p className="text-sm">
+
+              <a href="mailto:support@zamzaminvest.com" dir="ltr" className="font-semibold text-[#b98a2f] underline underline-offset-4 hover:text-[#E8C15A]">
+
+                support@zamzaminvest.com
+
+              </a>
+
+            </p>
+
           </div>
 
 

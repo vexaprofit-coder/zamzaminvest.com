@@ -22,6 +22,7 @@ type InboxEmail = {
   read: boolean
   receivedAt: string | null
   repliedAt: string | null
+  source?: string
 }
 
 const api = async (init?: RequestInit) => {
@@ -46,6 +47,7 @@ export function AdminInbox() {
   const [text, setText] = useState("")
   const [replyToId, setReplyToId] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
+  const [tab, setTab] = useState<"receiving" | "send">("receiving")
 
   const load = useCallback(async () => {
     try {
@@ -69,6 +71,7 @@ export function AdminInbox() {
   }
 
   const startReply = (email: InboxEmail) => {
+    setTab("send")
     setReplyToId(email.id)
     setTo(email.from.replace(/.*<([^>]+)>.*/, "$1"))
     setSubject(email.subject.startsWith("Re:") ? email.subject : `Re: ${email.subject}`)
@@ -98,7 +101,7 @@ export function AdminInbox() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2">
-          <Inbox className="h-5 w-5" /> Inbox (support@ / info@)
+          <Inbox className="h-5 w-5" /> Email (support@ / info@)
           {unread > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs text-white">{unread} new</span>}
         </CardTitle>
         <Button variant="outline" size="sm" onClick={load}>
@@ -106,10 +109,18 @@ export function AdminInbox() {
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
-        {emails.length === 0 ? (
+        <div className="flex gap-2" role="tablist" aria-label="Email">
+          <Button size="sm" variant={tab === "receiving" ? "default" : "outline"} onClick={() => setTab("receiving")} role="tab" aria-selected={tab === "receiving"}>
+            <Inbox className="mr-1 h-4 w-4" /> Receiving{unread > 0 ? ` (${unread} new)` : ""}
+          </Button>
+          <Button size="sm" variant={tab === "send" ? "default" : "outline"} onClick={() => setTab("send")} role="tab" aria-selected={tab === "send"}>
+            <Send className="mr-1 h-4 w-4" /> Send
+          </Button>
+        </div>
+        {tab === "receiving" && (emails.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No received email yet. Once Resend receiving + MX record are set, mail to support@zamzaminvest.com and
-            info@zamzaminvest.com will appear here.
+            No received email yet. Every email to support@zamzaminvest.com and info@zamzaminvest.com, and every
+            contact-form message, will appear here in Receiving.
           </p>
         ) : (
           <div className="divide-y">
@@ -124,6 +135,7 @@ export function AdminInbox() {
                   </div>
                   <div className="text-sm">
                     {email.subject} <span className="text-xs text-muted-foreground">→ {email.to?.join(", ")}</span>
+                    {email.source === "contact-form" && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">Contact form</span>}
                     {email.repliedAt && <span className="ml-2 text-xs text-emerald-600">Replied</span>}
                   </div>
                 </button>
@@ -138,9 +150,10 @@ export function AdminInbox() {
               </div>
             ))}
           </div>
-        )}
+        ))}
 
-        <div className="space-y-2 border-t pt-4">
+        {tab === "send" && (
+        <div className="space-y-2">
           <div className="text-sm font-semibold">{replyToId ? "Reply" : "Send email"}</div>
           <div className="flex gap-2">
             {["support@zamzaminvest.com", "info@zamzaminvest.com"].map((sender) => (
@@ -156,6 +169,7 @@ export function AdminInbox() {
             <Send className="mr-1 h-4 w-4" /> {sending ? "Sending..." : "Send"}
           </Button>
         </div>
+        )}
       </CardContent>
     </Card>
   )

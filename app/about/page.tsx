@@ -143,6 +143,13 @@ export default function AboutPage() {
           <p className="text-sm leading-relaxed text-muted-foreground">
             Office (per zamzam-properties.com):{" "}{ZAMZAM_CONTACT.propertyOffice}.
           </p>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Questions? Email us at{" "}
+            <a href="mailto:support@zamzaminvest.com" dir="ltr" className="font-semibold text-emerald-600 underline underline-offset-4 dark:text-emerald-400">
+              support@zamzaminvest.com
+            </a>{" "}
+            or use the <Link href="/contact" className="underline underline-offset-4">contact form</Link>.
+          </p>
           <div className="flex flex-wrap gap-2 pt-2">
             <Button asChild className="bg-gradient-to-r from-[#E8C15A] to-[#C9A227] font-semibold text-black">
               <Link href="/invest">Start investing</Link>

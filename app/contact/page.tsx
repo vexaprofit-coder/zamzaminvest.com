@@ -3,7 +3,6 @@
 import type React from "react"
 import Link from "next/link"
 import { useState } from "react"
-import { addDoc, collection, serverTimestamp } from "firebase/firestore"
 import { CheckCircle2, Clock, Loader2, Mail, MapPin, Send } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -11,7 +10,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { db } from "@/lib/firebase"
 import { ZAMZAM_BRAND, ZAMZAM_CONTACT } from "@/lib/zamzam-config"
 import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 
@@ -32,15 +30,13 @@ export default function ContactPage() {
     setError("")
     setLoading(true)
     try {
-      if (!db) throw new Error("Service unavailable. Please try again later.")
-      await addDoc(collection(db, "contactMessages"), {
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        topic,
-        message: message.trim(),
-        createdAt: serverTimestamp(),
-        status: "new",
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), topic, message: message.trim() }),
       })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Could not send your message. Please email support@zamzaminvest.com directly.")
       setSent(true)
       setName("")
       setEmail("")
@@ -95,6 +91,9 @@ export default function ContactPage() {
               <div>
                 <p className="font-semibold">{t.contact.emailPhoneTitle}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{t.contact.emailPhoneText}</p>
+                <a href="mailto:support@zamzaminvest.com" className="mt-2 inline-block font-semibold text-emerald-600 underline underline-offset-4 dark:text-emerald-400" dir="ltr">
+                  support@zamzaminvest.com
+                </a>
               </div>
             </CardContent>
           </Card>

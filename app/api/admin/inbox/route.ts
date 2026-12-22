@@ -32,6 +32,7 @@ export async function GET(request: NextRequest) {
         repliedAt: d.repliedAt?.toDate?.()?.toISOString() || null,
         receivedAt: d.receivedAt?.toDate?.()?.toISOString() || null,
         attachments: d.attachments || [],
+        source: d.source || "email",
       }
     })
     return NextResponse.json({ emails })

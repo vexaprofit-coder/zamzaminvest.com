@@ -301,8 +301,8 @@ export const en = {
     contactTodo: "Contact details to be confirmed by Zamzam.",
   },
   contact: {
-    emailPhoneTitle: "Email & phone",
-    emailPhoneText: "Our team replies to messages sent through the contact form.",
+    emailPhoneTitle: "Email us",
+    emailPhoneText: "Write to us any time, or use the form. Our team replies to your email.",
   },
   referrals: {
     title: "Invite & Earn",
@@ -1107,8 +1107,8 @@ export const ar: ZamzamDict = {
     contactTodo: "بيانات الاتصال بانتظار التأكيد من زمزم.",
   },
   contact: {
-    emailPhoneTitle: "البريد الإلكتروني والهاتف",
-    emailPhoneText: "يرد فريقنا على الرسائل المُرسلة عبر نموذج الاتصال.",
+    emailPhoneTitle: "راسلنا بالبريد",
+    emailPhoneText: "اكتب إلينا في أي وقت أو استخدم النموذج. يرد فريقنا على بريدك.",
   },
   referrals: {
     title: "ادعُ واربح",
@@ -1913,8 +1913,8 @@ export const ur: ZamzamDict = {
     contactTodo: "رابطے کی تفصیلات زمزم کی تصدیق کے منتظر ہیں۔",
   },
   contact: {
-    emailPhoneTitle: "ای میل اور فون",
-    emailPhoneText: "ہماری ٹیم رابطہ فارم کے ذریعے بھیجے گئے پیغامات کا جواب دیتی ہے۔",
+    emailPhoneTitle: "ہمیں ای میل کریں",
+    emailPhoneText: "کسی بھی وقت ہمیں لکھیں یا فارم استعمال کریں۔ ہماری ٹیم آپ کی ای میل پر جواب دیتی ہے۔",
   },
   referrals: {
     title: "مدعو کریں اور کمائیں",
