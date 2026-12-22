@@ -92,8 +92,8 @@ export const baseLayout = (opts: {
 }): BuiltEmail => {
   const dir = opts.lang === "en" ? "ltr" : "rtl"
   const align = opts.lang === "en" ? "left" : "right"
-  const html = `<!DOCTYPE html><html lang="${opts.lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${opts.title}</title></head><body style="margin:0;padding:0;background-color:#f4f1ea;font-family:Georgia,'Times New Roman',serif;color:#14231c;">
-<div style="display:none;max-height:0;overflow:hidden;">${opts.preheader || ""}</div>
+  const html = `<!DOCTYPE html><html lang="${opts.lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(opts.title)}</title></head><body style="margin:0;padding:0;background-color:#f4f1ea;font-family:Georgia,'Times New Roman',serif;color:#14231c;">
+<div style="display:none;max-height:0;overflow:hidden;">${esc(opts.preheader || "")}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background-color:#f4f1ea;"><tr><td style="padding:24px 12px;">
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;margin:0 auto;border-collapse:collapse;background-color:#ffffff;border-radius:14px;overflow:hidden;">
 <tr><td style="background-color:#0B2E26;padding:28px 24px;text-align:center;">
@@ -104,12 +104,13 @@ ${opts.bodyHtml}
 </td></tr>
 <tr><td style="padding:20px 24px;background-color:#f7f5f0;text-align:center;font-family:Arial,Helvetica,sans-serif;">
 <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#6b7280;">${RISK_LINES[opts.lang]}</p>
+<p style="margin:0 0 6px;font-size:13px;line-height:1.6;color:#6b7280;">Need help? Email us at <a href="mailto:${ZAMZAM_SUPPORT_EMAIL}" style="color:#0B2E26;font-weight:700;text-decoration:none;">${ZAMZAM_SUPPORT_EMAIL}</a></p>
 <p style="margin:0;font-size:12px;color:#6b7280;"><a href="${ZAMZAM_SITE_URL}" style="color:#0B2E26;font-weight:700;text-decoration:none;">zamzaminvest.com</a>${opts.marketing ? `<br>${UNSUB_LINES[opts.lang]}` : ""}</p>
 </td></tr>
 </table>
 </td></tr></table>
 </body></html>`
-  const text = `${opts.heading}\n\n${opts.bodyText}\n\n${RISK_LINES[opts.lang]}\n${ZAMZAM_SITE_URL}`
+  const text = `${opts.heading}\n\n${opts.bodyText}\n\nNeed help? Email us at ${ZAMZAM_SUPPORT_EMAIL}\n\n${RISK_LINES[opts.lang]}\n${ZAMZAM_SITE_URL}`
   return { subject: opts.title, html, text }
 }
 
@@ -892,6 +893,39 @@ export const accountUnbannedEmail = (input: { name: string; lang?: EmailLang }):
 }
 
 // ---------------------------------------------------------------------------
+// Admin inbox reply / compose (owner request 2026-12-22: no plain one-line
+// mail to users — every admin reply/send uses the branded template)
+// ---------------------------------------------------------------------------
+export const adminInboxReplyEmail = (input: {
+  subject: string
+  message: string
+  recipientName?: string
+  isReply?: boolean
+}): BuiltEmail => {
+  const message = input.message.trim()
+  const name = (input.recipientName || "").trim()
+  const greeting = name ? `Hello ${name},` : "Hello,"
+  // Admins often type their own greeting/sign-off; do not duplicate them.
+  const hasGreeting = /^(hello|hi|dear|salam|assalam|مرحبًا|سلام)\b/i.test(message)
+  const hasSignoff = /(best regards|kind regards|regards|thank you|thanks|zamzam invest team)[\s\S]{0,80}$/i.test(message)
+  const paragraphs = message
+    .split(/\n\s*\n/)
+    .map((para) => para.trim())
+    .filter(Boolean)
+    .map((para) => p(esc(para).replace(/\n/g, "<br>")))
+    .join("")
+  const helpLine = `If you need anything else, reply to this email or write to us at ${ZAMZAM_SUPPORT_EMAIL}.`
+  return baseLayout({
+    lang: "en",
+    title: input.subject,
+    preheader: message.replace(/\s+/g, " ").slice(0, 120),
+    heading: input.isReply ? "Reply from Zamzam Invest" : "Message from Zamzam Invest",
+    bodyHtml: `${hasGreeting ? "" : p(esc(greeting))}${paragraphs}${p(helpLine)}${hasSignoff ? "" : signoff("en")}`,
+    bodyText: `${hasGreeting ? "" : `${greeting}\n\n`}${message}\n\n${helpLine}${hasSignoff ? "" : `\n\n${SIGNOFFS.en}`}`,
+  })
+}
+
+// ---------------------------------------------------------------------------
 // Registry for the admin template picker (id → label + kind)
 // ---------------------------------------------------------------------------
 export const ZAMZAM_EMAIL_TEMPLATES: Array<{
@@ -919,6 +953,7 @@ export const ZAMZAM_EMAIL_TEMPLATES: Array<{
   { id: "weekly_summary", label: "Weekly profit summary", kind: "transactional", description: "Invested, earned, days left, next-tier gap. Trilingual." },
   { id: "capital_unlocked", label: "Day-60 capital unlocked", kind: "transactional", description: "Cycle complete + reinvest invitation." },
   { id: "admin_chat_reply", label: "Admin chat reply", kind: "transactional", description: "Admin replied in the assistant chat." },
+  { id: "admin_inbox_reply", label: "Admin inbox reply / send", kind: "transactional", description: "Branded template for admin reply and compose from support@ / info@." },
   { id: "announcement", label: "Announcement (marketing)", kind: "marketing", description: "Admin broadcast with unsubscribe note." },
   { id: "account_banned", label: "Account banned", kind: "transactional", description: "Ban notice with reason + support email. Trilingual." },
   { id: "account_unbanned", label: "Account unbanned", kind: "transactional", description: "Ban removed, can log in again. Trilingual." },

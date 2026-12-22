@@ -8,13 +8,18 @@ import { Resend } from "resend"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { verifyAdmin } from "@/lib/admin-api-auth"
+import { adminInboxReplyEmail } from "@/lib/email-templates"
 
 export const runtime = "nodejs"
 
 const SENDERS = ["support@zamzaminvest.com", "info@zamzaminvest.com"]
 
-const escapeHtml = (v: string) =>
-  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>")
+/** Display name from an inbox `from` value like `m khan <user@mail.com>`. */
+const senderNameOf = (from: unknown): string => {
+  const value = String(from || "").trim()
+  const match = value.match(/^"?([^"<]+?)"?\s*</)
+  return match ? match[1].trim() : ""
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -62,22 +67,29 @@ export async function POST(request: NextRequest) {
       }
       const apiKey = process.env.RESEND_API_KEY
       if (!apiKey) return NextResponse.json({ error: "RESEND_API_KEY not set" }, { status: 500 })
+      // Branded template (owner 2026-12-22): header/logo/colors, greeting
+      // with the original sender's name on replies, clean paragraphs,
+      // support-email footer + website link, plain-text fallback.
+      const replyRef = body.replyToId ? db.collection("admin_inbox").doc(String(body.replyToId)) : null
+      const replySnap = replyRef ? await replyRef.get().catch(() => null) : null
+      const built = adminInboxReplyEmail({
+        subject,
+        message: text,
+        recipientName: senderNameOf(replySnap?.data()?.from),
+        isReply: Boolean(replyRef),
+      })
       const resend = new Resend(apiKey)
       const { data, error } = await resend.emails.send({
         from: `Zamzam Invest <${from}>`,
         replyTo: from,
         to,
-        subject,
-        text,
-        html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111">${escapeHtml(text)}</div>`,
+        subject: built.subject,
+        text: built.text,
+        html: built.html,
       })
       if (error) return NextResponse.json({ error: error.message }, { status: 502 })
-      if (body.replyToId) {
-        await db
-          .collection("admin_inbox")
-          .doc(String(body.replyToId))
-          .update({ read: true, repliedAt: FieldValue.serverTimestamp() })
-          .catch(() => {})
+      if (replyRef) {
+        await replyRef.update({ read: true, repliedAt: FieldValue.serverTimestamp() }).catch(() => {})
       }
       return NextResponse.json({ ok: true, id: data?.id })
     }
