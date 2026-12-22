@@ -29,6 +29,8 @@ export const sendZamzamEmail = async (input: {
   email: BuiltEmail
   /** Template id from ZAMZAM_EMAIL_TEMPLATES (for email_logs). */
   templateId: string
+  /** Optional sender override (e.g. support@); default noreply@. */
+  from?: string
 }): Promise<ZamzamEmailResult> => {
   const to = String(input.to || "").trim()
   if (!to || !input.email?.subject || !input.email?.html) {
@@ -37,6 +39,7 @@ export const sendZamzamEmail = async (input: {
   try {
     await sendEmailViaResend({
       to,
+      from: input.from,
       subject: input.email.subject,
       html: input.email.html,
       text: input.email.text,

@@ -2,6 +2,8 @@ import { Resend } from "resend"
 
 export interface EmailTemplate {
   to: string
+  /** Optional sender override (e.g. support@); default noreply@. */
+  from?: string
   subject: string
   html: string
   text: string
@@ -104,7 +106,7 @@ export const sendEmailViaResend = async (emailData: EmailTemplate): Promise<void
     }
 
     const resend = new Resend(apiKey)
-    const from = process.env.SMTP_FROM_EMAIL || "noreply@zamzaminvest.com"
+    const from = emailData.from || process.env.SMTP_FROM_EMAIL || "noreply@zamzaminvest.com"
 
     console.log(`📤 Sending email from: ${from}`)
 

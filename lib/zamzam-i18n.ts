@@ -303,6 +303,10 @@ export const en = {
   contact: {
     emailPhoneTitle: "Email us",
     emailPhoneText: "Write to us any time, or use the form. Our team replies to your email.",
+    successTitle: "We received your message",
+    successText: "Thank you, {name}. Your message has reached the Zamzam Invest team. We will reply to {email} soon.",
+    successEmailNote: "A confirmation email is on its way to your inbox. If you need anything else, write to us at",
+    sendAnother: "Send another message",
   },
   referrals: {
     title: "Invite & Earn",
@@ -1109,6 +1113,10 @@ export const ar: ZamzamDict = {
   contact: {
     emailPhoneTitle: "راسلنا بالبريد",
     emailPhoneText: "اكتب إلينا في أي وقت أو استخدم النموذج. يرد فريقنا على بريدك.",
+    successTitle: "استلمنا رسالتك",
+    successText: "شكرًا لك، {name}. وصلت رسالتك إلى فريق زمزم إنفست. سنرد على {email} قريبًا.",
+    successEmailNote: "رسالة تأكيد في طريقها إلى بريدك. إذا احتجت إلى أي شيء آخر، راسلنا على",
+    sendAnother: "إرسال رسالة أخرى",
   },
   referrals: {
     title: "ادعُ واربح",
@@ -1915,6 +1923,10 @@ export const ur: ZamzamDict = {
   contact: {
     emailPhoneTitle: "ہمیں ای میل کریں",
     emailPhoneText: "کسی بھی وقت ہمیں لکھیں یا فارم استعمال کریں۔ ہماری ٹیم آپ کی ای میل پر جواب دیتی ہے۔",
+    successTitle: "آپ کا پیغام ہمیں مل گیا ہے",
+    successText: "شکریہ، {name}۔ آپ کا پیغام زمزم انویسٹ ٹیم تک پہنچ گیا ہے۔ ہم جلد {email} پر جواب دیں گے۔",
+    successEmailNote: "تصدیقی ای میل آپ کے ان باکس کی طرف روانہ ہے۔ مزید کسی مدد کے لیے ہمیں لکھیں",
+    sendAnother: "ایک اور پیغام بھیجیں",
   },
   referrals: {
     title: "مدعو کریں اور کمائیں",

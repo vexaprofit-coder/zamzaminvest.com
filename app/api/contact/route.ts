@@ -38,6 +38,7 @@ export async function POST(req: Request) {
     const email = String(body?.email || "").trim().toLowerCase().slice(0, 254)
     const topic = TOPICS.includes(String(body?.topic)) ? String(body.topic) : "General question"
     const message = String(body?.message || "").trim().slice(0, 3000)
+    const language = ["en", "ur", "ar"].includes(String(body?.language)) ? String(body.language) : "en"
 
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 3) {
       return NextResponse.json(
@@ -113,6 +114,48 @@ export async function POST(req: Request) {
         templateId: "admin-contact-alert",
       }).catch(() => {})
     }
+
+    // Confirmation email to the sender, from support@ (owner 2026-12-22):
+    // "your message reached us, the team will reply soon."
+    const confirmCopy = {
+      en: {
+        subject: "We received your message - Zamzam Invest",
+        title: "We received your message",
+        body: `Thank you, ${name}. Your message has reached the Zamzam Invest team. We will reply to this email address soon.`,
+        extra: "If you need anything else, write to us at support@zamzaminvest.com.",
+        yourMessage: "Your message",
+      },
+      ur: {
+        subject: "آپ کا پیغام ہمیں مل گیا ہے - زمزم انویسٹ",
+        title: "آپ کا پیغام ہمیں مل گیا ہے",
+        body: `شکریہ، ${name}۔ آپ کا پیغام زمزم انویسٹ ٹیم تک پہنچ گیا ہے۔ ہم جلد اسی ای میل پر جواب دیں گے۔`,
+        extra: "مزید کسی مدد کے لیے ہمیں support@zamzaminvest.com پر لکھیں۔",
+        yourMessage: "آپ کا پیغام",
+      },
+      ar: {
+        subject: "استلمنا رسالتك - زمزم إنفست",
+        title: "استلمنا رسالتك",
+        body: `شكرًا لك، ${name}. وصلت رسالتك إلى فريق زمزم إنفست. سنرد على هذا البريد قريبًا.`,
+        extra: "إذا احتجت إلى أي شيء آخر، راسلنا على support@zamzaminvest.com.",
+        yourMessage: "رسالتك",
+      },
+    }[language as "en" | "ur" | "ar"]
+    await sendZamzamEmail({
+      to: email,
+      from: "Zamzam Invest <support@zamzaminvest.com>",
+      email: {
+        subject: confirmCopy.subject,
+        html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111" dir="${language === "en" ? "ltr" : "rtl"}">
+          <h2 style="margin:0 0 12px">${escapeHtml(confirmCopy.title)}</h2>
+          <p>${escapeHtml(confirmCopy.body)}</p>
+          <p>${escapeHtml(confirmCopy.extra)}</p>
+          <p style="margin-top:20px;color:#555"><b>${escapeHtml(confirmCopy.yourMessage)} (${escapeHtml(topic)}):</b></p>
+          <p style="white-space:pre-wrap;color:#555">${escapeHtml(message)}</p>
+        </div>`,
+        text: `${confirmCopy.title}\n\n${confirmCopy.body}\n${confirmCopy.extra}\n\n${confirmCopy.yourMessage} (${topic}):\n${message}`,
+      },
+      templateId: "contact-confirmation",
+    }).catch(() => {})
 
     return NextResponse.json({ ok: true })
   } catch (error: any) {

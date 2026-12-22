@@ -16,13 +16,15 @@ import { useZamzamLanguage } from "@/components/zamzam-language-provider"
 const TOPICS = ["General question", "Deposit help", "Investment question", "Withdrawal help", "Citizenship consultation", "Other"]
 
 export default function ContactPage() {
-  const { t } = useZamzamLanguage()
+  const { t, lang } = useZamzamLanguage()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [topic, setTopic] = useState(TOPICS[0])
   const [message, setMessage] = useState("")
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
+  const [sentName, setSentName] = useState("")
+  const [sentEmail, setSentEmail] = useState("")
   const [error, setError] = useState("")
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -33,10 +35,12 @@ export default function ContactPage() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), topic, message: message.trim() }),
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), topic, message: message.trim(), language: lang }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data?.error || "Could not send your message. Please email support@zamzaminvest.com directly.")
+      setSentName(name.trim())
+      setSentEmail(email.trim())
       setSent(true)
       setName("")
       setEmail("")
@@ -118,14 +122,20 @@ export default function ContactPage() {
           </CardHeader>
           <CardContent>
             {sent ? (
-              <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-6 text-center">
+              <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-6 text-center" role="status">
                 <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
-                <p className="mt-3 font-semibold">Message sent</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Thank you — the Zamzam team will reply to your email.
+                <p className="mt-3 text-lg font-semibold">{t.contact.successTitle}</p>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                  {t.contact.successText.replace("{name}", sentName).replace("{email}", sentEmail)}
                 </p>
-                <Button variant="outline" className="mt-4" onClick={() => setSent(false)}>
-                  Send another message
+                <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted-foreground">
+                  {t.contact.successEmailNote}{" "}
+                  <a href="mailto:support@zamzaminvest.com" className="font-semibold text-emerald-600 underline underline-offset-4 dark:text-emerald-400" dir="ltr">
+                    support@zamzaminvest.com
+                  </a>
+                </p>
+                <Button variant="outline" className="mt-5 min-h-11" onClick={() => setSent(false)}>
+                  {t.contact.sendAnother}
                 </Button>
               </div>
             ) : (
